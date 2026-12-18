@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Maqra'ati</title>
+<script>try{var _l=(JSON.parse(localStorage.getItem("maqrati2")||"{}").lang)||"en";document.documentElement.dataset.lang=_l;if(_l==="ar"){document.documentElement.dir="rtl";document.documentElement.lang="ar"}}catch(e){document.documentElement.dataset.lang="en"}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -24,6 +25,17 @@ button,select,input{font:inherit;color:inherit}button{background:none;border:0;c
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .ar{font-family:Amiri,serif;direction:rtl}.q{font-family:"Amiri Quran",Amiri,serif;direction:rtl}
 .hidden{display:none!important}
+html[data-lang=en] .L-ar,html[data-lang=ar] .L-en{display:none!important}
+html[data-lang=ar] body{font-family:Amiri,Figtree,serif;font-size:17px}
+html[data-lang=ar] .ctrl,html[data-lang=ar] .nav,html[data-lang=ar] .spd,html[data-lang=ar] .fs,html[data-lang=ar] .step{direction:ltr}
+html[data-lang=ar] .step input{direction:ltr}
+html[data-lang=ar] .chip,html[data-lang=ar] .note,html[data-lang=ar] .btn,html[data-lang=ar] .tg{font-family:Amiri,Figtree,serif}
+.lang{min-width:44px;height:40px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--onpri) 40%,transparent);font-weight:700;font-size:15px;padding:0 10px}
+.langdlg{position:fixed;inset:0;z-index:90;background:rgba(8,12,22,.6);display:grid;place-items:center;padding:20px}
+.langdlg div{background:var(--card);border-radius:24px;padding:26px 22px;width:min(360px,100%);text-align:center;display:grid;gap:12px}
+.langdlg h2{margin:0 0 6px;font-family:Amiri,serif;font-size:34px;color:var(--gold)}
+.langdlg button{min-height:56px;border-radius:16px;font-size:20px;font-weight:600;background:var(--bg);border:1.5px solid var(--line)}
+.langdlg button[data-lang=ar]{font-family:Amiri,serif;font-size:24px}
 </style>
 </head>
 <body>
@@ -43,7 +55,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 </style>
 <header class="bar">
   <svg class="logo" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 9c-4-3-10-3-15-1v23c5-2 11-2 15 1 4-3 10-3 15-1V8c-5-2-11-2-15 1z"/><path d="M20 9v23"/><path d="M27 4l1.2 2.6L31 7l-2.2 1.8.6 2.8L27 10.2 24.6 11.6l.6-2.8L23 7l2.8-.4z" fill="currentColor" stroke="none"/></svg>
-  <h1><span class="ar">مقرأتي</span><span>Maqra'ati</span></h1>
+  <h1><span class="ar">مقرأتي</span><span class="L-en">Maqra'ati</span></h1>
+  <button class="lang" id="langBtn" aria-label="Language"><span class="L-en">ع</span><span class="L-ar">EN</span></button>
   <button class="menu" id="openDrawer" aria-label="Reciters and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
 
@@ -59,7 +72,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .sel{position:relative;margin-top:4px}
 .sel select{appearance:none;-webkit-appearance:none;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 38px 12px 14px;font-size:18px;font-weight:500;min-height:50px}
 .sel::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
-[data-r="rec"]{direction:rtl;font-family:Amiri,Figtree,serif;font-size:20px}
+html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px}
 .sel select option{color:#1b2640;background:#fff}
 .fixedrec{margin-top:4px;font-size:20px;font-weight:600;display:flex;align-items:center;gap:8px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:4px;margin:16px 0 14px}
@@ -136,25 +149,25 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 </style>
 <main class="wrap">
   <section id="t-listen" class="tab">
-    <div class="tabtitle"><h2>Listen</h2><span class="ar">الاستماع والتكرار</span></div>
+    <div class="tabtitle"><h2><span class="L-en">Listen</span><span class="L-ar">الاستماع والتكرار</span></h2></div>
     <div data-player="listen"></div>
   </section>
   <section id="t-record" class="tab hidden"></section>
   <section id="t-progress" class="tab hidden">
-    <div class="tabtitle"><h2>Progress</h2><span class="ar">الإنجاز</span></div>
+    <div class="tabtitle"><h2><span class="L-en">Progress</span><span class="L-ar">الإنجاز</span></h2></div>
     <div class="card sum">
       <svg viewBox="0 0 120 120" class="pring"><circle cx="60" cy="60" r="52" stroke="var(--bg2)"/><circle id="pArc" cx="60" cy="60" r="52" stroke="var(--gold)" stroke-dasharray="326.7" stroke-dashoffset="326.7" stroke-linecap="round"/><text id="pPct" x="60" y="66" text-anchor="middle"></text></svg>
       <div class="stats">
-        <div><b id="pAyahs">0</b><span>ayahs recorded<small class="ar">آيات مسجّلة</small></span></div>
-        <div><b id="pDone">0</b><span>surahs complete<small class="ar">سور مكتملة</small></span></div>
-        <div><b id="pGoing">0</b><span>in progress<small class="ar">قيد التسجيل</small></span></div>
+        <div><b id="pAyahs">0</b><span><span class="L-en">ayahs recorded</span><span class="L-ar">آيات مسجّلة</span></span></div>
+        <div><b id="pDone">0</b><span><span class="L-en">surahs complete</span><span class="L-ar">سور مكتملة</span></span></div>
+        <div><b id="pGoing">0</b><span><span class="L-en">in progress</span><span class="L-ar">قيد التسجيل</span></span></div>
       </div>
     </div>
-    <div class="seg" id="pFilter" style="margin-top:0"><button data-f="started">Started<small>المبدوءة</small></button><button data-f="all">All 114<small>الكل</small></button><button data-f="juz30">Juz 30<small>جزء عمّ</small></button></div>
+    <div class="seg" id="pFilter" style="margin-top:0"><button data-f="started"><span class="L-en">Started</span><span class="L-ar">المبدوءة</span></button><button data-f="all"><span class="L-en">All 114</span><span class="L-ar">الكل</span></button><button data-f="juz30"><span class="L-en">Juz 30</span><span class="L-ar">جزء عمّ</span></button></div>
     <div class="card"><div id="surahProg" class="sprog"></div></div>
   </section>
   <section id="t-voice" class="tab hidden">
-    <div class="tabtitle"><h2>My voice</h2><span class="ar">صوتي</span></div>
+    <div class="tabtitle"><h2><span class="L-en">My voice</span><span class="L-ar">صوتي</span></h2></div>
     <div data-player="voice"></div>
   </section>
 </main>
@@ -201,11 +214,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .meter i{display:block;height:100%;width:0;background:var(--red);transition:width .08s}
 </style>
 <template id="tplRecord">
-  <div class="tabtitle"><h2>Record</h2><span class="ar">التسجيل</span></div>
+  <div class="tabtitle"><h2><span class="L-en">Record</span><span class="L-ar">التسجيل</span></h2></div>
   <div class="card" id="rRange">
     <div class="rg">
-      <div><div class="lab"><span>Surah</span><span class="ar">السورة</span></div><div class="sel"><select data-r="surah"></select></div></div>
-      <div><div class="lab"><span>Ayah</span><span class="ar">الآية</span></div><div class="step" data-k="ayah"><button aria-label="Previous ayah">−</button><input inputmode="numeric" aria-label="Ayah"><button aria-label="Next ayah">+</button></div></div>
+      <div><div class="lab"><span class="L-en">Surah</span><span class="L-ar">السورة</span></div><div class="sel"><select data-r="surah"></select></div></div>
+      <div><div class="lab"><span class="L-en">Ayah</span><span class="L-ar">الآية</span></div><div class="step" data-k="ayah"><button aria-label="Previous ayah">−</button><input inputmode="numeric" aria-label="Ayah"><button aria-label="Next ayah">+</button></div></div>
     </div>
   </div>
   <div class="nav">
@@ -223,28 +236,28 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
   <input type="file" id="capIn" accept="audio/*" multiple class="hidden">
   <input type="file" id="pickIn" accept="audio/*" multiple class="hidden">
   <div class="row">
-    <button class="btn ghost" id="rMine">▶ My recording</button>
-    <button class="btn ghost" id="rRef">🎧 Reciter</button>
+    <button class="btn ghost" id="rMine"><span class="L-en">▶ My recording</span><span class="L-ar">▶ تسجيلي</span></button>
+    <button class="btn ghost" id="rRef"><span class="L-en">🎧 Reciter</span><span class="L-ar">🎧 القارئ</span></button>
   </div>
   <div class="row">
-    <button class="btn ghost" id="rPick">Add several files</button>
-    <button class="btn ghost" id="rDel">Delete</button>
+    <button class="btn ghost" id="rPick"><span class="L-en">Add several files</span><span class="L-ar">إضافة عدة ملفات</span></button>
+    <button class="btn ghost" id="rDel"><span class="L-en">Delete</span><span class="L-ar">حذف</span></button>
   </div>
-  <label class="chk"><input type="checkbox" id="rAuto"> Move to the next ayah after each recording</label>
-  <label class="chk"><input type="checkbox" id="rClean"> Clean up each recording: reduce background noise and cut the breath and silence before and after the ayah</label>
+  <label class="chk"><input type="checkbox" id="rAuto"> <span class="L-en">Move to the next ayah after each recording</span><span class="L-ar">الانتقال إلى الآية التالية بعد كل تسجيل</span></label>
+  <label class="chk"><input type="checkbox" id="rClean"> <span class="L-en">Clean up each recording: reduce background noise and cut the breath and silence before and after the ayah</span><span class="L-ar">تنقية كل تسجيل: تقليل الضوضاء وحذف النَّفَس والصمت قبل الآية وبعدها</span></label>
   <div class="card howto" id="howto">
-    <div class="sh"><h3>How to add your recitation</h3><span class="ar">طريقة التسجيل</span></div>
+    <div class="sh"><h3><span class="L-en">How to add your recitation</span><span class="L-ar">طريقة التسجيل</span></h3></div>
     <ol>
-      <li>Open your phone's <b>Recorder</b> app and recite this ayah (or several ayahs, one file each).</li>
-      <li>Come back here and tap <b>Import</b>.</li>
-      <li>In the file picker, tap ☰ and open the <b>Recordings</b> folder, then choose the file(s). After the first time, the picker opens there by itself.</li>
+      <li><span class="L-en">Open your phone's <b>Recorder</b> app and recite this ayah (or several ayahs, one file each).</span><span class="L-ar">افتح تطبيق <b>المسجّل</b> في هاتفك واقرأ هذه الآية (أو عدة آيات، كل آية في ملف).</span></li>
+      <li><span class="L-en">Come back here and tap <b>Import</b>.</span><span class="L-ar">ارجع إلى هنا واضغط <b>استيراد</b>.</span></li>
+      <li><span class="L-en">In the file picker, tap ☰ and open the <b>Recordings</b> folder, then choose the file(s).</span><span class="L-ar">في نافذة اختيار الملفات اضغط ☰ وافتح مجلد <b>التسجيلات</b> ثم اختر الملف.</span></li>
     </ol>
-    <p class="note" style="margin-top:6px">Pages inside Claude can't use the microphone, so recording happens in the Recorder app. Once imported, the audio is kept inside this app.</p>
+    <p class="note" style="margin-top:6px"><span class="L-en">Pages inside Claude can't use the microphone, so recording happens in the Recorder app. Once imported, the audio is kept inside this app.</span><span class="L-ar">الصفحات داخل Claude لا تستطيع استخدام الميكروفون، لذا يتم التسجيل في تطبيق المسجّل، ثم يُحفظ الصوت داخل هذا التطبيق.</span></p>
   </div>
   <div class="card" style="margin-top:16px">
-    <div class="sh"><h3>Recorded in this surah</h3><span class="ar">المسجَّل</span></div>
+    <div class="sh"><h3><span class="L-en">Recorded in this surah</span><span class="L-ar">المسجَّل</span></h3></div>
     <div class="chips" id="rChips"></div>
-    <button class="btn gold wide" id="rGo" style="margin-top:14px">Repeat my recordings ⟶</button>
+    <button class="btn gold wide" id="rGo" style="margin-top:14px"><span class="L-en">Repeat my recordings ⟶</span><span class="L-ar">تكرار تسجيلاتي ⟵</span></button>
   </div>
 </template>
 
@@ -257,10 +270,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .tabs button[aria-current=true] svg{background:color-mix(in srgb,var(--gold) 22%,transparent);border-radius:12px;padding:2px 14px;width:55px;box-sizing:content-box;margin:-2px 0}
 </style>
 <nav class="tabs" aria-label="Sections">
-  <button data-tab="listen" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg><span class="ar">استماع</span>Listen</button>
-  <button data-tab="record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span class="ar">تسجيل</span>Record</button>
-  <button data-tab="voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 014-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 01-4 4H4"/></svg><span class="ar">صوتي</span>My voice</button>
-  <button data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="ar">الإنجاز</span>Progress</button>
+  <button data-tab="listen" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg><span class="ar L-ar">استماع</span><span class="L-en">Listen</span></button>
+  <button data-tab="record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span class="ar L-ar">تسجيل</span><span class="L-en">Record</span></button>
+  <button data-tab="voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 014-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 01-4 4H4"/></svg><span class="ar L-ar">صوتي</span><span class="L-en">My voice</span></button>
+  <button data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="ar L-ar">الإنجاز</span><span class="L-en">Progress</span></button>
 </nav>
 
 <style>
@@ -287,42 +300,42 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--pri);color:var(--onpri);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;z-index:60;max-width:88vw;text-align:center;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
 </style>
 <div class="dr hidden" id="drawer"><aside>
-  <div class="hd"><div><span class="ar">القرّاء</span><h2>Reciters</h2></div><button class="close" id="closeDrawer" aria-label="Close">✕</button></div>
+  <div class="hd"><div><h2><span class="L-en">Reciters</span><span class="L-ar">القرّاء</span></h2></div><button class="close" id="closeDrawer" aria-label="Close">✕</button></div>
   <div class="card"><div id="rList"></div></div>
   <div class="card">
-    <div class="sh"><h3>Add a reciter from audio files</h3><span class="ar">إضافة قارئ</span></div>
-    <p>Choose one audio file per ayah, named by surah and ayah number. For example, <code>007012.mp3</code> is Al-A'raf, ayah 12. You can select many files at once and add more later.</p>
+    <div class="sh"><h3><span class="L-en">Add a reciter from audio files</span><span class="L-ar">إضافة قارئ</span></h3></div>
+    <p><span class="L-en">Choose one audio file per ayah, named by surah and ayah number. For example, <code>007012.mp3</code> is Al-A'raf, ayah 12. You can select many files at once and add more later.</span><span class="L-ar">اختر ملفًا صوتيًا لكل آية، مسمّى برقم السورة والآية. مثلًا <code>007012.mp3</code> هي سورة الأعراف الآية 12. يمكنك اختيار ملفات كثيرة دفعة واحدة وإضافة المزيد لاحقًا.</span></p>
     <input class="txt" id="impName" placeholder="Reciter name, e.g. Al-Husari">
     <input class="txt" id="impFiles" type="file" accept="audio/*" multiple>
-    <button class="btn wide" id="impGo">Import files</button>
+    <button class="btn wide" id="impGo"><span class="L-en">Import files</span><span class="L-ar">استيراد الملفات</span></button>
     <div class="prog hidden" id="impProg"><i></i></div>
     <p id="impMsg"></p>
   </div>
   <div class="card">
-    <div class="sh"><h3>Add a reciter from full-surah recordings</h3><span class="ar">تلاوات كاملة</span></div>
-    <p>For reciters who only have one file per surah, such as Shaykh Usama Abu Zaid on Midad. Download the surah files, then choose them here. The file name must contain the surah number, e.g. <code>067.mp3</code> or <code>67 الملك.mp3</code>. The app finds the pauses between ayahs and splits each surah into ayahs, so you can repeat ayah by ayah.</p>
+    <div class="sh"><h3><span class="L-en">Add a reciter from full-surah recordings</span><span class="L-ar">تلاوات كاملة</span></h3></div>
+    <p><span class="L-en">For reciters who only have one file per surah, such as Shaykh Usama Abu Zaid on Midad. Download the surah files, then choose them here. The file name must contain the surah number, e.g. <code>067.mp3</code> or <code>67 الملك.mp3</code>. The app finds the pauses between ayahs and splits each surah into ayahs, so you can repeat ayah by ayah.</span><span class="L-ar">للقرّاء الذين لديهم ملف واحد لكل سورة، مثل الشيخ أسامة أبو زيد في موقع مداد. حمّل ملفات السور ثم اخترها هنا. يجب أن يحتوي اسم الملف على رقم السورة، مثل <code>067.mp3</code>. يكتشف التطبيق الوقفات بين الآيات ويقسّم السورة إلى آيات لتكرارها آيةً آية.</span></p>
     <input class="txt" id="srName" value="Usama Abu Zaid — أسامة أبو زيد">
     <input class="txt" id="srFiles" type="file" accept="audio/*" multiple>
-    <button class="btn wide" id="srGo">Import and split</button>
+    <button class="btn wide" id="srGo"><span class="L-en">Import and split</span><span class="L-ar">استيراد وتقسيم</span></button>
     <div class="prog hidden" id="srProg"><i></i></div>
     <p id="srMsg"></p>
   </div>
   <div class="card hidden" id="revCard">
-    <div class="sh"><h3 id="revTitle">Check the split</h3><span class="ar">مراجعة التقسيم</span></div>
+    <div class="sh"><h3 id="revTitle"><span class="L-en">Check the split</span><span class="L-ar">مراجعة التقسيم</span></h3></div>
     <div class="sel" style="margin:6px 0 10px"><select id="revSurah"></select></div>
-    <div class="lab"><span>Where ayah 1 starts</span><span class="ar">بداية الآية الأولى</span></div>
+    <div class="lab"><span class="L-en">Where ayah 1 starts</span><span class="L-ar">بداية الآية الأولى</span></div>
     <div class="step" id="revStart"><button aria-label="Earlier">−</button><input readonly aria-label="Start point"><button aria-label="Later">+</button></div>
-    <p class="note">If ayah 1 plays the isti'adha or basmala, press + to move its start later. Tap ▶ on each ayah to check.</p>
+    <p class="note"><span class="L-en">If ayah 1 plays the isti'adha or basmala, press + to move its start later. Tap ▶ on each ayah to check.</span><span class="L-ar">إذا بدأت الآية الأولى بالاستعاذة أو البسملة فاضغط + لتأخير بدايتها. اضغط ▶ على كل آية للتحقق.</span></p>
     <div id="revList" class="revl"></div>
-    <button class="btn ghost wide" id="revClose" style="margin-top:10px">Done</button>
+    <button class="btn ghost wide" id="revClose" style="margin-top:10px"><span class="L-en">Done</span><span class="L-ar">تمّ</span></button>
   </div>
   <input type="file" id="srMoreIn" accept="audio/*" multiple class="hidden">
   <div class="card hidden" id="urlCard">
-    <div class="sh"><h3>Add an online reciter</h3><span class="ar">رابط</span></div>
-    <p>Use any link with one file per ayah. Put <code>{sss}</code> for the surah and <code>{aaa}</code> for the ayah, e.g. <code>https://everyayah.com/data/Husary_128kbps/{sss}{aaa}.mp3</code></p>
+    <div class="sh"><h3><span class="L-en">Add an online reciter</span><span class="L-ar">رابط</span></h3></div>
+    <p><span class="L-en">Use any link with one file per ayah. Put <code>{sss}</code> for the surah and <code>{aaa}</code> for the ayah.</span><span class="L-ar">استخدم أي رابط فيه ملف لكل آية. ضع <code>{sss}</code> لرقم السورة و<code>{aaa}</code> لرقم الآية.</span> <code>https://everyayah.com/data/Husary_128kbps/{sss}{aaa}.mp3</code></p>
     <input class="txt" id="urlName" placeholder="Reciter name">
     <input class="txt" id="urlPat" placeholder="https://…/{sss}{aaa}.mp3" inputmode="url">
-    <div class="row" style="margin-top:4px"><button class="btn ghost" id="urlTest">Test 1:1</button><button class="btn" id="urlAdd">Add</button></div>
+    <div class="row" style="margin-top:4px"><button class="btn ghost" id="urlTest"><span class="L-en">Test 1:1</span><span class="L-ar">تجربة 1:1</span></button><button class="btn" id="urlAdd"><span class="L-en">Add</span><span class="L-ar">إضافة</span></button></div>
   </div>
   <p id="storeNote"></p>
 </aside></div>
@@ -334,6 +347,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <script>
 {
 const $=id=>document.getElementById(id);
+const LANG=document.documentElement.dataset.lang==="ar"?"ar":"en",T=(en,ar)=>LANG==="ar"?ar:en;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(3,"0");
 const arN=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
@@ -342,8 +356,8 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const ONLINE=[["Husary_128kbps","الحصري — مرتل"],["Husary_128kbps_Mujawwad","الحصري — مجود"],["Husary_Muallim_128kbps","الحصري — المعلم"],["Minshawy_Murattal_128kbps","المنشاوي — مرتل"],["Minshawy_Mujawwad_192kbps","المنشاوي — مجود"],["Abdul_Basit_Murattal_192kbps","عبد الباسط عبد الصمد — مرتل"],["Abdul_Basit_Mujawwad_128kbps","عبد الباسط عبد الصمد — مجود"],["Mustafa_Ismail_48kbps","مصطفى إسماعيل"],["mahmoud_ali_al_banna_32kbps","محمود علي البنا"],["Ahmed_Neana_128kbps","أحمد نعينع"],["khalefa_al_tunaiji_64kbps","خليفة الطنيجي"],["Alafasy_128kbps","مشاري العفاسي"],["Abdurrahmaan_As-Sudais_192kbps","عبد الرحمن السديس"],["Saood_ash-Shuraym_128kbps","سعود الشريم"],["Maher_AlMuaiqly_64kbps","ماهر المعيقلي"],["Ghamadi_40kbps","سعد الغامدي"],["Yasser_Ad-Dussary_128kbps","ياسر الدوسري"],["Abu_Bakr_Ash-Shaatree_128kbps","أبو بكر الشاطري"],["Hudhaify_128kbps","علي الحذيفي"],["Muhammad_Ayyoub_128kbps","محمد أيوب"]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
-const ME={id:"me",name:"My voice",type:"store"};
+const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
+const ME={id:"me",name:T("My voice","صوتي"),type:"store"};
 
 /* ---------- Quran data ---------- */
 let Q;
@@ -352,6 +366,7 @@ async function loadQuran(){
   q.m=m;return q;
 }
 const N=s=>Q.s[s-1][3];
+const sName=s=>LANG==="ar"?Q.s[s-1][0]:Q.s[s-1][1];
 let PAGES,JUZ;
 function indexQ(){OFF=[0];G2SA=[null];Q.s.forEach((x,i)=>{OFF.push(OFF[i]+x[3]);for(let a=1;a<=x[3];a++)G2SA.push([i+1,a])});PAGES=Array.from({length:605},()=>[]);JUZ=Array.from({length:31},()=>[]);
   Q.p.forEach((arr,si)=>arr.forEach((p,ai)=>{PAGES[p].push({s:si+1,a:ai+1});JUZ[Q.j[si][ai]].push({s:si+1,a:ai+1})}))}
@@ -490,43 +505,43 @@ class Player{
   rec(){return this.fixed?ME:reciters().find(r=>r.id===this.S.reciter)||null}
   $(r){return this.el.querySelector(`[data-r="${r}"]`)}
   build(){
-    const surahOpts=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${esc(x[1])} — ${esc(x[0])}</option>`).join("");
+    const surahOpts=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${esc(T(x[1],x[0]))}</option>`).join("");
     this.el.innerHTML=`
     <div data-r="setup">
       <div class="card">
         <div class="hero">
           <button class="play" data-r="go" aria-label="Start"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" stroke="var(--line)"/></svg>${ICON.play}</button>
           <div>
-            <div class="lab"><span>Reciter</span><span class="ar">القارئ</span></div>
-            ${this.fixed?`<div class="fixedrec">🎙 My recordings</div><div class="note" style="margin-top:2px">Ayahs you haven't recorded are skipped.</div>`:`<div class="sel"><select data-r="rec"></select></div>`}
+            <div class="lab"><span class="L-en">Reciter</span><span class="L-ar">القارئ</span></div>
+            ${this.fixed?`<div class="fixedrec"><span class="L-en">🎙 My recordings</span><span class="L-ar">🎙 تسجيلاتي</span></div><div class="note" style="margin-top:2px"><span class="L-en">Ayahs you haven't recorded are skipped.</span><span class="L-ar">تُتخطّى الآيات التي لم تُسجَّل.</span></div>`:`<div class="sel"><select data-r="rec"></select></div>`}
           </div>
         </div>
-        <div data-r="empty" class="empty hidden"><p>No reciter yet. Add one from audio files and it will appear here.</p><button class="btn" data-r="add">Add a reciter</button></div>
-        <div class="seg" data-r="mode"><button data-m="surah">Surah<small>سورة</small></button><button data-m="page">Page<small>صفحة</small></button><button data-m="juz">Juz<small>جزء</small></button></div>
+        <div data-r="empty" class="empty hidden"><p><span class="L-en">No reciter yet. Add one from audio files and it will appear here.</span><span class="L-ar">لا يوجد قارئ بعد. أضف قارئًا من ملفات صوتية وسيظهر هنا.</span></p><button class="btn" data-r="add"><span class="L-en">Add a reciter</span><span class="L-ar">إضافة قارئ</span></button></div>
+        <div class="seg" data-r="mode"><button data-m="surah"><span class="L-en">Surah</span><span class="L-ar">سورة</span></button><button data-m="page"><span class="L-en">Page</span><span class="L-ar">صفحة</span></button><button data-m="juz"><span class="L-en">Juz</span><span class="L-ar">جزء</span></button></div>
         <div class="rg" data-r="m-surah">
-          <div class="full"><div class="lab"><span>Surah</span><span class="ar">السورة</span></div><div class="sel"><select data-r="surah">${surahOpts}</select></div></div>
-          <div><div class="lab"><span>From ayah</span><span class="ar">من</span></div>${stepHTML("from","From ayah")}</div>
-          <div><div class="lab"><span>To ayah</span><span class="ar">إلى</span></div>${stepHTML("to","To ayah")}</div>
+          <div class="full"><div class="lab"><span class="L-en">Surah</span><span class="L-ar">السورة</span></div><div class="sel"><select data-r="surah">${surahOpts}</select></div></div>
+          <div><div class="lab"><span class="L-en">From ayah</span><span class="L-ar">من</span></div>${stepHTML("from","From ayah")}</div>
+          <div><div class="lab"><span class="L-en">To ayah</span><span class="L-ar">إلى</span></div>${stepHTML("to","To ayah")}</div>
         </div>
         <div class="rg" data-r="m-page">
-          <div><div class="lab"><span>From page</span><span class="ar">من</span></div>${stepHTML("pf","From page")}</div>
-          <div><div class="lab"><span>To page</span><span class="ar">إلى</span></div>${stepHTML("pt","To page")}</div>
+          <div><div class="lab"><span class="L-en">From page</span><span class="L-ar">من</span></div>${stepHTML("pf","From page")}</div>
+          <div><div class="lab"><span class="L-en">To page</span><span class="L-ar">إلى</span></div>${stepHTML("pt","To page")}</div>
         </div>
-        <div class="rg" data-r="m-juz"><div class="full"><div class="lab"><span>Juz</span><span class="ar">الجزء</span></div>${stepHTML("juz","Juz")}</div></div>
+        <div class="rg" data-r="m-juz"><div class="full"><div class="lab"><span class="L-en">Juz</span><span class="L-ar">الجزء</span></div>${stepHTML("juz","Juz")}</div></div>
         <div class="note" data-r="sum"></div>
         <div class="pv" data-r="pv">
-          <div class="pvb"><div class="lab"><span data-r="pv1l"></span><span class="ar">من</span></div><div data-r="pv1"></div></div>
-          <div class="pvb" data-r="pv2b"><div class="lab"><span data-r="pv2l"></span><span class="ar">إلى</span></div><div data-r="pv2"></div></div>
+          <div class="pvb"><div class="lab"><span data-r="pv1l"></span></div><div data-r="pv1"></div></div>
+          <div class="pvb" data-r="pv2b"><div class="lab"><span data-r="pv2l"></span></div><div data-r="pv2"></div></div>
         </div>
       </div>
       <div class="card">
         <div class="reps">
-          <div><div class="lab"><span>Repeat all</span><span class="ar">تكرار الكل</span></div>${stepHTML("repAll","Repeat all")}</div>
-          <div><div class="lab"><span>Each ayah</span><span class="ar">تكرار الآية</span></div>${stepHTML("repAyah","Repeat each ayah")}</div>
-          <div><div class="lab"><span>Pause</span><span class="ar">مهلة</span></div>${stepHTML("pause","Pause")}</div>
+          <div><div class="lab"><span class="L-en">Repeat all</span><span class="L-ar">تكرار الكل</span></div>${stepHTML("repAll","Repeat all")}</div>
+          <div><div class="lab"><span class="L-en">Each ayah</span><span class="L-ar">تكرار الآية</span></div>${stepHTML("repAyah","Repeat each ayah")}</div>
+          <div><div class="lab"><span class="L-en">Pause</span><span class="L-ar">مهلة</span></div>${stepHTML("pause","Pause")}</div>
         </div>
-        <button class="tg" data-t="cumul" style="width:100%;margin-top:12px"><span>Build up: 1-2 → 1-2-3 → 1-2-3-4 …<small>التكرار التراكمي</small></span><span class="sw"></span></button>
-        <p class="note">∞ repeats the range without stopping. A pause of 1× leaves silence as long as the ayah, so you can recite it back.</p>
+        <button class="tg" data-t="cumul" style="width:100%;margin-top:12px"><span><span class="L-en">Build up: 1-2 → 1-2-3 → 1-2-3-4 …</span><span class="L-ar">التكرار التراكمي</span></span><span class="sw"></span></button>
+        <p class="note"><span class="L-en">∞ repeats the range without stopping. A pause of 1× leaves silence as long as the ayah, so you can recite it back.</span><span class="L-ar">∞ يكرر المقطع بلا توقف. المهلة 1× تترك صمتًا بطول الآية لتعيد قراءتها.</span></p>
       </div>
     </div>
     <div data-r="sess" class="sess hidden">
@@ -542,11 +557,11 @@ class Player{
         <button class="sm" data-r="next" aria-label="Next ayah"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5.8v12.4a.8.8 0 001.2.7l9.3-6.2a.8.8 0 000-1.4L5.2 5.1A.8.8 0 004 5.8z"/></svg></button>
       </div>
       <div class="opt">
-        <div class="tg"><span>Speed<small>السرعة</small></span><span class="spd"><button data-r="s-" aria-label="Slower">−</button><span data-r="spd"></span><button data-r="s+" aria-label="Faster">+</button></span></div>
-        <button class="tg" data-t="page"><span>Page view<small>عرض الصفحة</small></span><span class="sw"></span></button>
-        <button class="tg" data-t="tr"><span>Translation<small>الترجمة</small></span><span class="sw"></span></button>
-        <button class="tg" data-t="next"><span>Next surah<small>السورة التالية</small></span><span class="sw"></span></button>
-        <button class="tg" data-r="copy" style="grid-column:1/-1;justify-content:center">Copy ayah · نسخ الآية</button>
+        <div class="tg"><span><span class="L-en">Speed</span><span class="L-ar">السرعة</span></span><span class="spd"><button data-r="s-" aria-label="Slower">−</button><span data-r="spd"></span><button data-r="s+" aria-label="Faster">+</button></span></div>
+        <button class="tg" data-t="page"><span><span class="L-en">Page view</span><span class="L-ar">عرض الصفحة</span></span><span class="sw"></span></button>
+        <button class="tg L-en" data-t="tr"><span><span class="L-en">Translation</span><span class="L-ar">الترجمة</span></span><span class="sw"></span></button>
+        <button class="tg" data-t="next"><span><span class="L-en">Next surah</span><span class="L-ar">السورة التالية</span></span><span class="sw"></span></button>
+        <button class="tg" data-r="copy" style="grid-column:1/-1;justify-content:center"><span class="L-en">Copy ayah</span><span class="L-ar">نسخ الآية</span></button>
       </div>
     </div>`;
     this.el.querySelectorAll(".step").forEach(st=>{const k=st.dataset.k,inp=st.querySelector("input"),[m,p]=st.querySelectorAll("button");
@@ -562,7 +577,7 @@ class Player{
     this.$("prev").onclick=()=>this.jump(-1);this.$("next").onclick=()=>this.jump(1);
     this.$("s-").onclick=()=>this.speed(-.05);this.$("s+").onclick=()=>this.speed(.05);
     this.el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{this.S[b.dataset.t]=!this.S[b.dataset.t];saveCfg();this.render();if(this.P)this.show()});
-    this.$("copy").onclick=()=>{if(!this.P)return;const{s,a}=this.P.list[this.P.i];navigator.clipboard.writeText(`${Q.t[s-1][a-1]} ﴿${arN(a)}﴾\n${Q.e[s-1][a-1]}\n(${Q.s[s-1][1]} ${s}:${a})`).then(()=>toast("Copied"),()=>toast("Couldn't copy"))};
+    this.$("copy").onclick=()=>{if(!this.P)return;const{s,a}=this.P.list[this.P.i];navigator.clipboard.writeText(`${Q.t[s-1][a-1]} ﴿${arN(a)}﴾\n${Q.e[s-1][a-1]}\n(${Q.s[s-1][1]} ${s}:${a})`).then(()=>toast(T("Copied","تم النسخ")),()=>toast(T("Couldn't copy","تعذّر النسخ")))};
     this.$("verse").onclick=e=>{const v=e.target.closest("[data-g]");if(!v||!this.P)return;const[ss,aa]=G2SA[+v.dataset.g]||[];const i=this.P.list.findIndex(x=>x.s===ss&&x.a===aa);if(i>=0){this.P.i=i;this.P.ar=1;this.play()}};
     this.render();
   }
@@ -579,23 +594,23 @@ class Player{
     this.el.querySelectorAll(".step").forEach(st=>{st.querySelector("input").value=fmt(st.dataset.k,S[st.dataset.k])});
     this.el.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",!!S[b.dataset.t]));
     this.$("spd").textContent=S.speed.toFixed(2)+"×";
-    const L=this.listFor();this.preview(L);this.$("sum").textContent=L.length?`${L.length} ayah${L.length>1?"s":""} · ${Q.s[L[0].s-1][1]} ${L[0].s}:${L[0].a} → ${Q.s[L[L.length-1].s-1][1]} ${L[L.length-1].s}:${L[L.length-1].a}`:"";
+    const L=this.listFor();this.preview(L);this.$("sum").textContent=L.length?`${L.length} ${T(L.length>1?"ayahs":"ayah","آية")} · ${sName(L[0].s)} ${L[0].s}:${L[0].a} ← ${sName(L[L.length-1].s)} ${L[L.length-1].s}:${L[L.length-1].a}`.replace("←",LANG==="ar"?"←":"→"):"";
   }
   preview(L){if(!L.length)return;const f=L[0],e=L[L.length-1],same=f.s===e.s&&f.a===e.a;
     const key=`${f.s}:${f.a}-${e.s}:${e.a}`;if(this.pvKey===key)return;this.pvKey=key;
-    this.$("pv1l").textContent=`${same?"Ayah":"From"} · ${Q.s[f.s-1][1]} ${f.s}:${f.a}`;renderAyah(this.$("pv1"),f.s,f.a);
+    this.$("pv1l").textContent=`${same?T("Ayah","الآية"):T("From","من")} · ${sName(f.s)} ${f.s}:${f.a}`;renderAyah(this.$("pv1"),f.s,f.a);
     this.$("pv2b").classList.toggle("hidden",same);
-    if(!same){this.$("pv2l").textContent=`To · ${Q.s[e.s-1][1]} ${e.s}:${e.a}`;renderAyah(this.$("pv2"),e.s,e.a)}}
+    if(!same){this.$("pv2l").textContent=`${T("To","إلى")} · ${sName(e.s)} ${e.s}:${e.a}`;renderAyah(this.$("pv2"),e.s,e.a)}}
   buildUp(l){if(!this.S.cumul||l.length<2)return l;const ex=[];for(let k=2;k<=l.length;k++)for(let i=0;i<k;i++)ex.push({...l[i],k,j:i+1});return ex}
   listFor(){const S=this.S;
     if(S.mode==="surah"){const l=[];for(let a=S.from;a<=S.to;a++)l.push({s:S.surah,a});return l}
     if(S.mode==="juz")return JUZ[S.juz].slice();
     let l=[];for(let p=S.pf;p<=S.pt;p++)l=l.concat(PAGES[p]);return l}
   async start(){
-    const r=this.rec();if(!r){toast("Add a reciter first");return openDrawer()}
+    const r=this.rec();if(!r){toast(T("Add a reciter first","أضف قارئًا أولًا"));return openDrawer()}
     let list=this.listFor();
     if(r.type!=="url"){
-      list=list.filter(x=>hasAudio(r,x.s,x.a));if(!list.length){toast(this.fixed?"No recordings in this range yet — record them in the Record tab":"No files for this range");return}}
+      list=list.filter(x=>hasAudio(r,x.s,x.a));if(!list.length){toast(this.fixed?T("No recordings in this range yet — record them in the Record tab","لا توجد تسجيلات في هذا المقطع بعد — سجّلها في تبويب التسجيل"):T("No files for this range","لا توجد ملفات لهذا المقطع"));return}}
     if(active&&active!==this)active.stop(true);active=this;
     const base=list.length;list=this.buildUp(list);
     this.P={list,base,i:0,all:1,ar:1,t:null,miss:0,on:true};
@@ -610,7 +625,7 @@ class Player{
     const{s,a}=P.list[P.i];this.show();
     const u=await srcOf(this.rec(),s,a);
     if(this.P!==P)return;
-    if(!u){if(++P.miss>=P.list.length){toast("No audio found for this range");return this.stop(false)}return this.advance()}
+    if(!u){if(++P.miss>=P.list.length){toast(T("No audio found for this range","لا يوجد صوت لهذا المقطع"));return this.stop(false)}return this.advance()}
     clearInterval(segT);
     if(typeof u==="object"){this.seg=u;await loadAt(A,u.u,u.st);if(this.P!==P)return}else{this.seg=null;setSrc(u)}
     A.playbackRate=this.S.speed;
@@ -624,7 +639,7 @@ class Player{
     if(P.i>=P.list.length){const last=P.list[P.list.length-1].s;
       if(this.S.mode==="surah"&&this.S.next&&last<114&&!this.fixed){const ns=last+1;P.list=Array.from({length:N(ns)},(_,i)=>({s:ns,a:i+1}));P.base=P.list.length;P.list=this.buildUp(P.list);P.i=0}
       else if(this.S.repAll===0||P.all<this.S.repAll){P.all++;P.i=0}
-      else{P.i=P.list.length-1;P.on=false;this.icon(false);this.chips();toast("Completed ✓ · تمّ");return}}
+      else{P.i=P.list.length-1;P.on=false;this.icon(false);this.chips();toast(T("Completed ✓","تمّ ✓"));return}}
     this.play()}
   jump(d){if(!this.P)return;this.P.i=Math.max(0,Math.min(this.P.list.length-1,this.P.i+d));this.P.ar=1;this.play()}
   toggle(){if(!this.P)return;if(!this.P.on||A.ended){this.P.ar=1;return this.play()}
@@ -632,16 +647,16 @@ class Player{
   speed(d){this.S.speed=Math.min(2,Math.max(.5,Math.round((this.S.speed+d)*100)/100));if(active===this)A.playbackRate=this.S.speed;saveCfg();this.render()}
   chips(){const P=this.P,l=P.list,f=l[0],e=l[l.length-1];
     const cur=l[P.i];
-    this.$("c1").innerHTML=cur&&cur.k?`Build-up <b>1–${cur.k}</b>/${P.base} · ayah ${cur.j}`:`Ayah <b>${P.i+1}</b>/${l.length}`;
-    this.$("c2").innerHTML=`Each <b>${P.ar}</b>/${this.S.repAyah}`;
-    this.$("c3").innerHTML=`Round <b>${P.all}</b>/${this.S.repAll||"∞"}`}
+    this.$("c1").innerHTML=cur&&cur.k?`${T("Build-up","تراكمي")} <b>1–${cur.k}</b>/${P.base} · ${T("ayah","آية")} ${cur.j}`:`${T("Ayah","الآية")} <b>${P.i+1}</b>/${l.length}`;
+    this.$("c2").innerHTML=`${T("Each","تكرار")} <b>${P.ar}</b>/${this.S.repAyah}`;
+    this.$("c3").innerHTML=`${T("Round","الدورة")} <b>${P.all}</b>/${this.S.repAll||"∞"}`}
   show(){const P=this.P,{s,a}=P.list[P.i],S=this.S;this.chips();
     const pg=Q.p[s-1][a-1];
-    this.$("pinfo").textContent=`${s}:${a} · Page ${pg} · Juz ${Q.j[s-1][a-1]}`;
+    this.$("pinfo").textContent=`${s}:${a} · ${T("Page","صفحة")} ${pg} · ${T("Juz","جزء")} ${Q.j[s-1][a-1]}`;
     this.$("sname").textContent="سورة "+Q.s[s-1][0];
     const box=this.$("verse"),tok=this.tok=(this.tok||0)+1;
     (S.page?renderPage(box,pg,gid(s,a)):renderAyah(box,s,a)).then(()=>{if(tok===this.tok&&S.page)box.querySelector(".cur")?.scrollIntoView({block:"nearest",behavior:"smooth"})});
-    this.$("tr").classList.toggle("hidden",!S.tr);
+    this.$("tr").classList.toggle("hidden",!S.tr||LANG==="ar");
     this.$("tr").innerHTML=`<b>${a}.</b> ${esc(Q.e[s-1][a-1])}`;
   }
   progress(){if(!this.P)return;const arc=this.$("arc");const f=A.duration?A.currentTime/A.duration:0;arc.setAttribute("stroke-dashoffset",295.3*(1-f))}
@@ -651,7 +666,7 @@ A.addEventListener("ended",()=>{if(active&&!(active.seg&&active.P&&active.P.t))a
 A.addEventListener("play",()=>active&&active.icon(true));
 A.addEventListener("pause",()=>active&&active.icon(false));
 A.addEventListener("timeupdate",()=>active&&active.progress());
-A.addEventListener("error",()=>{if(!active||!active.P||!A.getAttribute("src"))return;const P=active.P;const{s,a}=P.list[P.i];toast(`Couldn't load audio for ${s}:${a}`);if(++P.miss<3)active.advance();else active.stop(false)});
+A.addEventListener("error",()=>{if(!active||!active.P||!A.getAttribute("src"))return;const P=active.P;const{s,a}=P.list[P.i];toast(T(`Couldn't load audio for ${s}:${a}`,`تعذّر تحميل صوت ${s}:${a}`));if(++P.miss<3)active.advance();else active.stop(false)});
 function media(p,s,a){if(!("mediaSession"in navigator))return;try{navigator.mediaSession.metadata=new MediaMetadata({title:`${Q.s[s-1][1]} ${s}:${a}`,artist:p.rec().name,album:"مقرأتي"});
   navigator.mediaSession.setActionHandler("previoustrack",()=>p.jump(-1));navigator.mediaSession.setActionHandler("nexttrack",()=>p.jump(1));
   navigator.mediaSession.setActionHandler("play",()=>A.play());navigator.mediaSession.setActionHandler("pause",()=>{clearTimeout(p.P?.t);A.pause()})}catch(e){}}
@@ -661,7 +676,7 @@ function applyQs(){const q=C.qs||1;document.documentElement.style.setProperty("-
   document.querySelectorAll("[data-fs]").forEach(b=>b.disabled=(+b.dataset.fs<0&&q<=.6)||(+b.dataset.fs>0&&q>=2));
   document.querySelectorAll(".mqp").forEach(fitPage)}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fs]");if(!b)return;
-  C.qs=Math.round(Math.min(2,Math.max(.6,(C.qs||1)+(+b.dataset.fs)*.1))*10)/10;saveCfg();applyQs();toast(`Text size ${Math.round(C.qs*100)}%`)});
+  C.qs=Math.round(Math.min(2,Math.max(.6,(C.qs||1)+(+b.dataset.fs)*.1))*10)/10;saveCfg();applyQs();toast(`${T("Text size","حجم الخط")} ${Math.round(C.qs*100)}%`)});
 
 /* ---------- tabs & drawer ---------- */
 const players={};
@@ -676,9 +691,9 @@ $("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hid
 
 function renderReciters(){
   const rs=reciters();
-  $("rList").innerHTML=rs.length?rs.map(r=>`<div class="ritem"><span class="av">${esc((r.name.match(/[A-Za-z\u0600-\u06FF]/)||["ق"])[0])}</span><div><b>${esc(r.name)}</b><small>${r.builtin?"Online · everyayah.com":r.type==="url"?esc(r.pattern):r.type==="surah"?`${Store.surahs(r.id).length} surahs (full-surah recordings)`:`${Store.total(r.id)} ayah files`}</small></div>${r.builtin?"":(r.type==="store"?`<button data-more="${esc(r.id)}">+ Files</button>`:"")+(r.type==="surah"?`<button data-smore="${esc(r.id)}">+ Surahs</button><button data-check="${esc(r.id)}">Check</button>`:"")+`<button data-del="${esc(r.id)}">Delete</button>`}</div>`).join(""):`<p>No reciters yet. Import a reciter's ayah files below.</p>`;
+  $("rList").innerHTML=rs.length?rs.map(r=>`<div class="ritem"><span class="av">${esc((r.name.match(/[A-Za-z\u0600-\u06FF]/)||["ق"])[0])}</span><div><b>${esc(r.name)}</b><small>${r.builtin?T("Online · everyayah.com","عبر الإنترنت · everyayah.com"):r.type==="url"?esc(r.pattern):r.type==="surah"?`${Store.surahs(r.id).length} ${T("surahs (full-surah recordings)","سورة (تلاوات كاملة)")}`:`${Store.total(r.id)} ${T("ayah files","ملف آية")}`}</small></div>${r.builtin?"":(r.type==="store"?`<button data-more="${esc(r.id)}">${T("+ Files","+ ملفات")}</button>`:"")+(r.type==="surah"?`<button data-smore="${esc(r.id)}">${T("+ Surahs","+ سور")}</button><button data-check="${esc(r.id)}">${T("Check","مراجعة")}</button>`:"")+`<button data-del="${esc(r.id)}">${T("Delete","حذف")}</button>`}</div>`).join(""):`<p>${T("No reciters yet. Import a reciter's ayah files below.","لا يوجد قرّاء بعد. استورد ملفات آيات قارئ من الأسفل.")}</p>`;
   $("urlCard").classList.toggle("hidden",IN_ART);
-  $("storeNote").textContent="All audio is kept inside this app on this phone. Nothing is sent to Google Drive or any other app.";
+  $("storeNote").textContent=T("All audio is kept inside this app on this phone. Nothing is sent to Google Drive or any other app.","كل الأصوات محفوظة داخل هذا التطبيق على هذا الهاتف، ولا يُرسل شيء إلى أي تطبيق آخر.");
 }
 let moreFor=null;
 $("rList").onclick=async e=>{
@@ -687,10 +702,10 @@ $("rList").onclick=async e=>{
   if(ck){openReview(ck.dataset.check);return}
   if(m){moreFor=m.dataset.more;$("moreIn").click();return}
   if(!d)return;
-  if(d.dataset.sure!=="1"){d.dataset.sure="1";d.textContent="Sure?";d.style.background="var(--red)";d.style.color="#fff";return}
+  if(d.dataset.sure!=="1"){d.dataset.sure="1";d.textContent=T("Sure?","متأكد؟");d.style.background="var(--red)";d.style.color="#fff";return}
   const r=C.custom.find(x=>x.id===d.dataset.del);if(!r)return;
   d.textContent="…";if(r.type!=="url")await Store.dropReciter(r.id);
-  C.custom=C.custom.filter(x=>x!==r);saveCfg();renderReciters();players.listen.render();toast("Reciter removed");
+  C.custom=C.custom.filter(x=>x!==r);saveCfg();renderReciters();players.listen.render();toast(T("Reciter removed","حُذف القارئ"));
 };
 async function importFiles(rid,files){
   const pr=$("impProg"),bar=pr.firstElementChild;pr.classList.remove("hidden");let ok=0,bad=0,i=0;
@@ -698,23 +713,23 @@ async function importFiles(rid,files){
     const m=f.name.match(/(\d{3})(\d{3})\.[a-z0-9]+$/i);
     if(!m){bad++;continue}const s=+m[1],a=+m[2];if(s<1||s>114||a<1||a>N(s)){bad++;continue}
     try{await Store.put(rid,s,a,f);ok++}catch(err){bad++}
-    $("impMsg").textContent=`Saving ${i} of ${files.length}…`}
-    $("impMsg").textContent=`✓ ${ok} files added${bad?` · ${bad} skipped (name not like 007012.mp3)`:""}`;
+    $("impMsg").textContent=T(`Saving ${i} of ${files.length}…`,`جارٍ الحفظ ${i} من ${files.length}…`)}
+    $("impMsg").textContent=T(`✓ ${ok} files added${bad?` · ${bad} skipped (name not like 007012.mp3)`:""}`,`✓ أُضيف ${ok} ملف${bad?` · تُخطّي ${bad} (الاسم ليس مثل 007012.mp3)`:""}`);
   setTimeout(()=>pr.classList.add("hidden"),1200);renderReciters();players.listen.render();
 }
 $("impGo").onclick=async()=>{
   const files=[...$("impFiles").files],name=$("impName").value.trim();
-  if(!name)return toast("Give the reciter a name");if(!files.length)return toast("Choose the audio files");
+  if(!name)return toast(T("Give the reciter a name","اكتب اسم القارئ"));if(!files.length)return toast(T("Choose the audio files","اختر الملفات الصوتية"));
   const id="r"+Date.now().toString(36);C.custom.push({id,name,type:"store",count:0});C.listen.reciter=id;saveCfg();
   await importFiles(id,files);$("impFiles").value="";$("impName").value="";
 };
 $("moreIn").onchange=async()=>{const f=[...$("moreIn").files];$("moreIn").value="";if(moreFor&&f.length)await importFiles(moreFor,f);moreFor=null};
 const fill=p=>p.replace(/\{sss\}/g,"001").replace(/\{aaa\}/g,"001").replace(/\{s\}/g,1).replace(/\{a\}/g,1);
-$("urlTest").onclick=()=>{const p=$("urlPat").value.trim();if(!p)return toast("Paste a link first");A2.src=fill(p);A2.play().then(()=>toast("Works ✓"),()=>toast("Couldn't play that link"))};
+$("urlTest").onclick=()=>{const p=$("urlPat").value.trim();if(!p)return toast(T("Paste a link first","الصق رابطًا أولًا"));A2.src=fill(p);A2.play().then(()=>toast(T("Works ✓","يعمل ✓")),()=>toast(T("Couldn't play that link","تعذّر تشغيل الرابط")))};
 $("urlAdd").onclick=()=>{const n=$("urlName").value.trim(),p=$("urlPat").value.trim();
-  if(!n||!p)return toast("Fill in the name and link");if(!/\{s{1,3}\}/.test(p)||!/\{a{1,3}\}/.test(p))return toast("The link needs {sss} and {aaa}");
+  if(!n||!p)return toast(T("Fill in the name and link","اكتب الاسم والرابط"));if(!/\{s{1,3}\}/.test(p)||!/\{a{1,3}\}/.test(p))return toast(T("The link needs {sss} and {aaa}","يجب أن يحتوي الرابط على {sss} و{aaa}"));
   const id="u"+Date.now().toString(36);C.custom.push({id,name:n,type:"url",pattern:p});C.listen.reciter=id;saveCfg();
-  $("urlName").value=$("urlPat").value="";renderReciters();players.listen.render();toast("Reciter added")};
+  $("urlName").value=$("urlPat").value="";renderReciters();players.listen.render();toast(T("Reciter added","أُضيف القارئ"))};
 
 /* ---------- full-surah import & review ---------- */
 let srFor=null,revRid=null;
@@ -724,24 +739,24 @@ async function importSurahs(rid,files){
   const fs=files.map(f=>({f,s:surahNo(f.name)})).sort((x,y)=>x.s-y.s);
   for(let i=0;i<fs.length;i++){const{f,s}=fs[i];bar.style.width=(i/fs.length*100)+"%";
     if(!s){bad.push(f.name);continue}
-    $("srMsg").textContent=`Splitting ${Q.s[s-1][1]} (${i+1} of ${fs.length})… long surahs take a while`;
+    $("srMsg").textContent=T(`Splitting ${Q.s[s-1][1]} (${i+1} of ${fs.length})… long surahs take a while`,`جارٍ تقسيم سورة ${Q.s[s-1][0]} (${i+1} من ${fs.length})… السور الطويلة تأخذ وقتًا`);
     try{const an=await analyse(f);const sp=splitSurah(s,an);await Store.putSurah(rid,s,f,{...an,segs:sp.segs,si:sp.si,opts:sp.opts});ok++}
     catch(e){bad.push(f.name+(f.size>60e6?" (too long for this phone)":""))}}
   bar.style.width="100%";setTimeout(()=>pr.classList.add("hidden"),1000);
-  $("srMsg").textContent=`✓ ${ok} surah${ok===1?"":"s"} split into ayahs`+(bad.length?` · skipped: ${bad.join(", ")}`:"")+(ok?" — tap Check to listen to the split.":"");
+  $("srMsg").textContent=T(`✓ ${ok} surah${ok===1?"":"s"} split into ayahs`+(bad.length?` · skipped: ${bad.join(", ")}`:"")+(ok?" — tap Check to listen to the split.":""),`✓ قُسّمت ${ok} سورة إلى آيات`+(bad.length?` · تُخطّي: ${bad.join("، ")}`:"")+(ok?" — اضغط «مراجعة» للاستماع إلى التقسيم.":""));
   renderReciters();players.listen.render();
 }
 $("srGo").onclick=async()=>{const files=[...$("srFiles").files],name=$("srName").value.trim();
-  if(!name)return toast("Give the reciter a name");if(!files.length)return toast("Choose the surah files");
+  if(!name)return toast(T("Give the reciter a name","اكتب اسم القارئ"));if(!files.length)return toast(T("Choose the surah files","اختر ملفات السور"));
   let r=C.custom.find(x=>x.type==="surah"&&x.name===name);
   if(!r){r={id:"s"+Date.now().toString(36),name,type:"surah"};C.custom.push(r)}C.listen.reciter=r.id;saveCfg();
   $("srGo").disabled=true;await importSurahs(r.id,files);$("srGo").disabled=false;$("srFiles").value=""};
 $("srMoreIn").onchange=async()=>{const f=[...$("srMoreIn").files];$("srMoreIn").value="";if(srFor&&f.length)await importSurahs(srFor,f);srFor=null};
-function openReview(rid){revRid=rid;const r=C.custom.find(x=>x.id===rid),ss=Store.surahs(rid);if(!ss.length)return toast("No surahs imported yet");
-  $("revTitle").textContent="Check the split · "+r.name;$("revSurah").innerHTML=ss.map(s=>`<option value="${s}">${s}. ${esc(Q.s[s-1][1])}</option>`).join("");
+function openReview(rid){revRid=rid;const r=C.custom.find(x=>x.id===rid),ss=Store.surahs(rid);if(!ss.length)return toast(T("No surahs imported yet","لم تُستورد سور بعد"));
+  $("revTitle").textContent=T("Check the split · ","مراجعة التقسيم · ")+r.name;$("revSurah").innerHTML=ss.map(s=>`<option value="${s}">${s}. ${esc(sName(s))}</option>`).join("");
   $("revCard").classList.remove("hidden");renderReview();$("revCard").scrollIntoView({behavior:"smooth"})}
 function renderReview(){const s=+$("revSurah").value,t=Store.T[revRid][s];
-  $("revStart").querySelector("input").value=`Point ${t.si+1} of ${t.opts}`;
+  $("revStart").querySelector("input").value=T(`Point ${t.si+1} of ${t.opts}`,`النقطة ${t.si+1} من ${t.opts}`);
   $("revList").innerHTML=t.segs.map((g,i)=>`<div><b>${i+1}</b><span>${esc(Q.t[s-1][i])}</span><small>${(g[1]-g[0]).toFixed(1)}s</small><button data-pa="${i+1}" aria-label="Play ayah ${i+1}">▶</button></div>`).join("")}
 $("revSurah").onchange=renderReview;
 $("revStart").querySelectorAll("button").forEach((b,k)=>b.onclick=async()=>{const s=+$("revSurah").value,t=Store.T[revRid][s];
@@ -754,29 +769,29 @@ let stream=null,mr=null,chunks=[],tick=null,an=null,raf=0;
 function recInit(){
   $("t-record").appendChild($("tplRecord").content.cloneNode(true));
   const R=$("rRange");
-  R.querySelector('[data-r="surah"]').innerHTML=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${esc(x[1])}</option>`).join("");
+  R.querySelector('[data-r="surah"]').innerHTML=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${esc(T(x[1],x[0]))}</option>`).join("");
   R.querySelector('[data-r="surah"]').onchange=e=>{const s=+e.target.value;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged()};
   {const st=R.querySelector('[data-k="ayah"]'),inp=st.querySelector("input"),[m,p]=st.querySelectorAll("button");
    const setA=v=>{C.rec.a=Math.min(N(C.rec.s),Math.max(1,v|0||1));saveCfg();recShow()};
    m.onclick=()=>setA(C.rec.a-1);p.onclick=()=>setA(C.rec.a+1);inp.onfocus=()=>inp.select();inp.onchange=()=>setA(+inp.value)}
   $("rPrev").onclick=()=>moveRec(-1);$("rNext").onclick=()=>moveRec(1);
   $("rAuto").checked=C.rec.auto;$("rClean").checked=C.rec.clean!==false;$("rClean").onchange=e=>{C.rec.clean=e.target.checked;saveCfg()};$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
-  if(!CAN_MIC){$("recLbl").textContent="Import";$("recBtn").querySelector("svg").outerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';$("rPick").classList.add("hidden")}else $("howto").classList.add("hidden");
+  if(!CAN_MIC){$("recLbl").textContent=T("Import","استيراد");$("recBtn").querySelector("svg").outerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';$("rPick").classList.add("hidden")}else $("howto").classList.add("hidden");
   $("recBtn").onclick=recPress;
   $("capIn").onchange=()=>gotMany($("capIn"));$("pickIn").onchange=()=>gotMany($("pickIn"));
   $("surahProg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;const s=+b.dataset.s;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged();tab("record")};
   $("pFilter").onclick=e=>{const b=e.target.closest("[data-f]");if(b){pf=b.dataset.f;renderProgress()}};
   $("rPick").onclick=()=>$("pickIn").click();
-  $("rMine").onclick=async()=>{const u=await Store.url("me",C.rec.s,C.rec.a);if(!u)return;if(active)active.stop(false);A2.src=u;A2.play().catch(()=>toast("Couldn't play"))};
-  $("rRef").onclick=async()=>{const r=reciters().find(x=>x.id===C.listen.reciter)||reciters()[0];if(!r)return toast("Add a reciter in the menu to compare");const u=await srcOf(r,C.rec.s,C.rec.a);if(!u)return toast(`${r.name} has no file for this ayah`);if(active)active.stop(false);refPlay(u)};
-  $("rDel").onclick=async()=>{const b=$("rDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to delete";return}b.dataset.sure="";b.textContent="Delete";await Store.del("me",C.rec.s,C.rec.a);toast("Recording deleted");recShow()};
+  $("rMine").onclick=async()=>{const u=await Store.url("me",C.rec.s,C.rec.a);if(!u)return;if(active)active.stop(false);A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")))};
+  $("rRef").onclick=async()=>{const r=reciters().find(x=>x.id===C.listen.reciter)||reciters()[0];if(!r)return toast(T("Add a reciter in the menu to compare","أضف قارئًا من القائمة للمقارنة"));const u=await srcOf(r,C.rec.s,C.rec.a);if(!u)return toast(T(`${r.name} has no file for this ayah`,`لا يوجد ملف لهذه الآية عند ${r.name}`));if(active)active.stop(false);refPlay(u)};
+  $("rDel").onclick=async()=>{const b=$("rDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("Tap again to delete","اضغط مرة أخرى للحذف");return}b.dataset.sure="";b.textContent=T("Delete","حذف");await Store.del("me",C.rec.s,C.rec.a);toast(T("Recording deleted","حُذف التسجيل"));recShow()};
   $("rChips").onclick=e=>{const b=e.target.closest("button");if(b){C.rec.s=+b.dataset.s;C.rec.a=+b.dataset.a;saveCfg();recShow()}};
   $("rGo").onclick=()=>{const s=C.rec.surah,l=Store.list("me",s);if(!l.length)return;Object.assign(C.voice,{mode:"surah",surah:s,from:l[0],to:l[l.length-1]});saveCfg();tab("voice")};
 }
 let refT=null;
 async function refPlay(u){clearTimeout(refT);clearInterval(segT2);A2.onended=null;
-  if(typeof u==="object"){await loadAt(A2,u.u,u.st);A2.play().catch(()=>toast("Couldn't play"));watchSeg(A2,u.en,()=>{},2);return}
-  A2.src=u;A2.play().catch(()=>toast("Couldn't play"))}
+  if(typeof u==="object"){await loadAt(A2,u.u,u.st);A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")));watchSeg(A2,u.en,()=>{},2);return}
+  A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")))}
 function recList(){const S=C.rec;
   if(S.mode==="surah"){const l=[];for(let a=S.from;a<=S.to;a++)l.push({s:S.surah,a});return l}
   if(S.mode==="juz")return JUZ[S.juz].slice();
@@ -791,16 +806,16 @@ async function recShow(){
   const s=C.rec.s,a=C.rec.a,R=$("rRange");
   R.querySelector('[data-r="surah"]').value=C.rec.surah;R.querySelector('[data-k="ayah"] input').value=a;
   const L=recList(),i=recIdx(),recd=L.filter(x=>Store.has("me",x.s,x.a));
-  $("rPos").textContent=`Ayah ${i+1} of ${L.length}`;$("rPosSub").textContent=`${Q.s[s-1][1]} ${s}:${a}`;
+  $("rPos").textContent=T(`Ayah ${i+1} of ${L.length}`,`الآية ${i+1} من ${L.length}`);$("rPosSub").textContent=`${sName(s)} ${s}:${a}`;
   $("rPrev").disabled=i<=0;$("rNext").disabled=i>=L.length-1;
-  $("rMeta").textContent=`${s}:${a} · Page ${Q.p[s-1][a-1]}`;$("rName").textContent="سورة "+Q.s[s-1][0];
+  $("rMeta").textContent=`${s}:${a} · ${T("Page","صفحة")} ${Q.p[s-1][a-1]}`;$("rName").textContent="سورة "+Q.s[s-1][0];
   renderAyah($("rText"),s,a);
   const has=Store.has("me",s,a);
-  $("rMine").disabled=!has;$("rDel").disabled=!has;$("rDel").dataset.sure="";$("rDel").textContent="Delete";
-  if(!(mr&&mr.state==="recording")&&CAN_MIC)$("recLbl").textContent=has?"Re-record":"Record";
-  if(!(mr&&mr.state==="recording")){$("recState").textContent=has?"✓ Recorded — recording again replaces the old one":(CAN_MIC?"Tap to start, tap again to stop":"Tap Import and pick the recording for this ayah");$("recState").className="recstate"+(has?" ok":"")}
+  $("rMine").disabled=!has;$("rDel").disabled=!has;$("rDel").dataset.sure="";$("rDel").textContent=T("Delete","حذف");
+  if(!(mr&&mr.state==="recording")&&CAN_MIC)$("recLbl").textContent=has?T("Re-record","إعادة التسجيل"):T("Record","تسجيل");
+  if(!(mr&&mr.state==="recording")){$("recState").textContent=has?T("✓ Recorded — recording again replaces the old one","✓ مسجَّلة — التسجيل مرة أخرى يستبدل القديم"):(CAN_MIC?T("Tap to start, tap again to stop","اضغط للبدء، واضغط مرة أخرى للإيقاف"):T("Tap Import and pick the recording for this ayah","اضغط استيراد واختر تسجيل هذه الآية"));$("recState").className="recstate"+(has?" ok":"")}
   const multi=new Set(L.map(x=>x.s)).size>1;
-  $("rChips").innerHTML=recd.length?recd.map(x=>`<button data-s="${x.s}" data-a="${x.a}" class="${x.s===s&&x.a===a?"cur":""}">${multi?x.s+":":""}${x.a}</button>`).join(""):'<span class="note" style="margin:0">Nothing yet.</span>';
+  $("rChips").innerHTML=recd.length?recd.map(x=>`<button data-s="${x.s}" data-a="${x.a}" class="${x.s===s&&x.a===a?"cur":""}">${multi?x.s+":":""}${x.a}</button>`).join(""):`<span class="note" style="margin:0">${T("Nothing yet.","لا شيء بعد.")}</span>`;
   $("rGo").disabled=!recd.length;
 }
 let pf="started";
@@ -812,7 +827,7 @@ function renderProgress(){
   $("pPct").textContent=(f*100).toFixed(done&&f<.01?2:done&&f<.1?1:0)+"%";
   $("pAyahs").textContent=done;$("pDone").textContent=full;$("pGoing").textContent=going;
   $("pFilter").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===pf));
-  $("surahProg").innerHTML=rows.length?rows.map(([s,n])=>{const pc=Math.round(n/N(s)*100);return `<button data-s="${s}"><span class="no">${s}</span><span><span class="nm"><span>${esc(Q.s[s-1][1])} <small style="color:var(--mute);font-weight:400">${n}/${N(s)}</small></span><span class="ar">${esc(Q.s[s-1][0])}</span></span><span class="sb"><i style="width:${pc}%"></i></span></span><span class="pc${pc===100?" full":""}">${pc}%</span></button>`}).join(""):'<div class="empty"><p>No recordings yet. Start in the Record tab, or tap “All 114”.</p></div>';
+  $("surahProg").innerHTML=rows.length?rows.map(([s,n])=>{const pc=Math.round(n/N(s)*100);return `<button data-s="${s}"><span class="no">${s}</span><span><span class="nm"><span>${esc(sName(s))} <small style="color:var(--mute);font-weight:400">${n}/${N(s)}</small></span>${LANG==="ar"?"":`<span class="ar">${esc(Q.s[s-1][0])}</span>`}</span><span class="sb"><i style="width:${pc}%"></i></span></span><span class="pc${pc===100?" full":""}">${pc}%</span></button>`}).join(""):`<div class="empty"><p>${T("No recordings yet. Start in the Record tab, or tap “All 114”.","لا توجد تسجيلات بعد. ابدأ من تبويب التسجيل، أو اضغط «الكل».")}</p></div>`;
 }
 /* ---------- recording clean-up: filter, noise gate, trim breath/silence, normalise ---------- */
 async function prepRec(blob){if(C.rec.clean===false)return blob;try{return (await cleanAudio(blob))||blob}catch(e){return blob}}
@@ -847,13 +862,13 @@ async function cleanAudio(blob){
 function wavBlob(y,SR){const n=y.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,y[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}return new Blob([b],{type:"audio/wav"})}
-async function saveRec(blob){const s=C.rec.s,a=C.rec.a,had=Store.has("me",s,a);$("recState").textContent="Saving…";
-  try{$("recState").textContent=C.rec.clean!==false?"Cleaning up…":"Saving…";const clean=await prepRec(blob);if(had)await Store.del("me",s,a);await Store.put("me",s,a,clean);toast(had?`Replaced — old recording of ${s}:${a} deleted`:`Saved ${s}:${a}`);if(C.rec.auto&&!had)recNextAfterSave();saveCfg()}catch(e){toast("Couldn't save the recording")}recShow()}
+async function saveRec(blob){const s=C.rec.s,a=C.rec.a,had=Store.has("me",s,a);$("recState").textContent=T("Saving…","جارٍ الحفظ…");
+  try{$("recState").textContent=C.rec.clean!==false?T("Cleaning up…","جارٍ التنقية…"):T("Saving…","جارٍ الحفظ…");const clean=await prepRec(blob);if(had)await Store.del("me",s,a);await Store.put("me",s,a,clean);toast(had?T(`Replaced — old recording of ${s}:${a} deleted`,`استُبدل — حُذف التسجيل القديم لـ ${s}:${a}`):T(`Saved ${s}:${a}`,`حُفظ ${s}:${a}`));if(C.rec.auto&&!had)recNextAfterSave();saveCfg()}catch(e){toast(T("Couldn't save the recording","تعذّر حفظ التسجيل"))}recShow()}
 async function gotFile(inp){const f=inp.files[0];inp.value="";if(f)await saveRec(f)}
 async function gotMany(inp){const fs=[...inp.files].sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true})||x.lastModified-y.lastModified);inp.value="";if(!fs.length)return;
   const L=recList();let i=Math.max(0,recIdx()),n=0;
-  for(const f of fs){if(i>=L.length)break;$("recState").textContent=`Saving ${n+1} of ${fs.length}…`;await Store.put("me",L[i].s,L[i].a,await prepRec(f));n++;i++}
-  const j=Math.min(L.length-1,i);C.rec.s=L[j].s;C.rec.a=L[j].a;saveCfg();toast(n===1?`Saved ${L[i-1].s}:${L[i-1].a}`:`${n} recordings saved`+(n<fs.length?` · ${fs.length-n} extra skipped (end of range)`:""));recShow()}
+  for(const f of fs){if(i>=L.length)break;$("recState").textContent=T(`Saving ${n+1} of ${fs.length}…`,`جارٍ الحفظ ${n+1} من ${fs.length}…`);await Store.put("me",L[i].s,L[i].a,await prepRec(f));n++;i++}
+  const j=Math.min(L.length-1,i);C.rec.s=L[j].s;C.rec.a=L[j].a;saveCfg();toast(n===1?T(`Saved ${L[i-1].s}:${L[i-1].a}`,`حُفظ ${L[i-1].s}:${L[i-1].a}`):T(`${n} recordings saved`,`حُفظ ${n} تسجيل`)+(n<fs.length?T(` · ${fs.length-n} extra skipped (end of range)`,` · تُخطّي ${fs.length-n} (نهاية المقطع)`):""));recShow()}
 async function recPress(){
   if(mr&&mr.state==="recording"){mr.stop();return}
   if(!CAN_MIC){$("capIn").click();return}
@@ -861,14 +876,24 @@ async function recPress(){
   const type=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(t=>MediaRecorder.isTypeSupported?.(t));
   mr=new MediaRecorder(stream,type?{mimeType:type}:undefined);chunks=[];
   mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  mr.onstop=()=>{clearInterval(tick);cancelAnimationFrame(raf);$("meter").classList.add("hidden");$("recBtn").classList.remove("on");$("recLbl").textContent="Record";
-    const b=new Blob(chunks,{type:mr.mimeType||"audio/webm"});if(b.size<1500){toast("Too short");return recShow()}saveRec(b)};
-  mr.start();const t0=Date.now();$("recBtn").classList.add("on");$("recLbl").textContent="Stop";
-  tick=setInterval(()=>{$("recState").textContent=`● Recording ${C.rec.s}:${C.rec.a} · ${Math.floor((Date.now()-t0)/1000)}s`;$("recState").className="recstate"},250);
+  mr.onstop=()=>{clearInterval(tick);cancelAnimationFrame(raf);$("meter").classList.add("hidden");$("recBtn").classList.remove("on");$("recLbl").textContent=T("Record","تسجيل");
+    const b=new Blob(chunks,{type:mr.mimeType||"audio/webm"});if(b.size<1500){toast(T("Too short","قصير جدًا"));return recShow()}saveRec(b)};
+  mr.start();const t0=Date.now();$("recBtn").classList.add("on");$("recLbl").textContent=T("Stop","إيقاف");
+  tick=setInterval(()=>{$("recState").textContent=`● ${T("Recording","جارٍ التسجيل")} ${C.rec.s}:${C.rec.a} · ${Math.floor((Date.now()-t0)/1000)}s`;$("recState").className="recstate"},250);
   try{const ac=new AudioContext(),src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=256;src.connect(an);const d=new Uint8Array(an.fftSize);$("meter").classList.remove("hidden");
     const loop=()=>{an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));$("meter").firstElementChild.style.width=Math.min(100,m*1.6)+"%";raf=requestAnimationFrame(loop)};loop()}catch(e){}
 }
 function recStopStream(){if(mr&&mr.state==="recording")mr.stop();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+
+/* ---------- language ---------- */
+function setLang(l){C.lang=l;saveCfg();location.reload()}
+$("langBtn").onclick=()=>setLang(LANG==="ar"?"en":"ar");
+$("impName").placeholder=T("Reciter name, e.g. Al-Husari","اسم القارئ، مثل الحصري");
+$("urlName").placeholder=T("Reciter name","اسم القارئ");
+$("srName").value=T("Usama Abu Zaid","أسامة أبو زيد");
+if(!C.lang){const d=document.createElement("div");d.className="langdlg";
+  d.innerHTML='<div><h2>مقرأتي</h2><button data-lang="en">English</button><button data-lang="ar">العربية</button></div>';
+  d.onclick=e=>{const b=e.target.closest("[data-lang]");if(b)setLang(b.dataset.lang)};document.body.appendChild(d)}
 
 /* ---------- boot ---------- */
 (async()=>{
