@@ -59,6 +59,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .sel{position:relative;margin-top:4px}
 .sel select{appearance:none;-webkit-appearance:none;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 38px 12px 14px;font-size:18px;font-weight:500;min-height:50px}
 .sel::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+[data-r="rec"]{direction:rtl;font-family:Amiri,Figtree,serif;font-size:20px}
 .sel select option{color:#1b2640;background:#fff}
 .fixedrec{margin-top:4px;font-size:20px;font-weight:600;display:flex;align-items:center;gap:8px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:4px;margin:16px 0 14px}
@@ -341,7 +342,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const ONLINE=[["Husary_128kbps","Al-Husari · Murattal — الحصري مرتل"],["Husary_128kbps_Mujawwad","Al-Husari · Mujawwad — الحصري مجود"],["Husary_Muallim_128kbps","Al-Husari · Muallim (Ta'limi) — الحصري المعلم"],["Minshawy_Murattal_128kbps","Al-Minshawi · Murattal — المنشاوي مرتل"],["Minshawy_Mujawwad_192kbps","Al-Minshawi · Mujawwad — المنشاوي مجود"],["Abdul_Basit_Murattal_192kbps","Abdul Basit · Murattal — عبد الباسط مرتل"],["Abdul_Basit_Mujawwad_128kbps","Abdul Basit · Mujawwad — عبد الباسط مجود"],["Mustafa_Ismail_48kbps","Mustafa Ismail — مصطفى إسماعيل"],["mahmoud_ali_al_banna_32kbps","Mahmoud Ali Al-Banna — محمود علي البنا"],["Ahmed_Neana_128kbps","Ahmad Nu'aina' — أحمد نعينع"],["khalefa_al_tunaiji_64kbps","Khalifa At-Tunaiji — خليفة الطنيجي"],["Alafasy_128kbps","Mishary Alafasy — مشاري العفاسي"],["Abdurrahmaan_As-Sudais_192kbps","As-Sudais — السديس"],["Saood_ash-Shuraym_128kbps","Ash-Shuraim — الشريم"],["Maher_AlMuaiqly_64kbps","Maher Al-Muaiqly — ماهر المعيقلي"],["Ghamadi_40kbps","Saad Al-Ghamdi — سعد الغامدي"],["Yasser_Ad-Dussary_128kbps","Yasser Ad-Dossari — ياسر الدوسري"],["Abu_Bakr_Ash-Shaatree_128kbps","Abu Bakr Ash-Shatri — أبو بكر الشاطري"],["Hudhaify_128kbps","Al-Hudhaifi — الحذيفي"],["Muhammad_Ayyoub_128kbps","Muhammad Ayyub — محمد أيوب"]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
+const ONLINE=[["Husary_128kbps","الحصري — مرتل"],["Husary_128kbps_Mujawwad","الحصري — مجود"],["Husary_Muallim_128kbps","الحصري — المعلم"],["Minshawy_Murattal_128kbps","المنشاوي — مرتل"],["Minshawy_Mujawwad_192kbps","المنشاوي — مجود"],["Abdul_Basit_Murattal_192kbps","عبد الباسط عبد الصمد — مرتل"],["Abdul_Basit_Mujawwad_128kbps","عبد الباسط عبد الصمد — مجود"],["Mustafa_Ismail_48kbps","مصطفى إسماعيل"],["mahmoud_ali_al_banna_32kbps","محمود علي البنا"],["Ahmed_Neana_128kbps","أحمد نعينع"],["khalefa_al_tunaiji_64kbps","خليفة الطنيجي"],["Alafasy_128kbps","مشاري العفاسي"],["Abdurrahmaan_As-Sudais_192kbps","عبد الرحمن السديس"],["Saood_ash-Shuraym_128kbps","سعود الشريم"],["Maher_AlMuaiqly_64kbps","ماهر المعيقلي"],["Ghamadi_40kbps","سعد الغامدي"],["Yasser_Ad-Dussary_128kbps","ياسر الدوسري"],["Abu_Bakr_Ash-Shaatree_128kbps","أبو بكر الشاطري"],["Hudhaify_128kbps","علي الحذيفي"],["Muhammad_Ayyoub_128kbps","محمد أيوب"]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 const ME={id:"me",name:"My voice",type:"store"};
 
 /* ---------- Quran data ---------- */
@@ -524,6 +525,7 @@ class Player{
           <div><div class="lab"><span>Each ayah</span><span class="ar">تكرار الآية</span></div>${stepHTML("repAyah","Repeat each ayah")}</div>
           <div><div class="lab"><span>Pause</span><span class="ar">مهلة</span></div>${stepHTML("pause","Pause")}</div>
         </div>
+        <button class="tg" data-t="cumul" style="width:100%;margin-top:12px"><span>Build up: 1-2 → 1-2-3 → 1-2-3-4 …<small>التكرار التراكمي</small></span><span class="sw"></span></button>
         <p class="note">∞ repeats the range without stopping. A pause of 1× leaves silence as long as the ayah, so you can recite it back.</p>
       </div>
     </div>
@@ -584,6 +586,7 @@ class Player{
     this.$("pv1l").textContent=`${same?"Ayah":"From"} · ${Q.s[f.s-1][1]} ${f.s}:${f.a}`;renderAyah(this.$("pv1"),f.s,f.a);
     this.$("pv2b").classList.toggle("hidden",same);
     if(!same){this.$("pv2l").textContent=`To · ${Q.s[e.s-1][1]} ${e.s}:${e.a}`;renderAyah(this.$("pv2"),e.s,e.a)}}
+  buildUp(l){if(!this.S.cumul||l.length<2)return l;const ex=[];for(let k=2;k<=l.length;k++)for(let i=0;i<k;i++)ex.push({...l[i],k,j:i+1});return ex}
   listFor(){const S=this.S;
     if(S.mode==="surah"){const l=[];for(let a=S.from;a<=S.to;a++)l.push({s:S.surah,a});return l}
     if(S.mode==="juz")return JUZ[S.juz].slice();
@@ -594,7 +597,8 @@ class Player{
     if(r.type!=="url"){
       list=list.filter(x=>hasAudio(r,x.s,x.a));if(!list.length){toast(this.fixed?"No recordings in this range yet — record them in the Record tab":"No files for this range");return}}
     if(active&&active!==this)active.stop(true);active=this;
-    this.P={list,i:0,all:1,ar:1,t:null,miss:0,on:true};
+    const base=list.length;list=this.buildUp(list);
+    this.P={list,base,i:0,all:1,ar:1,t:null,miss:0,on:true};
     this.$("setup").classList.add("hidden");this.$("sess").classList.remove("hidden");scrollTo({top:0});
     this.play();
   }
@@ -618,7 +622,7 @@ class Player{
   after(){const P=this.P;if(!P)return;if(P.ar<this.S.repAyah){P.ar++;this.chips();A.currentTime=this.seg?this.seg.st:0;A.play().catch(()=>{});if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());return}P.ar=1;this.advance()}
   advance(){const P=this.P;P.i++;
     if(P.i>=P.list.length){const last=P.list[P.list.length-1].s;
-      if(this.S.mode==="surah"&&this.S.next&&last<114&&!this.fixed){const ns=last+1;P.list=Array.from({length:N(ns)},(_,i)=>({s:ns,a:i+1}));P.i=0}
+      if(this.S.mode==="surah"&&this.S.next&&last<114&&!this.fixed){const ns=last+1;P.list=Array.from({length:N(ns)},(_,i)=>({s:ns,a:i+1}));P.base=P.list.length;P.list=this.buildUp(P.list);P.i=0}
       else if(this.S.repAll===0||P.all<this.S.repAll){P.all++;P.i=0}
       else{P.i=P.list.length-1;P.on=false;this.icon(false);this.chips();toast("Completed ✓ · تمّ");return}}
     this.play()}
@@ -627,7 +631,8 @@ class Player{
     if(A.paused){A.play().catch(()=>{})}else{clearTimeout(this.P.t);A.pause()}}
   speed(d){this.S.speed=Math.min(2,Math.max(.5,Math.round((this.S.speed+d)*100)/100));if(active===this)A.playbackRate=this.S.speed;saveCfg();this.render()}
   chips(){const P=this.P,l=P.list,f=l[0],e=l[l.length-1];
-    this.$("c1").innerHTML=`Ayah <b>${P.i+1}</b>/${l.length}`;
+    const cur=l[P.i];
+    this.$("c1").innerHTML=cur&&cur.k?`Build-up <b>1–${cur.k}</b>/${P.base} · ayah ${cur.j}`:`Ayah <b>${P.i+1}</b>/${l.length}`;
     this.$("c2").innerHTML=`Each <b>${P.ar}</b>/${this.S.repAyah}`;
     this.$("c3").innerHTML=`Round <b>${P.all}</b>/${this.S.repAll||"∞"}`}
   show(){const P=this.P,{s,a}=P.list[P.i],S=this.S;this.chips();
