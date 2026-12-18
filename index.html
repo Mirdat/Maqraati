@@ -429,7 +429,11 @@ function watchSeg(el,en,cb,which){const id=setInterval(()=>{if(!el.paused&&el.cu
 const FONT_BASE="https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0/fonts-woff2/";
 const fname=n=>"QCF4_Hafs_"+String(n).padStart(2,"0");
 const fontP={};
-function qfont(name){return fontP[name]||(fontP[name]=new FontFace(name,`url(${FONT_BASE}${name}${name==="QCF4_QBSML"?"":"_W"}.woff2)`).load().then(f=>{document.fonts.add(f);return true}).catch(()=>false))}
+const fontOK={};
+function qfont(name){
+  if(!fontP[name])fontP[name]=new FontFace(name,`url(${FONT_BASE}${name}${name==="QCF4_QBSML"?"":"_W"}.woff2)`).load()
+    .then(f=>{document.fonts.add(f);fontOK[name]=true;return true}).catch(()=>{delete fontP[name];return false});
+  return Promise.race([fontP[name],new Promise(r=>setTimeout(()=>r(false),20000))])}
 let OFF,G2SA;
 function gid(s,a){return OFF[s-1]+a}
 function ayahGlyphs(s,a){const g=gid(s,a),p=Q.p[s-1][a-1],out=[];
@@ -438,14 +442,19 @@ function ayahGlyphs(s,a){const g=gid(s,a),p=Q.p[s-1][a-1],out=[];
   return out}
 const uthmani=(s,a)=>`<span class="q">${esc(Q.t[s-1][a-1])} <span class="end">\u06DD${arN(a)}</span></span>`;
 async function renderAyah(el,s,a){
-  const parts=ayahGlyphs(s,a);const ok=(await Promise.all([...new Set(parts.map(x=>x.f))].map(qfont))).every(Boolean);
-  if(!ok||!parts.length){el.className="verse";el.innerHTML=uthmani(s,a);return}
+  const tok=el._tok=(el._tok||0)+1,parts=ayahGlyphs(s,a),fs=[...new Set(parts.map(x=>x.f))];
+  if(!parts.length||!fs.every(f=>fontOK[f])){el.className="verse";el.innerHTML=uthmani(s,a)}
+  if(!parts.length)return;
+  const ok=(await Promise.all(fs.map(qfont))).every(Boolean);
+  if(el._tok!==tok||!ok)return;
   el.className="mq1";el.innerHTML=parts.map(x=>`<span class="w" style="font-family:${x.f}">${x.c}</span>`).join("");
 }
 async function renderPage(el,p,cur){
-  const pg=Q.m[p-1],f=fname(pg.f);
+  const pg=Q.m[p-1],f=fname(pg.f),tok=el._tok=(el._tok||0)+1;
+  const plain=()=>{el.className="verse page q";el.innerHTML=PAGES[p].map(x=>`<span class="v${gid(x.s,x.a)===cur?" cur":""}" data-g="${gid(x.s,x.a)}">${esc(Q.t[x.s-1][x.a-1])} <span class="end">\u06DD${arN(x.a)}</span></span> `).join("")};
+  if(!fontOK[f])plain();
   const ok=(await Promise.all([qfont(f),qfont("QCF4_QBSML"),qfont("QCF4_Hafs_01")]))[0];
-  if(!ok){el.className="verse page q";el.innerHTML=PAGES[p].map(x=>`<span class="v${gid(x.s,x.a)===cur?" cur":""}" data-g="${gid(x.s,x.a)}">${esc(Q.t[x.s-1][x.a-1])} <span class="end">\u06DD${arN(x.a)}</span></span> `).join("");return}
+  if(el._tok!==tok||!ok)return;
   el.className="mqp"+(p<=2?" c":"");
   el.innerHTML=pg.l.map(ln=>{
     if(ln.h)return `<div class="ln hd" style="font-family:QCF4_QBSML">${ln.h}</div>`;
