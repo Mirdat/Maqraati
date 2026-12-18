@@ -782,7 +782,8 @@ async function recShow(){
   renderAyah($("rText"),s,a);
   const has=Store.has("me",s,a);
   $("rMine").disabled=!has;$("rDel").disabled=!has;$("rDel").dataset.sure="";$("rDel").textContent="Delete";
-  if(!(mr&&mr.state==="recording")){$("recState").textContent=has?"✓ Recorded — record again to replace it":(CAN_MIC?"Tap to start, tap again to stop":"Tap Import and pick the recording for this ayah");$("recState").className="recstate"+(has?" ok":"")}
+  if(!(mr&&mr.state==="recording")&&CAN_MIC)$("recLbl").textContent=has?"Re-record":"Record";
+  if(!(mr&&mr.state==="recording")){$("recState").textContent=has?"✓ Recorded — recording again replaces the old one":(CAN_MIC?"Tap to start, tap again to stop":"Tap Import and pick the recording for this ayah");$("recState").className="recstate"+(has?" ok":"")}
   const multi=new Set(L.map(x=>x.s)).size>1;
   $("rChips").innerHTML=recd.length?recd.map(x=>`<button data-s="${x.s}" data-a="${x.a}" class="${x.s===s&&x.a===a?"cur":""}">${multi?x.s+":":""}${x.a}</button>`).join(""):'<span class="note" style="margin:0">Nothing yet.</span>';
   $("rGo").disabled=!recd.length;
@@ -798,8 +799,8 @@ function renderProgress(){
   $("pFilter").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===pf));
   $("surahProg").innerHTML=rows.length?rows.map(([s,n])=>{const pc=Math.round(n/N(s)*100);return `<button data-s="${s}"><span class="no">${s}</span><span><span class="nm"><span>${esc(Q.s[s-1][1])} <small style="color:var(--mute);font-weight:400">${n}/${N(s)}</small></span><span class="ar">${esc(Q.s[s-1][0])}</span></span><span class="sb"><i style="width:${pc}%"></i></span></span><span class="pc${pc===100?" full":""}">${pc}%</span></button>`}).join(""):'<div class="empty"><p>No recordings yet. Start in the Record tab, or tap “All 114”.</p></div>';
 }
-async function saveRec(blob){const s=C.rec.s,a=C.rec.a;$("recState").textContent="Saving…";
-  try{await Store.put("me",s,a,blob);toast(`Saved ${s}:${a}`);if(C.rec.auto)recNextAfterSave();saveCfg()}catch(e){toast("Couldn't save the recording")}recShow()}
+async function saveRec(blob){const s=C.rec.s,a=C.rec.a,had=Store.has("me",s,a);$("recState").textContent="Saving…";
+  try{if(had)await Store.del("me",s,a);await Store.put("me",s,a,blob);toast(had?`Replaced — old recording of ${s}:${a} deleted`:`Saved ${s}:${a}`);if(C.rec.auto&&!had)recNextAfterSave();saveCfg()}catch(e){toast("Couldn't save the recording")}recShow()}
 async function gotFile(inp){const f=inp.files[0];inp.value="";if(f)await saveRec(f)}
 async function gotMany(inp){const fs=[...inp.files].sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true})||x.lastModified-y.lastModified);inp.value="";if(!fs.length)return;
   const L=recList();let i=Math.max(0,recIdx()),n=0;
