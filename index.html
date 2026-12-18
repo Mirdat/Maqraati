@@ -230,6 +230,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <button class="btn ghost" id="rDel">Delete</button>
   </div>
   <label class="chk"><input type="checkbox" id="rAuto"> Move to the next ayah after each recording</label>
+  <label class="chk"><input type="checkbox" id="rClean"> Clean up each recording: reduce background noise and cut the breath and silence before and after the ayah</label>
   <div class="card howto" id="howto">
     <div class="sh"><h3>How to add your recitation</h3><span class="ar">طريقة التسجيل</span></div>
     <ol>
@@ -745,7 +746,7 @@ function recInit(){
    const setA=v=>{C.rec.a=Math.min(N(C.rec.s),Math.max(1,v|0||1));saveCfg();recShow()};
    m.onclick=()=>setA(C.rec.a-1);p.onclick=()=>setA(C.rec.a+1);inp.onfocus=()=>inp.select();inp.onchange=()=>setA(+inp.value)}
   $("rPrev").onclick=()=>moveRec(-1);$("rNext").onclick=()=>moveRec(1);
-  $("rAuto").checked=C.rec.auto;$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
+  $("rAuto").checked=C.rec.auto;$("rClean").checked=C.rec.clean!==false;$("rClean").onchange=e=>{C.rec.clean=e.target.checked;saveCfg()};$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
   if(!CAN_MIC){$("recLbl").textContent="Import";$("recBtn").querySelector("svg").outerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';$("rPick").classList.add("hidden")}else $("howto").classList.add("hidden");
   $("recBtn").onclick=recPress;
   $("capIn").onchange=()=>gotMany($("capIn"));$("pickIn").onchange=()=>gotMany($("pickIn"));
@@ -799,17 +800,50 @@ function renderProgress(){
   $("pFilter").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===pf));
   $("surahProg").innerHTML=rows.length?rows.map(([s,n])=>{const pc=Math.round(n/N(s)*100);return `<button data-s="${s}"><span class="no">${s}</span><span><span class="nm"><span>${esc(Q.s[s-1][1])} <small style="color:var(--mute);font-weight:400">${n}/${N(s)}</small></span><span class="ar">${esc(Q.s[s-1][0])}</span></span><span class="sb"><i style="width:${pc}%"></i></span></span><span class="pc${pc===100?" full":""}">${pc}%</span></button>`}).join(""):'<div class="empty"><p>No recordings yet. Start in the Record tab, or tap “All 114”.</p></div>';
 }
+/* ---------- recording clean-up: filter, noise gate, trim breath/silence, normalise ---------- */
+async function prepRec(blob){if(C.rec.clean===false)return blob;try{return (await cleanAudio(blob))||blob}catch(e){return blob}}
+async function cleanAudio(blob){
+  const SR=16000,ab=await blob.arrayBuffer();
+  const buf=await new OfflineAudioContext(1,1,SR).decodeAudioData(ab);if(buf.duration<.3)return null;
+  const off=new OfflineAudioContext(1,buf.length,SR),src=off.createBufferSource();src.buffer=buf;
+  const hp=off.createBiquadFilter();hp.type="highpass";hp.frequency.value=90;hp.Q.value=.7;
+  const lp=off.createBiquadFilter();lp.type="lowpass";lp.frequency.value=7200;
+  const hum=off.createBiquadFilter();hum.type="notch";hum.frequency.value=50;hum.Q.value=8;
+  src.connect(hp);hp.connect(hum);hum.connect(lp);lp.connect(off.destination);src.start();
+  const x=(await off.startRendering()).getChannelData(0),W=320,F=Math.floor(x.length/W);
+  const E=new Float32Array(F),Z=new Float32Array(F);
+  for(let f=0;f<F;f++){let s=0,z=0;for(let i=f*W;i<(f+1)*W;i++){s+=x[i]*x[i];if(i>f*W&&(x[i]>=0)!==(x[i-1]>=0))z++}E[f]=Math.sqrt(s/W);Z[f]=z/W}
+  const so=Float32Array.from(E).sort(),pc=q=>so[Math.floor(q*(F-1))];
+  const floor=pc(.1),loud=pc(.95),thr=Math.max(floor*3.2,loud*.1);
+  const voiced=f=>E[f]>thr&&Z[f]<.26;
+  let a=-1;for(let f=0;f+4<F;f++){let c=0;for(let k=0;k<5;k++)if(voiced(f+k))c++;if(c>=4){a=f;break}}
+  let b=-1;for(let f=F-1;f-4>=0;f--){let c=0;for(let k=0;k<5;k++)if(voiced(f-k))c++;if(c>=4){b=f;break}}
+  if(a<0||b<=a)return null;
+  for(let k=0;k<12&&a>0&&E[a-1]>thr;k++)a--;
+  for(let k=0;k<15&&b<F-1&&E[b+1]>thr*.7;k++)b++;
+  const s0=Math.max(0,(a-6)*W),e0=Math.min(x.length,(b+9)*W),n=e0-s0;
+  const g=new Float32Array(F);for(let f=0;f<F;f++)g[f]=E[f]>thr*.6?1:.12;
+  for(let f=1;f<F;f++)g[f]=Math.max(g[f],g[f-1]*.85);for(let f=F-2;f>=0;f--)g[f]=Math.max(g[f],g[f+1]*.7);
+  const y=new Float32Array(n);let pk=0;
+  for(let i=0;i<n;i++){const j=s0+i,f=Math.min(F-1,Math.floor(j/W)),f2=Math.min(F-1,f+1),t=(j%W)/W;y[i]=x[j]*(g[f]*(1-t)+g[f2]*t);pk=Math.max(pk,Math.abs(y[i]))}
+  const fade=Math.min(n>>1,240),k=pk>0?Math.min(8,.89/pk):1;
+  for(let i=0;i<n;i++){let v=y[i]*k;if(i<fade)v*=i/fade;if(i>n-fade)v*=(n-i)/fade;y[i]=v}
+  return wavBlob(y,SR);
+}
+function wavBlob(y,SR){const n=y.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,y[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}return new Blob([b],{type:"audio/wav"})}
 async function saveRec(blob){const s=C.rec.s,a=C.rec.a,had=Store.has("me",s,a);$("recState").textContent="Saving…";
-  try{if(had)await Store.del("me",s,a);await Store.put("me",s,a,blob);toast(had?`Replaced — old recording of ${s}:${a} deleted`:`Saved ${s}:${a}`);if(C.rec.auto&&!had)recNextAfterSave();saveCfg()}catch(e){toast("Couldn't save the recording")}recShow()}
+  try{$("recState").textContent=C.rec.clean!==false?"Cleaning up…":"Saving…";const clean=await prepRec(blob);if(had)await Store.del("me",s,a);await Store.put("me",s,a,clean);toast(had?`Replaced — old recording of ${s}:${a} deleted`:`Saved ${s}:${a}`);if(C.rec.auto&&!had)recNextAfterSave();saveCfg()}catch(e){toast("Couldn't save the recording")}recShow()}
 async function gotFile(inp){const f=inp.files[0];inp.value="";if(f)await saveRec(f)}
 async function gotMany(inp){const fs=[...inp.files].sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true})||x.lastModified-y.lastModified);inp.value="";if(!fs.length)return;
   const L=recList();let i=Math.max(0,recIdx()),n=0;
-  for(const f of fs){if(i>=L.length)break;$("recState").textContent=`Saving ${n+1} of ${fs.length}…`;await Store.put("me",L[i].s,L[i].a,f);n++;i++}
+  for(const f of fs){if(i>=L.length)break;$("recState").textContent=`Saving ${n+1} of ${fs.length}…`;await Store.put("me",L[i].s,L[i].a,await prepRec(f));n++;i++}
   const j=Math.min(L.length-1,i);C.rec.s=L[j].s;C.rec.a=L[j].a;saveCfg();toast(n===1?`Saved ${L[i-1].s}:${L[i-1].a}`:`${n} recordings saved`+(n<fs.length?` · ${fs.length-n} extra skipped (end of range)`:""));recShow()}
 async function recPress(){
   if(mr&&mr.state==="recording"){mr.stop();return}
   if(!CAN_MIC){$("capIn").click();return}
-  try{if(!stream)stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){$("capIn").click();return}
+  try{if(!stream)stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){$("capIn").click();return}
   const type=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(t=>MediaRecorder.isTypeSupported?.(t));
   mr=new MediaRecorder(stream,type?{mimeType:type}:undefined);chunks=[];
   mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
