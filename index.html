@@ -496,8 +496,8 @@ const A=$("aud"),A2=$("aud2");let active=null,objUrl=null;
 function setSrc(u){if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}if(u&&u.startsWith("blob:"))objUrl=u;A.src=u}
 
 /* ---------- player ---------- */
-const LIM={from:p=>[1,N(p.S.surah),1],to:p=>[1,N(p.S.surah),1],pf:()=>[1,604,1],pt:()=>[1,604,1],juz:()=>[1,30,1],repAll:()=>[0,999,1],repAyah:()=>[1,999,1],pause:()=>[0,10,.5]};
-const fmt=(k,v)=>k==="repAll"&&v===0?"∞":k==="pause"?v+"×":String(v);
+const LIM={from:p=>[1,N(p.S.surah),1],to:p=>[1,N(p.S.surah),1],pf:()=>[1,604,1],pt:()=>[1,604,1],juz:()=>[1,30,1],repAll:()=>[0,999,1],repAyah:()=>[0,999,1],pause:()=>[0,10,.5]};
+const fmt=(k,v)=>(k==="repAll"||k==="repAyah")&&v===0?"∞":k==="pause"?v+"×":String(v);
 const stepHTML=(k,label)=>`<div class="step" data-k="${k}"><button aria-label="Less">−</button><input inputmode="decimal" aria-label="${label}"><button aria-label="More">+</button></div>`;
 class Player{
   constructor(key,el){this.k=key;this.el=el;this.fixed=key==="voice";this.P=null;this.build()}
@@ -541,7 +541,7 @@ class Player{
           <div><div class="lab"><span class="L-en">Pause</span><span class="L-ar">مهلة</span></div>${stepHTML("pause","Pause")}</div>
         </div>
         <button class="tg" data-t="cumul" style="width:100%;margin-top:12px"><span><span class="L-en">Build up: 1-2 → 1-2-3 → 1-2-3-4 …</span><span class="L-ar">التكرار التراكمي</span></span><span class="sw"></span></button>
-        <p class="note"><span class="L-en">∞ repeats the range without stopping. A pause of 1× leaves silence as long as the ayah, so you can recite it back.</span><span class="L-ar">∞ يكرر المقطع بلا توقف. المهلة 1× تترك صمتًا بطول الآية لتعيد قراءتها.</span></p>
+        <p class="note"><span class="L-en">∞ (press − at 1) repeats without stopping — the whole range, or each ayah. A pause of 1× leaves silence as long as the ayah, so you can recite it back.</span><span class="L-ar">∞ (اضغط − عند 1) يكرر بلا توقف — المقطع كله أو كل آية. المهلة 1× تترك صمتًا بطول الآية لتعيد قراءتها.</span></p>
       </div>
     </div>
     <div data-r="sess" class="sess hidden">
@@ -634,7 +634,7 @@ class Player{
     media(this,s,a);
   }
   ended(){const P=this.P;if(!P||!P.on)return;clearInterval(segT);clearTimeout(P.t);const d=this.seg?this.seg.en-this.seg.st:(A.duration||0);P.t=setTimeout(()=>this.after(),this.S.pause*d*1000/this.S.speed)}
-  after(){const P=this.P;if(!P)return;if(P.ar<this.S.repAyah){P.ar++;this.chips();A.currentTime=this.seg?this.seg.st:0;A.play().catch(()=>{});if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());return}P.ar=1;this.advance()}
+  after(){const P=this.P;if(!P)return;if(this.S.repAyah===0||P.ar<this.S.repAyah){P.ar++;this.chips();A.currentTime=this.seg?this.seg.st:0;A.play().catch(()=>{});if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());return}P.ar=1;this.advance()}
   advance(){const P=this.P;P.i++;
     if(P.i>=P.list.length){const last=P.list[P.list.length-1].s;
       if(this.S.mode==="surah"&&this.S.next&&last<114&&!this.fixed){const ns=last+1;P.list=Array.from({length:N(ns)},(_,i)=>({s:ns,a:i+1}));P.base=P.list.length;P.list=this.buildUp(P.list);P.i=0}
@@ -648,7 +648,7 @@ class Player{
   chips(){const P=this.P,l=P.list,f=l[0],e=l[l.length-1];
     const cur=l[P.i];
     this.$("c1").innerHTML=cur&&cur.k?`${T("Build-up","تراكمي")} <b>1–${cur.k}</b>/${P.base} · ${T("ayah","آية")} ${cur.j}`:`${T("Ayah","الآية")} <b>${P.i+1}</b>/${l.length}`;
-    this.$("c2").innerHTML=`${T("Each","تكرار")} <b>${P.ar}</b>/${this.S.repAyah}`;
+    this.$("c2").innerHTML=`${T("Each","تكرار")} <b>${P.ar}</b>/${this.S.repAyah||"∞"}`;
     this.$("c3").innerHTML=`${T("Round","الدورة")} <b>${P.all}</b>/${this.S.repAll||"∞"}`}
   show(){const P=this.P,{s,a}=P.list[P.i],S=this.S;this.chips();
     const pg=Q.p[s-1][a-1];
