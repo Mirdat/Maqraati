@@ -277,6 +277,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .txt{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;margin:6px 0}
 .dr p{font-size:14px;color:var(--mute);margin:6px 0}
 .dr code{background:var(--bg2);padding:1px 6px;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+.revl{display:grid;gap:6px;margin-top:10px;max-height:46vh;overflow-y:auto}
+.revl div{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.revl b{min-width:2.4em;color:var(--gold)}.revl span{flex:1;font-family:"Amiri Quran",Amiri,serif;direction:rtl;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.revl small{color:var(--mute);font-variant-numeric:tabular-nums}.revl button{width:40px;height:36px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
 .prog{height:8px;border-radius:4px;background:var(--bg2);overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--gold)}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--pri);color:var(--onpri);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;z-index:60;max-width:88vw;text-align:center;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
 </style>
@@ -292,6 +296,25 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <div class="prog hidden" id="impProg"><i></i></div>
     <p id="impMsg"></p>
   </div>
+  <div class="card">
+    <div class="sh"><h3>Add a reciter from full-surah recordings</h3><span class="ar">تلاوات كاملة</span></div>
+    <p>For reciters who only have one file per surah, such as Shaykh Usama Abu Zaid on Midad. Download the surah files, then choose them here. The file name must contain the surah number, e.g. <code>067.mp3</code> or <code>67 الملك.mp3</code>. The app finds the pauses between ayahs and splits each surah into ayahs, so you can repeat ayah by ayah.</p>
+    <input class="txt" id="srName" value="Usama Abu Zaid — أسامة أبو زيد">
+    <input class="txt" id="srFiles" type="file" accept="audio/*" multiple>
+    <button class="btn wide" id="srGo">Import and split</button>
+    <div class="prog hidden" id="srProg"><i></i></div>
+    <p id="srMsg"></p>
+  </div>
+  <div class="card hidden" id="revCard">
+    <div class="sh"><h3 id="revTitle">Check the split</h3><span class="ar">مراجعة التقسيم</span></div>
+    <div class="sel" style="margin:6px 0 10px"><select id="revSurah"></select></div>
+    <div class="lab"><span>Where ayah 1 starts</span><span class="ar">بداية الآية الأولى</span></div>
+    <div class="step" id="revStart"><button aria-label="Earlier">−</button><input readonly aria-label="Start point"><button aria-label="Later">+</button></div>
+    <p class="note">If ayah 1 plays the isti'adha or basmala, press + to move its start later. Tap ▶ on each ayah to check.</p>
+    <div id="revList" class="revl"></div>
+    <button class="btn ghost wide" id="revClose" style="margin-top:10px">Done</button>
+  </div>
+  <input type="file" id="srMoreIn" accept="audio/*" multiple class="hidden">
   <div class="card hidden" id="urlCard">
     <div class="sh"><h3>Add an online reciter</h3><span class="ar">رابط</span></div>
     <p>Use any link with one file per ayah. Put <code>{sss}</code> for the surah and <code>{aaa}</code> for the ayah, e.g. <code>https://everyayah.com/data/Husary_128kbps/{sss}{aaa}.mp3</code></p>
@@ -350,8 +373,56 @@ const Store={k:new Set(),ok:true,
   list(rid,s){const out=[];for(let a=1;a<=N(s);a++)if(this.has(rid,s,a))out.push(a);return out},
   count(rid,s){let n=0;const pre=`${rid}:${s}:`;for(const x of this.k)if(x.startsWith(pre))n++;return n},
   total(rid){let n=0;for(const x of this.k)if(x.startsWith(rid+":"))n++;return n},
-  async dropReciter(rid){for(const x of [...this.k])if(x.startsWith(rid+":")){await IDB.del(x);this.k.delete(x)}}
+  async dropReciter(rid){for(const x of [...this.k])if(x.startsWith(rid+":")){await IDB.del(x);this.k.delete(x)}delete this.T[rid]},
+  T:{},su:{},
+  async loadT(){for(const x of this.k){const m=x.match(/^(.+):T:(\d+)$/);if(m){const v=await IDB.get(x);if(v)(this.T[m[1]]||(this.T[m[1]]={}))[+m[2]]=v}}},
+  async putSurah(rid,s,blob,info){await IDB.put(`${rid}:S:${s}`,blob);await this.putT(rid,s,info);this.k.add(`${rid}:S:${s}`);delete this.su[`${rid}:S:${s}`]},
+  async putT(rid,s,info){await IDB.put(`${rid}:T:${s}`,info);this.k.add(`${rid}:T:${s}`);(this.T[rid]||(this.T[rid]={}))[s]=info},
+  hasSeg(rid,s,a){return !!this.T[rid]?.[s]?.segs?.[a-1]},
+  surahs(rid){return Object.keys(this.T[rid]||{}).map(Number).sort((x,y)=>x-y)},
+  async surl(rid,s){const k=`${rid}:S:${s}`;if(!this.su[k]){const b=await IDB.get(k);if(!b)return null;this.su[k]=URL.createObjectURL(b)}return this.su[k]},
+  async seg(rid,s,a){const t=this.T[rid]?.[s]?.segs?.[a-1];if(!t)return null;const u=await this.surl(rid,s);return u?{u,st:t[0],en:t[1]}:null}
 };
+const hasAudio=(r,s,a)=>r.type==="url"?true:r.type==="surah"?Store.hasSeg(r.id,s,a):Store.has(r.id,s,a);
+
+/* ---------- full-surah recordings → ayahs (pause detection) ---------- */
+async function analyse(blob){
+  const ab=await blob.arrayBuffer();const SR=8000;
+  const ctx=new OfflineAudioContext(1,1,SR);const buf=await ctx.decodeAudioData(ab);
+  const n=buf.length,ch=buf.numberOfChannels,W=400,R=new Float32Array(Math.floor(n/W));
+  const chs=[];for(let c=0;c<ch;c++)chs.push(buf.getChannelData(c));
+  for(let w=0;w<R.length;w++){let s=0;for(let i=w*W;i<(w+1)*W;i++){let v=0;for(let c=0;c<ch;c++)v+=chs[c][i];v/=ch;s+=v*v}R[w]=Math.sqrt(s/W)}
+  const sorted=Float32Array.from(R).sort(),pc=q=>sorted[Math.floor(q*(sorted.length-1))];
+  const floor=pc(.08),med=pc(.5),thr=floor+(med-floor)*.18,dt=W/SR;
+  let ss=0;while(ss<R.length&&R[ss]<thr)ss++;let se=R.length-1;while(se>0&&R[se]<thr)se--;
+  const cand=[];let i=ss;
+  while(i<=se){if(R[i]<thr){let j=i;while(j<=se&&R[j]<thr)j++;const len=(j-i)*dt;if(len>=.22)cand.push([+(((i+j)/2)*dt).toFixed(3),+len.toFixed(2),+(i*dt).toFixed(3),+(j*dt).toFixed(3)]);i=j}else i++}
+  return{cand,ss:+(ss*dt).toFixed(3),se:+((se+1)*dt).toFixed(3),dur:+buf.duration.toFixed(3)};
+}
+const letters=t=>Math.max(3,t.replace(/[^\u0621-\u064A]/g,"").length);
+function splitSurah(s,an,si){
+  const n=N(s),L=Q.t[s-1].map(letters),sumL=L.reduce((x,y)=>x+y,0);
+  const starts=[{t:an.ss,b:an.ss}].concat(an.cand.slice(0,8).map(c=>({t:c[0],b:c[3]})));
+  const run=st=>{
+    const P=an.cand.filter(c=>c[0]>st.t+.3&&c[0]<an.se-.3),pts=[st.b,...P.map(c=>c[0]),an.se],gl=[0,...P.map(c=>c[1]),0],M=pts.length;
+    const tot=an.se-st.b,exp=L.map(l=>tot*l/sumL);
+    const dp=Array.from({length:n},()=>new Float64Array(M).fill(Infinity)),bk=Array.from({length:n},()=>new Int32Array(M).fill(-1));
+    for(let j=1;j<M;j++){const d=pts[j]-pts[0],e=exp[0];if(d<.25*e||d>3.5*e)continue;if(n>1&&j===M-1)continue;dp[0][j]=((d-e)/e)**2-.35*Math.min(1,gl[j]/.8)}
+    for(let a=1;a<n;a++)for(let j=a+1;j<M;j++){if(a<n-1&&j===M-1)continue;if(a===n-1&&j!==M-1)continue;const e=exp[a];
+      for(let k=j-1;k>=a;k--){const d=pts[j]-pts[k];if(d>3.5*e)break;if(d<.25*e||dp[a-1][k]===Infinity)continue;
+        const c=dp[a-1][k]+((d-e)/e)**2-(j<M-1?.35*Math.min(1,gl[j]/.8):0);if(c<dp[a][j]){dp[a][j]=c;bk[a][j]=k}}}
+    let cost=dp[n-1][M-1],cuts;
+    if(cost===Infinity){cuts=[st.b];let acc=st.b;L.forEach(l=>{acc+=tot*l/sumL;cuts.push(acc)})}
+    else{cuts=[];let j=M-1;for(let a=n-1;a>=0;a--){cuts.unshift(pts[j]);j=a>0?bk[a][j]:0}cuts.unshift(pts[0])}
+    const segs=[];for(let a=0;a<n;a++){const s0=a===0?Math.max(0,cuts[0]-.12):cuts[a],e0=a===n-1?Math.min(an.dur,cuts[n]+.25):cuts[a+1];segs.push([+s0.toFixed(3),+e0.toFixed(3)])}
+    return{segs,cost};
+  };
+  if(si!=null){const r=run(starts[Math.min(si,starts.length-1)]);return{...r,si,opts:starts.length}}
+  let best=null;starts.forEach((st,k)=>{const r=run(st);if(!best||r.cost<best.cost)best={...r,si:k}});return{...best,opts:starts.length};
+}
+let segT=null,segT2=null;
+async function loadAt(el,u,st){if(el.getAttribute("src")!==u){el.src=u;await new Promise(r=>{el.addEventListener("loadedmetadata",r,{once:true});el.addEventListener("error",r,{once:true})})}try{el.currentTime=st}catch(e){}}
+function watchSeg(el,en,cb,which){const id=setInterval(()=>{if(!el.paused&&el.currentTime>=en){clearInterval(id);el.pause();cb()}},30);if(which===2){clearInterval(segT2);segT2=id}else{clearInterval(segT);segT=id}}
 
 /* ---------- Madinah mushaf 1441H (KFGQPC QCF4) ---------- */
 const FONT_BASE="https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0/fonts-woff2/";
@@ -389,6 +460,7 @@ addEventListener("resize",()=>document.querySelectorAll(".mqp").forEach(fitPage)
 
 const reciters=()=>[...(IN_ART?[]:ONLINE),...C.custom];
 async function srcOf(r,s,a){
+  if(r.type==="surah")return Store.seg(r.id,s,a);
   if(r.type==="url")return r.pattern.replace(/\{sss\}/g,pad(s)).replace(/\{aaa\}/g,pad(a)).replace(/\{s\}/g,s).replace(/\{a\}/g,a);
   return Store.url(r.id,s,a);
 }
@@ -509,14 +581,14 @@ class Player{
   async start(){
     const r=this.rec();if(!r){toast("Add a reciter first");return openDrawer()}
     let list=this.listFor();
-    if(r.type==="store"){const have=new Set();for(const s of [...new Set(list.map(x=>x.s))])(await Store.list(r.id,s)).forEach(a=>have.add(s+":"+a));
-      list=list.filter(x=>have.has(x.s+":"+x.a));if(!list.length){toast(this.fixed?"No recordings in this range yet — record them in the Record tab":"No files for this range");return}}
+    if(r.type!=="url"){
+      list=list.filter(x=>hasAudio(r,x.s,x.a));if(!list.length){toast(this.fixed?"No recordings in this range yet — record them in the Record tab":"No files for this range");return}}
     if(active&&active!==this)active.stop(true);active=this;
     this.P={list,i:0,all:1,ar:1,t:null,miss:0,on:true};
     this.$("setup").classList.add("hidden");this.$("sess").classList.remove("hidden");scrollTo({top:0});
     this.play();
   }
-  stop(close){if(this.P){clearTimeout(this.P.t);this.P.on=false}if(active===this){A.pause()}
+  stop(close){clearInterval(segT);if(this.P){clearTimeout(this.P.t);this.P.on=false}if(active===this){A.pause()}
     if(close){this.P=null;this.$("sess").classList.add("hidden");this.$("setup").classList.remove("hidden");this.render()}this.icon(false)}
   icon(pl){this.$("pp").lastElementChild.outerHTML=pl?ICON.pause:ICON.play}
   async play(){
@@ -525,12 +597,15 @@ class Player{
     const u=await srcOf(this.rec(),s,a);
     if(this.P!==P)return;
     if(!u){if(++P.miss>=P.list.length){toast("No audio found for this range");return this.stop(false)}return this.advance()}
-    setSrc(u);A.playbackRate=this.S.speed;
+    clearInterval(segT);
+    if(typeof u==="object"){this.seg=u;await loadAt(A,u.u,u.st);if(this.P!==P)return}else{this.seg=null;setSrc(u)}
+    A.playbackRate=this.S.speed;
     try{await A.play()}catch(e){this.icon(false)}
+    if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());
     media(this,s,a);
   }
-  ended(){const P=this.P;if(!P||!P.on)return;P.t=setTimeout(()=>this.after(),this.S.pause*(A.duration||0)*1000/this.S.speed)}
-  after(){const P=this.P;if(!P)return;if(P.ar<this.S.repAyah){P.ar++;this.chips();A.currentTime=0;A.play().catch(()=>{});return}P.ar=1;this.advance()}
+  ended(){const P=this.P;if(!P||!P.on)return;clearInterval(segT);clearTimeout(P.t);const d=this.seg?this.seg.en-this.seg.st:(A.duration||0);P.t=setTimeout(()=>this.after(),this.S.pause*d*1000/this.S.speed)}
+  after(){const P=this.P;if(!P)return;if(P.ar<this.S.repAyah){P.ar++;this.chips();A.currentTime=this.seg?this.seg.st:0;A.play().catch(()=>{});if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());return}P.ar=1;this.advance()}
   advance(){const P=this.P;P.i++;
     if(P.i>=P.list.length){const last=P.list[P.list.length-1].s;
       if(this.S.mode==="surah"&&this.S.next&&last<114&&!this.fixed){const ns=last+1;P.list=Array.from({length:N(ns)},(_,i)=>({s:ns,a:i+1}));P.i=0}
@@ -557,7 +632,7 @@ class Player{
   progress(){if(!this.P)return;const arc=this.$("arc");const f=A.duration?A.currentTime/A.duration:0;arc.setAttribute("stroke-dashoffset",295.3*(1-f))}
 }
 A.addEventListener("playing",()=>{if(active&&active.P)active.P.miss=0});
-A.addEventListener("ended",()=>active&&active.ended());
+A.addEventListener("ended",()=>{if(active&&!(active.seg&&active.P&&active.P.t))active.ended()});
 A.addEventListener("play",()=>active&&active.icon(true));
 A.addEventListener("pause",()=>active&&active.icon(false));
 A.addEventListener("timeupdate",()=>active&&active.progress());
@@ -586,18 +661,20 @@ $("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hid
 
 function renderReciters(){
   const rs=reciters();
-  $("rList").innerHTML=rs.length?rs.map(r=>`<div class="ritem"><span class="av">${esc((r.name.match(/[A-Za-z\u0600-\u06FF]/)||["ق"])[0])}</span><div><b>${esc(r.name)}</b><small>${r.builtin?"Online · everyayah.com":r.type==="url"?esc(r.pattern):`${Store.total(r.id)} ayah files`}</small></div>${r.builtin?"":(r.type==="store"?`<button data-more="${esc(r.id)}">+ Files</button>`:"")+`<button data-del="${esc(r.id)}">Delete</button>`}</div>`).join(""):`<p>No reciters yet. Import a reciter's ayah files below.</p>`;
+  $("rList").innerHTML=rs.length?rs.map(r=>`<div class="ritem"><span class="av">${esc((r.name.match(/[A-Za-z\u0600-\u06FF]/)||["ق"])[0])}</span><div><b>${esc(r.name)}</b><small>${r.builtin?"Online · everyayah.com":r.type==="url"?esc(r.pattern):r.type==="surah"?`${Store.surahs(r.id).length} surahs (full-surah recordings)`:`${Store.total(r.id)} ayah files`}</small></div>${r.builtin?"":(r.type==="store"?`<button data-more="${esc(r.id)}">+ Files</button>`:"")+(r.type==="surah"?`<button data-smore="${esc(r.id)}">+ Surahs</button><button data-check="${esc(r.id)}">Check</button>`:"")+`<button data-del="${esc(r.id)}">Delete</button>`}</div>`).join(""):`<p>No reciters yet. Import a reciter's ayah files below.</p>`;
   $("urlCard").classList.toggle("hidden",IN_ART);
   $("storeNote").textContent="All audio is kept inside this app on this phone. Nothing is sent to Google Drive or any other app.";
 }
 let moreFor=null;
 $("rList").onclick=async e=>{
-  const d=e.target.closest("[data-del]"),m=e.target.closest("[data-more]");
+  const d=e.target.closest("[data-del]"),m=e.target.closest("[data-more]"),sm=e.target.closest("[data-smore]"),ck=e.target.closest("[data-check]");
+  if(sm){srFor=sm.dataset.smore;$("srMoreIn").click();return}
+  if(ck){openReview(ck.dataset.check);return}
   if(m){moreFor=m.dataset.more;$("moreIn").click();return}
   if(!d)return;
   if(d.dataset.sure!=="1"){d.dataset.sure="1";d.textContent="Sure?";d.style.background="var(--red)";d.style.color="#fff";return}
   const r=C.custom.find(x=>x.id===d.dataset.del);if(!r)return;
-  d.textContent="…";if(r.type==="store")await Store.dropReciter(r.id);
+  d.textContent="…";if(r.type!=="url")await Store.dropReciter(r.id);
   C.custom=C.custom.filter(x=>x!==r);saveCfg();renderReciters();players.listen.render();toast("Reciter removed");
 };
 async function importFiles(rid,files){
@@ -624,6 +701,39 @@ $("urlAdd").onclick=()=>{const n=$("urlName").value.trim(),p=$("urlPat").value.t
   const id="u"+Date.now().toString(36);C.custom.push({id,name:n,type:"url",pattern:p});C.listen.reciter=id;saveCfg();
   $("urlName").value=$("urlPat").value="";renderReciters();players.listen.render();toast("Reciter added")};
 
+/* ---------- full-surah import & review ---------- */
+let srFor=null,revRid=null;
+const surahNo=name=>{const m=name.replace(/\.[a-z0-9]+$/i,"").match(/\d{1,3}/);if(!m)return 0;const n=+m[0];return n>=1&&n<=114?n:0};
+async function importSurahs(rid,files){
+  const pr=$("srProg"),bar=pr.firstElementChild;pr.classList.remove("hidden");let ok=0,bad=[];
+  const fs=files.map(f=>({f,s:surahNo(f.name)})).sort((x,y)=>x.s-y.s);
+  for(let i=0;i<fs.length;i++){const{f,s}=fs[i];bar.style.width=(i/fs.length*100)+"%";
+    if(!s){bad.push(f.name);continue}
+    $("srMsg").textContent=`Splitting ${Q.s[s-1][1]} (${i+1} of ${fs.length})… long surahs take a while`;
+    try{const an=await analyse(f);const sp=splitSurah(s,an);await Store.putSurah(rid,s,f,{...an,segs:sp.segs,si:sp.si,opts:sp.opts});ok++}
+    catch(e){bad.push(f.name+(f.size>60e6?" (too long for this phone)":""))}}
+  bar.style.width="100%";setTimeout(()=>pr.classList.add("hidden"),1000);
+  $("srMsg").textContent=`✓ ${ok} surah${ok===1?"":"s"} split into ayahs`+(bad.length?` · skipped: ${bad.join(", ")}`:"")+(ok?" — tap Check to listen to the split.":"");
+  renderReciters();players.listen.render();
+}
+$("srGo").onclick=async()=>{const files=[...$("srFiles").files],name=$("srName").value.trim();
+  if(!name)return toast("Give the reciter a name");if(!files.length)return toast("Choose the surah files");
+  let r=C.custom.find(x=>x.type==="surah"&&x.name===name);
+  if(!r){r={id:"s"+Date.now().toString(36),name,type:"surah"};C.custom.push(r)}C.listen.reciter=r.id;saveCfg();
+  $("srGo").disabled=true;await importSurahs(r.id,files);$("srGo").disabled=false;$("srFiles").value=""};
+$("srMoreIn").onchange=async()=>{const f=[...$("srMoreIn").files];$("srMoreIn").value="";if(srFor&&f.length)await importSurahs(srFor,f);srFor=null};
+function openReview(rid){revRid=rid;const r=C.custom.find(x=>x.id===rid),ss=Store.surahs(rid);if(!ss.length)return toast("No surahs imported yet");
+  $("revTitle").textContent="Check the split · "+r.name;$("revSurah").innerHTML=ss.map(s=>`<option value="${s}">${s}. ${esc(Q.s[s-1][1])}</option>`).join("");
+  $("revCard").classList.remove("hidden");renderReview();$("revCard").scrollIntoView({behavior:"smooth"})}
+function renderReview(){const s=+$("revSurah").value,t=Store.T[revRid][s];
+  $("revStart").querySelector("input").value=`Point ${t.si+1} of ${t.opts}`;
+  $("revList").innerHTML=t.segs.map((g,i)=>`<div><b>${i+1}</b><span>${esc(Q.t[s-1][i])}</span><small>${(g[1]-g[0]).toFixed(1)}s</small><button data-pa="${i+1}" aria-label="Play ayah ${i+1}">▶</button></div>`).join("")}
+$("revSurah").onchange=renderReview;
+$("revStart").querySelectorAll("button").forEach((b,k)=>b.onclick=async()=>{const s=+$("revSurah").value,t=Store.T[revRid][s];
+  const si=Math.max(0,Math.min(t.opts-1,t.si+(k?1:-1)));if(si===t.si)return;const sp=splitSurah(s,t,si);await Store.putT(revRid,s,{...t,segs:sp.segs,si});renderReview()});
+$("revList").onclick=async e=>{const b=e.target.closest("[data-pa]");if(!b)return;const s=+$("revSurah").value;if(active)active.stop(false);refPlay(await Store.seg(revRid,s,+b.dataset.pa))};
+$("revClose").onclick=()=>{$("revCard").classList.add("hidden");A2.pause()};
+
 /* ---------- record tab ---------- */
 let stream=null,mr=null,chunks=[],tick=null,an=null,raf=0;
 function recInit(){
@@ -649,7 +759,8 @@ function recInit(){
   $("rGo").onclick=()=>{const s=C.rec.surah,l=Store.list("me",s);if(!l.length)return;Object.assign(C.voice,{mode:"surah",surah:s,from:l[0],to:l[l.length-1]});saveCfg();tab("voice")};
 }
 let refT=null;
-function refPlay(u){clearTimeout(refT);let n=1;const reps=C.rec.repAyah;A2.onended=()=>{if(n>=reps)return;n++;refT=setTimeout(()=>{A2.currentTime=0;A2.play().catch(()=>{})},C.rec.pause*(A2.duration||0)*1000)};
+async function refPlay(u){clearTimeout(refT);clearInterval(segT2);A2.onended=null;
+  if(typeof u==="object"){await loadAt(A2,u.u,u.st);A2.play().catch(()=>toast("Couldn't play"));watchSeg(A2,u.en,()=>{},2);return}
   A2.src=u;A2.play().catch(()=>toast("Couldn't play"))}
 function recList(){const S=C.rec;
   if(S.mode==="surah"){const l=[];for(let a=S.from;a<=S.to;a++)l.push({s:S.surah,a});return l}
@@ -717,7 +828,7 @@ function recStopStream(){if(mr&&mr.state==="recording")mr.stop();if(stream){stre
   players.listen=new Player("listen",document.querySelector('[data-player="listen"]'));
   players.voice=new Player("voice",document.querySelector('[data-player="voice"]'));
   recInit();applyQs();
-  await Store.init();
+  await Store.init();await Store.loadT();
   Object.values(players).forEach(p=>p.render());
   if(!document.querySelector("#t-record").classList.contains("hidden"))recShow();
   if(!IN_ART&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
