@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maqra'ati</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1c2b4b">
+<meta name="claude:search" content="A Quran memorisation player in Arabic and English. Pick a surah, page or juz, set how many times each ayah and the whole range repeat, add a pause after each ayah, and follow along with the ayah text. A second tab records your own recitation ayah by ayah and a third replays your recordings with the same repeat controls. Similar to an ayah repeater or hifz loop player.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4ecdc,#0e1525);--bg2:light-dark(#eadfc6,#131c30);--card:light-dark(#fffaf0,#182339);--ink:light-dark(#1b2640,#efe6d3);--mute:light-dark(#6e6a60,#9aa1b2);
+--pri:light-dark(#1c2b4b,#dcbc6c);--onpri:light-dark(#f7f0e1,#0e1525);--gold:light-dark(#b08530,#dcbc6c);--line:light-dark(#d9caa6,#2a3654);--hi:light-dark(#f5dc9a,#4a3d1c);--red:#c8493f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,select,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ar{font-family:Amiri,serif;direction:rtl}.q{font-family:"Amiri Quran",Amiri,serif;direction:rtl}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:30;background:var(--pri);color:var(--onpri);padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:12px}
+.bar .logo{width:38px;height:38px;flex:none}
+.bar h1{margin:0;flex:1;display:flex;align-items:baseline;gap:10px;font-weight:400}
+.bar h1 .ar{font-size:28px;font-weight:700;line-height:1}
+.bar h1 span:last-child{font-size:14px;opacity:.75;letter-spacing:.02em}
+.bar .menu{width:44px;height:44px;display:grid;place-items:center;border-radius:12px}
+.bar .menu svg{width:26px;height:26px}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px}
+.tabtitle{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 14px}
+.tabtitle h2{margin:0;font-size:22px;font-weight:600}
+.tabtitle .ar{font-size:24px;color:var(--gold)}
+</style>
+<header class="bar">
+  <svg class="logo" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 9c-4-3-10-3-15-1v23c5-2 11-2 15 1 4-3 10-3 15-1V8c-5-2-11-2-15 1z"/><path d="M20 9v23"/><path d="M27 4l1.2 2.6L31 7l-2.2 1.8.6 2.8L27 10.2 24.6 11.6l.6-2.8L23 7l2.8-.4z" fill="currentColor" stroke="none"/></svg>
+  <h1><span class="ar">مقرأتي</span><span>Maqra'ati</span></h1>
+  <button class="menu" id="openDrawer" aria-label="Reciters and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+</header>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 1px 0 rgba(0,0,0,.03),0 10px 30px -18px rgba(40,30,10,.35)}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.play{width:112px;height:112px;border-radius:50%;background:var(--pri);color:var(--onpri);position:relative;display:grid;place-items:center;box-shadow:0 12px 28px -10px color-mix(in srgb,var(--pri) 70%,transparent)}
+.play svg.ring{position:absolute;inset:-7px;width:calc(100% + 14px);height:calc(100% + 14px);transform:rotate(-90deg)}
+.play svg.ring circle{fill:none;stroke-width:3.5}
+.play .ic{width:40px;height:40px}
+.lab{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.lab .ar{font-size:15px}
+.sel{position:relative;margin-top:4px}
+.sel select{appearance:none;-webkit-appearance:none;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 38px 12px 14px;font-size:18px;font-weight:500;min-height:50px}
+.sel::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.sel select option{color:#1b2640;background:#fff}
+.fixedrec{margin-top:4px;font-size:20px;font-weight:600;display:flex;align-items:center;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:4px;margin:16px 0 14px}
+.seg button{padding:9px 4px;border-radius:10px;font-weight:500;font-size:15px;min-height:42px;line-height:1.15}
+.seg button small{display:block;font-family:Amiri,serif;font-size:13px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--pri);color:var(--onpri)}
+.seg button[aria-pressed=true] small{color:inherit;opacity:.8}
+.rg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rg .full{grid-column:1/-1}
+.step{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:14px;margin-top:4px;height:52px}
+.step button{width:46px;height:50px;font-size:24px;color:var(--gold);font-weight:600}
+.step input{width:100%;text-align:center;border:0;background:none;font-size:22px;font-weight:600;padding:0;font-variant-numeric:tabular-nums}
+.reps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.reps .lab{flex-direction:column;gap:0;align-items:center;text-align:center;line-height:1.2}
+.reps .step button{width:34px}
+.reps .step input{font-size:20px}
+.note{font-size:13px;color:var(--mute);margin:12px 2px 0}
+.empty{text-align:center;padding:22px 10px}
+.empty p{color:var(--mute);margin:6px 0 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:14px;background:var(--pri);color:var(--onpri);font-weight:600;font-size:15px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.gold{background:var(--gold);color:#fff}
+.btn.red{background:var(--red);color:#fff}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.4;pointer-events:none}
+</style>
+<style>
+.sess .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.chip b{color:var(--gold);font-weight:600}
+.sess .x{margin-inline-start:auto;width:42px;height:42px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center}
+.mushaf{background:var(--card);border-radius:22px;padding:6px;border:1px solid var(--line);box-shadow:0 10px 30px -18px rgba(40,30,10,.35)}
+.mushaf .in{overflow:hidden;border:2px solid var(--gold);border-radius:17px;padding:16px 16px 18px;position:relative;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--gold) 9%,transparent),transparent 60%)}
+.mushaf .in::before{content:"";position:absolute;inset:4px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:13px;pointer-events:none}
+.meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:6px;gap:8px}
+.meta .ar{font-size:16px;color:var(--gold);font-weight:700}
+.verse{font-size:calc(clamp(28px,8vw,38px)*var(--qs,1));line-height:2.1;text-align:right;margin:4px 0 8px}
+.verse.page{font-size:calc(clamp(21px,5.8vw,27px)*var(--qs,1));line-height:2.15;text-align:justify}
+.verse .v{border-radius:8px;transition:background .25s}
+.verse .v.cur{background:var(--hi)}
+.verse .end{color:var(--gold)}
+.bsm{display:block;text-align:center;font-size:.85em;margin:4px 0}
+.sname{display:block;text-align:center;font-family:Amiri,serif;font-weight:700;font-size:.7em;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:10px;margin:8px 10% 2px;padding:2px}
+.fs{display:inline-flex;gap:6px;direction:ltr}
+.fs button{min-width:44px;height:34px;border-radius:10px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px}
+.fs button[disabled]{opacity:.35}
+.pv{display:grid;gap:10px;margin-top:12px}
+.pvb{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.pvb .mq1,.pvb .verse{font-size:calc(clamp(20px,6vw,28px)*var(--qs,1));margin:2px 0 0;line-height:1.85}
+.mq1{display:flex;flex-wrap:wrap;justify-content:center;gap:.1em .28em;direction:rtl;font-size:calc(clamp(30px,9vw,42px)*var(--qs,1));line-height:1.9;margin:6px 0 10px}
+.mqp{direction:rtl;margin:4px 0 8px;line-height:1.95;white-space:nowrap}
+.mqp .ln{display:flex;justify-content:space-between;align-items:baseline}
+.mqp.c .ln{justify-content:center;gap:.2em}
+.mqp.measure .ln{justify-content:flex-start;width:max-content}
+.mqp .hd{justify-content:center!important;font-size:1.15em;color:var(--gold)}
+.mqp .bs{justify-content:center!important}
+.mqp .w,.mq1 .w{border-radius:6px;cursor:pointer;transition:background .25s}
+.mqp .w.cur{background:var(--hi)}
+.tr{font-size:17px;line-height:1.6;border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
+.tr b{color:var(--gold)}
+.ctrl{display:flex;align-items:center;justify-content:center;gap:26px;margin:20px 0 14px}
+.ctrl .sm{width:54px;height:54px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.ctrl .sm svg{width:24px;height:24px}
+.ctrl .play{width:86px;height:86px}.ctrl .play .ic{width:32px;height:32px}
+.opt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;min-height:50px;font-size:14px;font-weight:500;text-align:start}
+.tg small{display:block;font-family:Amiri,serif;color:var(--mute);font-size:13px;font-weight:400;line-height:1.1}
+.tg .sw{flex:none;width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:.2s}
+.tg .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.tg[aria-pressed=true] .sw{background:var(--gold)}.tg[aria-pressed=true] .sw::after{left:19px}
+.spd{display:flex;align-items:center;gap:4px}
+.spd button{width:30px;height:32px;border-radius:8px;background:var(--bg);font-size:18px;color:var(--gold);font-weight:600}
+.spd span{min-width:3.4ch;text-align:center;font-variant-numeric:tabular-nums}
+</style>
+<main class="wrap">
+  <section id="t-listen" class="tab">
+    <div class="tabtitle"><h2>Listen</h2><span class="ar">الاستماع والتكرار</span></div>
+    <div data-player="listen"></div>
+  </section>
+  <section id="t-record" class="tab hidden"></section>
+  <section id="t-progress" class="tab hidden">
+    <div class="tabtitle"><h2>Progress</h2><span class="ar">الإنجاز</span></div>
+    <div class="card sum">
+      <svg viewBox="0 0 120 120" class="pring"><circle cx="60" cy="60" r="52" stroke="var(--bg2)"/><circle id="pArc" cx="60" cy="60" r="52" stroke="var(--gold)" stroke-dasharray="326.7" stroke-dashoffset="326.7" stroke-linecap="round"/><text id="pPct" x="60" y="66" text-anchor="middle"></text></svg>
+      <div class="stats">
+        <div><b id="pAyahs">0</b><span>ayahs recorded<small class="ar">آيات مسجّلة</small></span></div>
+        <div><b id="pDone">0</b><span>surahs complete<small class="ar">سور مكتملة</small></span></div>
+        <div><b id="pGoing">0</b><span>in progress<small class="ar">قيد التسجيل</small></span></div>
+      </div>
+    </div>
+    <div class="seg" id="pFilter" style="margin-top:0"><button data-f="started">Started<small>المبدوءة</small></button><button data-f="all">All 114<small>الكل</small></button><button data-f="juz30">Juz 30<small>جزء عمّ</small></button></div>
+    <div class="card"><div id="surahProg" class="sprog"></div></div>
+  </section>
+  <section id="t-voice" class="tab hidden">
+    <div class="tabtitle"><h2>My voice</h2><span class="ar">صوتي</span></div>
+    <div data-player="voice"></div>
+  </section>
+</main>
+
+<style>
+.recbig{display:grid;place-items:center;margin:18px 0 6px}
+.recbtn{width:124px;height:124px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;gap:0;box-shadow:0 14px 30px -12px rgba(200,73,63,.7);font-weight:600;font-size:14px;position:relative}
+.recbtn svg{width:42px;height:42px}
+.recbtn.on{animation:pulse 1.3s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(200,73,63,.16)}}
+.recstate{text-align:center;color:var(--mute);font-size:14px;min-height:21px;font-variant-numeric:tabular-nums}
+.recstate.ok{color:var(--gold);font-weight:600}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chips button{min-width:42px;height:38px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-variant-numeric:tabular-nums;padding:0 8px}
+.chips button.cur{background:var(--gold);border-color:var(--gold);color:#fff}
+.chk{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:14px}
+.chk input{width:22px;height:22px;accent-color:var(--gold)}
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px}
+.sh h3{margin:0;font-size:16px;font-weight:600}.sh .ar{color:var(--gold);font-size:17px}
+.howto ol{margin:6px 0 0;padding-inline-start:20px;display:grid;gap:6px;font-size:15px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.nav button{width:50px;height:50px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.nav button svg{width:22px;height:22px}
+.nav div{text-align:center;line-height:1.25}.nav b{display:block;font-size:17px}.nav span{font-size:13px;color:var(--mute)}
+.sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.pring{width:118px;height:118px;transform:rotate(-90deg)}.pring circle{fill:none;stroke-width:10;transition:stroke-dashoffset .6s}
+.pring text{transform:rotate(90deg);transform-origin:60px 60px;font:600 24px Figtree,sans-serif;fill:var(--ink)}
+.stats{display:grid;gap:8px}.stats div{display:flex;align-items:center;gap:10px}
+.stats b{font-size:24px;min-width:2.4ch;color:var(--gold);font-variant-numeric:tabular-nums}
+.stats span{font-size:14px;line-height:1.15}.stats small{display:block;color:var(--mute);font-size:13px}
+.sprog{display:grid;gap:4px}
+.sprog button{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 4px;border-radius:10px;text-align:start;min-height:44px}
+.sprog button:hover{background:var(--bg)}
+.sprog .nm{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:500}
+.sprog .nm .ar{color:var(--mute);font-size:15px}
+.sprog button>span:nth-child(2),.sprog .nm{display:block}.sprog .nm{display:flex}
+.sprog .sb{display:block;height:6px;border-radius:3px;background:var(--bg2);overflow:hidden;margin-top:4px}
+.sprog .sb i{display:block;height:100%;background:var(--gold);border-radius:3px}
+.sprog .no{color:var(--mute);font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+.sprog .pc{font-weight:600;font-size:14px;color:var(--gold);font-variant-numeric:tabular-nums;min-width:3.2em;text-align:end}
+.sprog .pc.full{color:#fff;background:var(--gold);border-radius:8px;padding:2px 6px}
+.meter{height:6px;border-radius:3px;background:var(--bg);overflow:hidden;margin:10px 20% 0}
+.meter i{display:block;height:100%;width:0;background:var(--red);transition:width .08s}
+</style>
+<template id="tplRecord">
+  <div class="tabtitle"><h2>Record</h2><span class="ar">التسجيل</span></div>
+  <div class="card" id="rRange">
+    <div class="rg">
+      <div><div class="lab"><span>Surah</span><span class="ar">السورة</span></div><div class="sel"><select data-r="surah"></select></div></div>
+      <div><div class="lab"><span>Ayah</span><span class="ar">الآية</span></div><div class="step" data-k="ayah"><button aria-label="Previous ayah">−</button><input inputmode="numeric" aria-label="Ayah"><button aria-label="Next ayah">+</button></div></div>
+    </div>
+  </div>
+  <div class="nav">
+    <button id="rNext" aria-label="Next ayah"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div><b id="rPos"></b><span id="rPosSub"></span></div>
+    <button id="rPrev" aria-label="Previous ayah"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="mushaf"><div class="in">
+    <div class="meta"><span id="rMeta"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" id="rName"></span></div>
+    <div class="verse" id="rText"></div>
+  </div></div>
+  <div class="recbig"><button id="recBtn" class="recbtn" aria-label="Record"><span><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><br><span id="recLbl">Record</span></span></button></div>
+  <div class="meter hidden" id="meter"><i></i></div>
+  <div class="recstate" id="recState"></div>
+  <input type="file" id="capIn" accept="audio/*" multiple class="hidden">
+  <input type="file" id="pickIn" accept="audio/*" multiple class="hidden">
+  <div class="row">
+    <button class="btn ghost" id="rMine">▶ My recording</button>
+    <button class="btn ghost" id="rRef">🎧 Reciter</button>
+  </div>
+  <div class="row">
+    <button class="btn ghost" id="rPick">Add several files</button>
+    <button class="btn ghost" id="rDel">Delete</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="rAuto"> Move to the next ayah after each recording</label>
+  <div class="card howto" id="howto">
+    <div class="sh"><h3>How to add your recitation</h3><span class="ar">طريقة التسجيل</span></div>
+    <ol>
+      <li>Open your phone's <b>Recorder</b> app and recite this ayah (or several ayahs, one file each).</li>
+      <li>Come back here and tap <b>Import</b>.</li>
+      <li>In the file picker, tap ☰ and open the <b>Recordings</b> folder, then choose the file(s). After the first time, the picker opens there by itself.</li>
+    </ol>
+    <p class="note" style="margin-top:6px">Pages inside Claude can't use the microphone, so recording happens in the Recorder app. Once imported, the audio is kept inside this app.</p>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="sh"><h3>Recorded in this surah</h3><span class="ar">المسجَّل</span></div>
+    <div class="chips" id="rChips"></div>
+    <button class="btn gold wide" id="rGo" style="margin-top:14px">Repeat my recordings ⟶</button>
+  </div>
+</template>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:14px;color:var(--mute);font-size:12px;font-weight:500;min-height:58px}
+.tabs svg{width:25px;height:25px}
+.tabs .ar{font-size:14px;line-height:1.1}
+.tabs button[aria-current=true]{color:var(--pri)}
+.tabs button[aria-current=true] svg{background:color-mix(in srgb,var(--gold) 22%,transparent);border-radius:12px;padding:2px 14px;width:55px;box-sizing:content-box;margin:-2px 0}
+</style>
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="listen" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg><span class="ar">استماع</span>Listen</button>
+  <button data-tab="record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span class="ar">تسجيل</span>Record</button>
+  <button data-tab="voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 014-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 01-4 4H4"/></svg><span class="ar">صوتي</span>My voice</button>
+  <button data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="ar">الإنجاز</span>Progress</button>
+</nav>
+
+<style>
+.dr{position:fixed;inset:0;z-index:50;background:rgba(8,12,22,.45);display:flex;justify-content:flex-end}
+.dr aside{width:min(400px,92vw);height:100%;overflow-y:auto;background:var(--bg);padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));animation:slide .22s ease-out}
+@keyframes slide{from{transform:translateX(40px);opacity:0}}
+.dr .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.dr .hd h2{margin:0;font-size:22px}
+.dr .hd .ar{color:var(--gold);font-size:22px;display:block;line-height:1}
+.dr .close{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px}
+.ritem{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ritem:last-child{border:0}
+.ritem .av{width:40px;height:40px;border-radius:12px;background:var(--pri);color:var(--onpri);display:grid;place-items:center;font-family:Amiri,serif;font-size:20px;flex:none}
+.ritem div{flex:1}.ritem b{display:block;font-weight:600}.ritem small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.ritem button{min-width:44px;min-height:40px;border-radius:10px;border:1px solid var(--line);font-size:13px;padding:0 10px}
+.txt{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;margin:6px 0}
+.dr p{font-size:14px;color:var(--mute);margin:6px 0}
+.dr code{background:var(--bg2);padding:1px 6px;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+.prog{height:8px;border-radius:4px;background:var(--bg2);overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--gold)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--pri);color:var(--onpri);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;z-index:60;max-width:88vw;text-align:center;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+</style>
+<div class="dr hidden" id="drawer"><aside>
+  <div class="hd"><div><span class="ar">القرّاء</span><h2>Reciters</h2></div><button class="close" id="closeDrawer" aria-label="Close">✕</button></div>
+  <div class="card"><div id="rList"></div></div>
+  <div class="card">
+    <div class="sh"><h3>Add a reciter from audio files</h3><span class="ar">إضافة قارئ</span></div>
+    <p>Choose one audio file per ayah, named by surah and ayah number. For example, <code>007012.mp3</code> is Al-A'raf, ayah 12. You can select many files at once and add more later.</p>
+    <input class="txt" id="impName" placeholder="Reciter name, e.g. Al-Husari">
+    <input class="txt" id="impFiles" type="file" accept="audio/*" multiple>
+    <button class="btn wide" id="impGo">Import files</button>
+    <div class="prog hidden" id="impProg"><i></i></div>
+    <p id="impMsg"></p>
+  </div>
+  <div class="card hidden" id="urlCard">
+    <div class="sh"><h3>Add an online reciter</h3><span class="ar">رابط</span></div>
+    <p>Use any link with one file per ayah. Put <code>{sss}</code> for the surah and <code>{aaa}</code> for the ayah, e.g. <code>https://everyayah.com/data/Husary_128kbps/{sss}{aaa}.mp3</code></p>
+    <input class="txt" id="urlName" placeholder="Reciter name">
+    <input class="txt" id="urlPat" placeholder="https://…/{sss}{aaa}.mp3" inputmode="url">
+    <div class="row" style="margin-top:4px"><button class="btn ghost" id="urlTest">Test 1:1</button><button class="btn" id="urlAdd">Add</button></div>
+  </div>
+  <p id="storeNote"></p>
+</aside></div>
+<div class="toast hidden" id="toast"></div>
+<audio id="aud" preload="auto"></audio>
+<audio id="aud2" preload="auto"></audio>
+<input type="file" id="moreIn" accept="audio/*" multiple class="hidden">
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(3,"0");
+const arN=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const IN_ART=!!(window.claude&&window.claude.use)||/claude/i.test(location.hostname);
+const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUserMedia&&!!window.MediaRecorder;
+const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
+const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
+let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
+const ONLINE=[["Husary_128kbps","Al-Husari · Murattal — الحصري مرتل"],["Husary_128kbps_Mujawwad","Al-Husari · Mujawwad — الحصري مجود"],["Husary_Muallim_128kbps","Al-Husari · Muallim (Ta'limi) — الحصري المعلم"],["Minshawy_Murattal_128kbps","Al-Minshawi · Murattal — المنشاوي مرتل"],["Minshawy_Mujawwad_192kbps","Al-Minshawi · Mujawwad — المنشاوي مجود"],["Abdul_Basit_Murattal_192kbps","Abdul Basit · Murattal — عبد الباسط مرتل"],["Abdul_Basit_Mujawwad_128kbps","Abdul Basit · Mujawwad — عبد الباسط مجود"],["Mustafa_Ismail_48kbps","Mustafa Ismail — مصطفى إسماعيل"],["mahmoud_ali_al_banna_32kbps","Mahmoud Ali Al-Banna — محمود علي البنا"],["Ahmed_Neana_128kbps","Ahmad Nu'aina' — أحمد نعينع"],["Alafasy_128kbps","Mishary Alafasy — مشاري العفاسي"],["Abdurrahmaan_As-Sudais_192kbps","As-Sudais — السديس"],["Saood_ash-Shuraym_128kbps","Ash-Shuraim — الشريم"],["Maher_AlMuaiqly_64kbps","Maher Al-Muaiqly — ماهر المعيقلي"],["Ghamadi_40kbps","Saad Al-Ghamdi — سعد الغامدي"],["Yasser_Ad-Dussary_128kbps","Yasser Ad-Dossari — ياسر الدوسري"],["Abu_Bakr_Ash-Shaatree_128kbps","Abu Bakr Ash-Shatri — أبو بكر الشاطري"],["Hudhaify_128kbps","Al-Hudhaifi — الحذيفي"],["Muhammad_Ayyoub_128kbps","Muhammad Ayyub — محمد أيوب"]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
+const ME={id:"me",name:"My voice",type:"store"};
+
+/* ---------- Quran data ---------- */
+let Q;
+async function loadQuran(){
+  const [q,m]=await Promise.all([fetch("quran.json").then(r=>r.json()),fetch("mushaf.json").then(r=>r.json())]);
+  q.m=m;return q;
+}
+const N=s=>Q.s[s-1][3];
+let PAGES,JUZ;
+function indexQ(){OFF=[0];G2SA=[null];Q.s.forEach((x,i)=>{OFF.push(OFF[i]+x[3]);for(let a=1;a<=x[3];a++)G2SA.push([i+1,a])});PAGES=Array.from({length:605},()=>[]);JUZ=Array.from({length:31},()=>[]);
+  Q.p.forEach((arr,si)=>arr.forEach((p,ai)=>{PAGES[p].push({s:si+1,a:ai+1});JUZ[Q.j[si][ai]].push({s:si+1,a:ai+1})}))}
+
+/* ---------- config ---------- */
+const DEF_P={reciter:"",mode:"surah",surah:1,from:1,to:7,pf:1,pt:1,juz:30,repAll:1,repAyah:1,pause:0,speed:1,page:false,tr:true,next:false};
+let C={custom:[],listen:{...DEF_P,reciter:IN_ART?"":ONLINE[0].id},voice:{...DEF_P},rec:{...DEF_P,s:1,a:1,auto:true}};
+try{const l=JSON.parse(localStorage.getItem("maqrati2")||"null");if(l){C={...C,...l};C.rec={...DEF_P,...C.rec}}}catch(e){}
+function saveCfg(){try{localStorage.setItem("maqrati2",JSON.stringify(C))}catch(e){}}
+
+/* ---------- storage: everything stays inside the app (IndexedDB) ---------- */
+const IDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open("maqrati2",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=async(m,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction("f",m);const r=fn(t.objectStore("f"));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})};
+return{get:k=>tx("readonly",s=>s.get(k)).catch(()=>null),put:(k,v)=>tx("readwrite",s=>s.put(v,k)),del:k=>tx("readwrite",s=>s.delete(k)).catch(()=>{}),keys:()=>tx("readonly",s=>s.getAllKeys()).catch(()=>[])}})();
+const Store={k:new Set(),ok:true,
+  async init(){try{(await IDB.keys()).forEach(x=>this.k.add(String(x)))}catch(e){this.ok=false}},
+  has(rid,s,a){return this.k.has(`${rid}:${s}:${a}`)},
+  async url(rid,s,a){if(!this.has(rid,s,a))return null;const b=await IDB.get(`${rid}:${s}:${a}`);return b?URL.createObjectURL(b):null},
+  async put(rid,s,a,blob){await IDB.put(`${rid}:${s}:${a}`,blob);this.k.add(`${rid}:${s}:${a}`)},
+  async del(rid,s,a){await IDB.del(`${rid}:${s}:${a}`);this.k.delete(`${rid}:${s}:${a}`)},
+  list(rid,s){const out=[];for(let a=1;a<=N(s);a++)if(this.has(rid,s,a))out.push(a);return out},
+  count(rid,s){let n=0;const pre=`${rid}:${s}:`;for(const x of this.k)if(x.startsWith(pre))n++;return n},
+  total(rid){let n=0;for(const x of this.k)if(x.startsWith(rid+":"))n++;return n},
+  async dropReciter(rid){for(const x of [...this.k])if(x.startsWith(rid+":")){await IDB.del(x);this.k.delete(x)}}
+};
+
+/* ---------- Madinah mushaf 1441H (KFGQPC QCF4) ---------- */
+const FONT_BASE="https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0/fonts-woff2/";
+const fname=n=>"QCF4_Hafs_"+String(n).padStart(2,"0");
+const fontP={};
+function qfont(name){return fontP[name]||(fontP[name]=new FontFace(name,`url(${FONT_BASE}${name}${name==="QCF4_QBSML"?"":"_W"}.woff2)`).load().then(f=>{document.fonts.add(f);return true}).catch(()=>false))}
+let OFF,G2SA;
+function gid(s,a){return OFF[s-1]+a}
+function ayahGlyphs(s,a){const g=gid(s,a),p=Q.p[s-1][a-1],out=[];
+  for(const pp of [p,p+1]){if(pp>604)break;const pg=Q.m[pp-1];
+    for(const ln of pg.l){if(!ln.t)continue;let i=0;for(const[id,c] of ln.r){if(id===g)for(let k=0;k<c;k++)out.push({f:fname(pg.f),c:ln.t[i+k]});i+=c}}}
+  return out}
+const uthmani=(s,a)=>`<span class="q">${esc(Q.t[s-1][a-1])} <span class="end">\u06DD${arN(a)}</span></span>`;
+async function renderAyah(el,s,a){
+  const parts=ayahGlyphs(s,a);const ok=(await Promise.all([...new Set(parts.map(x=>x.f))].map(qfont))).every(Boolean);
+  if(!ok||!parts.length){el.className="verse";el.innerHTML=uthmani(s,a);return}
+  el.className="mq1";el.innerHTML=parts.map(x=>`<span class="w" style="font-family:${x.f}">${x.c}</span>`).join("");
+}
+async function renderPage(el,p,cur){
+  const pg=Q.m[p-1],f=fname(pg.f);
+  const ok=(await Promise.all([qfont(f),qfont("QCF4_QBSML"),qfont("QCF4_Hafs_01")]))[0];
+  if(!ok){el.className="verse page q";el.innerHTML=PAGES[p].map(x=>`<span class="v${gid(x.s,x.a)===cur?" cur":""}" data-g="${gid(x.s,x.a)}">${esc(Q.t[x.s-1][x.a-1])} <span class="end">\u06DD${arN(x.a)}</span></span> `).join("");return}
+  el.className="mqp"+(p<=2?" c":"");
+  el.innerHTML=pg.l.map(ln=>{
+    if(ln.h)return `<div class="ln hd" style="font-family:QCF4_QBSML">${ln.h}</div>`;
+    if(ln.b)return `<div class="ln bs" style="font-family:QCF4_Hafs_01">${ln.b}</div>`;
+    let i=0,h="";for(const[id,c] of ln.r){for(let k=0;k<c;k++)h+=`<span class="w${id===cur?" cur":""}" data-g="${id}">${ln.t[i+k]}</span>`;i+=c}
+    return `<div class="ln" style="font-family:${f}">${h}</div>`}).join("");
+  fitPage(el);
+}
+function fitPage(el){el.style.fontSize="30px";el.classList.add("measure");
+  let w=0;el.querySelectorAll(".ln:not(.hd)").forEach(l=>w=Math.max(w,l.scrollWidth));el.classList.remove("measure");
+  const W=el.clientWidth;if(w&&W)el.style.fontSize=Math.min(40,30*W/w*.985)*Math.min(1,C.qs||1)+"px"}
+addEventListener("resize",()=>document.querySelectorAll(".mqp").forEach(fitPage));
+
+const reciters=()=>[...(IN_ART?[]:ONLINE),...C.custom];
+async function srcOf(r,s,a){
+  if(r.type==="url")return r.pattern.replace(/\{sss\}/g,pad(s)).replace(/\{aaa\}/g,pad(a)).replace(/\{s\}/g,s).replace(/\{a\}/g,a);
+  return Store.url(r.id,s,a);
+}
+
+/* ---------- shared audio ---------- */
+const A=$("aud"),A2=$("aud2");let active=null,objUrl=null;
+function setSrc(u){if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}if(u&&u.startsWith("blob:"))objUrl=u;A.src=u}
+
+/* ---------- player ---------- */
+const LIM={from:p=>[1,N(p.S.surah),1],to:p=>[1,N(p.S.surah),1],pf:()=>[1,604,1],pt:()=>[1,604,1],juz:()=>[1,30,1],repAll:()=>[0,999,1],repAyah:()=>[1,999,1],pause:()=>[0,10,.5]};
+const fmt=(k,v)=>k==="repAll"&&v===0?"∞":k==="pause"?v+"×":String(v);
+const stepHTML=(k,label)=>`<div class="step" data-k="${k}"><button aria-label="Less">−</button><input inputmode="decimal" aria-label="${label}"><button aria-label="More">+</button></div>`;
+class Player{
+  constructor(key,el){this.k=key;this.el=el;this.fixed=key==="voice";this.P=null;this.build()}
+  get S(){return C[this.k]}
+  rec(){return this.fixed?ME:reciters().find(r=>r.id===this.S.reciter)||null}
+  $(r){return this.el.querySelector(`[data-r="${r}"]`)}
+  build(){
+    const surahOpts=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${esc(x[1])} — ${esc(x[0])}</option>`).join("");
+    this.el.innerHTML=`
+    <div data-r="setup">
+      <div class="card">
+        <div class="hero">
+          <button class="play" data-r="go" aria-label="Start"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" stroke="var(--line)"/></svg>${ICON.play}</button>
+          <div>
+            <div class="lab"><span>Reciter</span><span class="ar">القارئ</span></div>
+            ${this.fixed?`<div class="fixedrec">🎙 My recordings</div><div class="note" style="margin-top:2px">Ayahs you haven't recorded are skipped.</div>`:`<div class="sel"><select data-r="rec"></select></div>`}
+          </div>
+        </div>
+        <div data-r="empty" class="empty hidden"><p>No reciter yet. Add one from audio files and it will appear here.</p><button class="btn" data-r="add">Add a reciter</button></div>
+        <div class="seg" data-r="mode"><button data-m="surah">Surah<small>سورة</small></button><button data-m="page">Page<small>صفحة</small></button><button data-m="juz">Juz<small>جزء</small></button></div>
+        <div class="rg" data-r="m-surah">
+          <div class="full"><div class="lab"><span>Surah</span><span class="ar">السورة</span></div><div class="sel"><select data-r="surah">${surahOpts}</select></div></div>
+          <div><div class="lab"><span>From ayah</span><span class="ar">من</span></div>${stepHTML("from","From ayah")}</div>
+          <div><div class="lab"><span>To ayah</span><span class="ar">إلى</span></div>${stepHTML("to","To ayah")}</div>
+        </div>
+        <div class="rg" data-r="m-page">
+          <div><div class="lab"><span>From page</span><span class="ar">من</span></div>${stepHTML("pf","From page")}</div>
+          <div><div class="lab"><span>To page</span><span class="ar">إلى</span></div>${stepHTML("pt","To page")}</div>
+        </div>
+        <div class="rg" data-r="m-juz"><div class="full"><div class="lab"><span>Juz</span><span class="ar">الجزء</span></div>${stepHTML("juz","Juz")}</div></div>
+        <div class="note" data-r="sum"></div>
+        <div class="pv" data-r="pv">
+          <div class="pvb"><div class="lab"><span data-r="pv1l"></span><span class="ar">من</span></div><div data-r="pv1"></div></div>
+          <div class="pvb" data-r="pv2b"><div class="lab"><span data-r="pv2l"></span><span class="ar">إلى</span></div><div data-r="pv2"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="reps">
+          <div><div class="lab"><span>Repeat all</span><span class="ar">تكرار الكل</span></div>${stepHTML("repAll","Repeat all")}</div>
+          <div><div class="lab"><span>Each ayah</span><span class="ar">تكرار الآية</span></div>${stepHTML("repAyah","Repeat each ayah")}</div>
+          <div><div class="lab"><span>Pause</span><span class="ar">مهلة</span></div>${stepHTML("pause","Pause")}</div>
+        </div>
+        <p class="note">∞ repeats the range without stopping. A pause of 1× leaves silence as long as the ayah, so you can recite it back.</p>
+      </div>
+    </div>
+    <div data-r="sess" class="sess hidden">
+      <div class="top"><span class="chip" data-r="c1"></span><span class="chip" data-r="c2"></span><span class="chip" data-r="c3"></span><button class="x" data-r="close" aria-label="Close">✕</button></div>
+      <div class="mushaf"><div class="in">
+        <div class="meta"><span data-r="pinfo"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" data-r="sname"></span></div>
+        <div class="verse" data-r="verse"></div>
+        <div class="tr" data-r="tr"></div>
+      </div></div>
+      <div class="ctrl">
+        <button class="sm" data-r="prev" aria-label="Previous ayah"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5.8v12.4a.8.8 0 01-1.2.7L9.5 12.7a.8.8 0 010-1.4l9.3-6.2a.8.8 0 011.2.7z"/></svg></button>
+        <button class="play" data-r="pp" aria-label="Play or pause"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" stroke="var(--line)"/><circle data-r="arc" cx="50" cy="50" r="47" stroke="var(--gold)" stroke-dasharray="295.3" stroke-dashoffset="295.3" stroke-linecap="round"/></svg>${ICON.play}</button>
+        <button class="sm" data-r="next" aria-label="Next ayah"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5.8v12.4a.8.8 0 001.2.7l9.3-6.2a.8.8 0 000-1.4L5.2 5.1A.8.8 0 004 5.8z"/></svg></button>
+      </div>
+      <div class="opt">
+        <div class="tg"><span>Speed<small>السرعة</small></span><span class="spd"><button data-r="s-" aria-label="Slower">−</button><span data-r="spd"></span><button data-r="s+" aria-label="Faster">+</button></span></div>
+        <button class="tg" data-t="page"><span>Page view<small>عرض الصفحة</small></span><span class="sw"></span></button>
+        <button class="tg" data-t="tr"><span>Translation<small>الترجمة</small></span><span class="sw"></span></button>
+        <button class="tg" data-t="next"><span>Next surah<small>السورة التالية</small></span><span class="sw"></span></button>
+        <button class="tg" data-r="copy" style="grid-column:1/-1;justify-content:center">Copy ayah · نسخ الآية</button>
+      </div>
+    </div>`;
+    this.el.querySelectorAll(".step").forEach(st=>{const k=st.dataset.k,inp=st.querySelector("input"),[m,p]=st.querySelectorAll("button");
+      m.onclick=()=>this.set(k,this.S[k]-LIM[k](this)[2]);p.onclick=()=>this.set(k,this.S[k]+LIM[k](this)[2]);
+      inp.onfocus=()=>inp.select();inp.onchange=()=>this.set(k,inp.value.trim()==="∞"?0:parseFloat(inp.value))});
+    this.$("mode").onclick=e=>{const b=e.target.closest("[data-m]");if(b){this.S.mode=b.dataset.m;saveCfg();this.render()}};
+    this.$("surah").onchange=e=>{this.S.surah=+e.target.value;this.S.from=1;this.S.to=N(this.S.surah);saveCfg();this.render()};
+    if(!this.fixed)this.$("rec").onchange=e=>{this.S.reciter=e.target.value;saveCfg()};
+    this.$("add").onclick=openDrawer;
+    this.$("go").onclick=()=>this.start();
+    this.$("pp").onclick=()=>this.toggle();
+    this.$("close").onclick=()=>this.stop(true);
+    this.$("prev").onclick=()=>this.jump(-1);this.$("next").onclick=()=>this.jump(1);
+    this.$("s-").onclick=()=>this.speed(-.05);this.$("s+").onclick=()=>this.speed(.05);
+    this.el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{this.S[b.dataset.t]=!this.S[b.dataset.t];saveCfg();this.render();if(this.P)this.show()});
+    this.$("copy").onclick=()=>{if(!this.P)return;const{s,a}=this.P.list[this.P.i];navigator.clipboard.writeText(`${Q.t[s-1][a-1]} ﴿${arN(a)}﴾\n${Q.e[s-1][a-1]}\n(${Q.s[s-1][1]} ${s}:${a})`).then(()=>toast("Copied"),()=>toast("Couldn't copy"))};
+    this.$("verse").onclick=e=>{const v=e.target.closest("[data-g]");if(!v||!this.P)return;const[ss,aa]=G2SA[+v.dataset.g]||[];const i=this.P.list.findIndex(x=>x.s===ss&&x.a===aa);if(i>=0){this.P.i=i;this.P.ar=1;this.play()}};
+    this.render();
+  }
+  set(k,v){const[mn,mx,st]=LIM[k](this);if(isNaN(v))v=this.S[k];v=Math.min(mx,Math.max(mn,Math.round(v/st)*st));this.S[k]=v;
+    const S=this.S;if(k==="from"&&S.to<v)S.to=v;if(k==="to"&&S.from>v)S.from=v;if(k==="pf"&&S.pt<v)S.pt=v;if(k==="pt"&&S.pf>v)S.pf=v;saveCfg();this.render()}
+  render(){
+    const S=this.S;
+    if(!this.fixed){const rs=reciters();this.$("rec").innerHTML=rs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");
+      if(!rs.find(r=>r.id===S.reciter)&&rs.length){S.reciter=rs[0].id}this.$("rec").value=S.reciter;
+      this.$("empty").classList.toggle("hidden",!!rs.length);this.$("rec").closest(".sel").classList.toggle("hidden",!rs.length)}
+    this.$("mode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));
+    ["surah","page","juz"].forEach(m=>this.$("m-"+m).classList.toggle("hidden",S.mode!==m));
+    this.$("surah").value=S.surah;
+    this.el.querySelectorAll(".step").forEach(st=>{st.querySelector("input").value=fmt(st.dataset.k,S[st.dataset.k])});
+    this.el.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",!!S[b.dataset.t]));
+    this.$("spd").textContent=S.speed.toFixed(2)+"×";
+    const L=this.listFor();this.preview(L);this.$("sum").textContent=L.length?`${L.length} ayah${L.length>1?"s":""} · ${Q.s[L[0].s-1][1]} ${L[0].s}:${L[0].a} → ${Q.s[L[L.length-1].s-1][1]} ${L[L.length-1].s}:${L[L.length-1].a}`:"";
+  }
+  preview(L){if(!L.length)return;const f=L[0],e=L[L.length-1],same=f.s===e.s&&f.a===e.a;
+    const key=`${f.s}:${f.a}-${e.s}:${e.a}`;if(this.pvKey===key)return;this.pvKey=key;
+    this.$("pv1l").textContent=`${same?"Ayah":"From"} · ${Q.s[f.s-1][1]} ${f.s}:${f.a}`;renderAyah(this.$("pv1"),f.s,f.a);
+    this.$("pv2b").classList.toggle("hidden",same);
+    if(!same){this.$("pv2l").textContent=`To · ${Q.s[e.s-1][1]} ${e.s}:${e.a}`;renderAyah(this.$("pv2"),e.s,e.a)}}
+  listFor(){const S=this.S;
+    if(S.mode==="surah"){const l=[];for(let a=S.from;a<=S.to;a++)l.push({s:S.surah,a});return l}
+    if(S.mode==="juz")return JUZ[S.juz].slice();
+    let l=[];for(let p=S.pf;p<=S.pt;p++)l=l.concat(PAGES[p]);return l}
+  async start(){
+    const r=this.rec();if(!r){toast("Add a reciter first");return openDrawer()}
+    let list=this.listFor();
+    if(r.type==="store"){const have=new Set();for(const s of [...new Set(list.map(x=>x.s))])(await Store.list(r.id,s)).forEach(a=>have.add(s+":"+a));
+      list=list.filter(x=>have.has(x.s+":"+x.a));if(!list.length){toast(this.fixed?"No recordings in this range yet — record them in the Record tab":"No files for this range");return}}
+    if(active&&active!==this)active.stop(true);active=this;
+    this.P={list,i:0,all:1,ar:1,t:null,miss:0,on:true};
+    this.$("setup").classList.add("hidden");this.$("sess").classList.remove("hidden");scrollTo({top:0});
+    this.play();
+  }
+  stop(close){if(this.P){clearTimeout(this.P.t);this.P.on=false}if(active===this){A.pause()}
+    if(close){this.P=null;this.$("sess").classList.add("hidden");this.$("setup").classList.remove("hidden");this.render()}this.icon(false)}
+  icon(pl){this.$("pp").lastElementChild.outerHTML=pl?ICON.pause:ICON.play}
+  async play(){
+    const P=this.P;clearTimeout(P.t);P.on=true;active=this;
+    const{s,a}=P.list[P.i];this.show();
+    const u=await srcOf(this.rec(),s,a);
+    if(this.P!==P)return;
+    if(!u){if(++P.miss>=P.list.length){toast("No audio found for this range");return this.stop(false)}return this.advance()}
+    setSrc(u);A.playbackRate=this.S.speed;
+    try{await A.play()}catch(e){this.icon(false)}
+    media(this,s,a);
+  }
+  ended(){const P=this.P;if(!P||!P.on)return;P.t=setTimeout(()=>this.after(),this.S.pause*(A.duration||0)*1000/this.S.speed)}
+  after(){const P=this.P;if(!P)return;if(P.ar<this.S.repAyah){P.ar++;this.chips();A.currentTime=0;A.play().catch(()=>{});return}P.ar=1;this.advance()}
+  advance(){const P=this.P;P.i++;
+    if(P.i>=P.list.length){const last=P.list[P.list.length-1].s;
+      if(this.S.mode==="surah"&&this.S.next&&last<114&&!this.fixed){const ns=last+1;P.list=Array.from({length:N(ns)},(_,i)=>({s:ns,a:i+1}));P.i=0}
+      else if(this.S.repAll===0||P.all<this.S.repAll){P.all++;P.i=0}
+      else{P.i=P.list.length-1;P.on=false;this.icon(false);this.chips();toast("Completed ✓ · تمّ");return}}
+    this.play()}
+  jump(d){if(!this.P)return;this.P.i=Math.max(0,Math.min(this.P.list.length-1,this.P.i+d));this.P.ar=1;this.play()}
+  toggle(){if(!this.P)return;if(!this.P.on||A.ended){this.P.ar=1;return this.play()}
+    if(A.paused){A.play().catch(()=>{})}else{clearTimeout(this.P.t);A.pause()}}
+  speed(d){this.S.speed=Math.min(2,Math.max(.5,Math.round((this.S.speed+d)*100)/100));if(active===this)A.playbackRate=this.S.speed;saveCfg();this.render()}
+  chips(){const P=this.P,l=P.list,f=l[0],e=l[l.length-1];
+    this.$("c1").innerHTML=`Ayah <b>${P.i+1}</b>/${l.length}`;
+    this.$("c2").innerHTML=`Each <b>${P.ar}</b>/${this.S.repAyah}`;
+    this.$("c3").innerHTML=`Round <b>${P.all}</b>/${this.S.repAll||"∞"}`}
+  show(){const P=this.P,{s,a}=P.list[P.i],S=this.S;this.chips();
+    const pg=Q.p[s-1][a-1];
+    this.$("pinfo").textContent=`${s}:${a} · Page ${pg} · Juz ${Q.j[s-1][a-1]}`;
+    this.$("sname").textContent="سورة "+Q.s[s-1][0];
+    const box=this.$("verse"),tok=this.tok=(this.tok||0)+1;
+    (S.page?renderPage(box,pg,gid(s,a)):renderAyah(box,s,a)).then(()=>{if(tok===this.tok&&S.page)box.querySelector(".cur")?.scrollIntoView({block:"nearest",behavior:"smooth"})});
+    this.$("tr").classList.toggle("hidden",!S.tr);
+    this.$("tr").innerHTML=`<b>${a}.</b> ${esc(Q.e[s-1][a-1])}`;
+  }
+  progress(){if(!this.P)return;const arc=this.$("arc");const f=A.duration?A.currentTime/A.duration:0;arc.setAttribute("stroke-dashoffset",295.3*(1-f))}
+}
+A.addEventListener("playing",()=>{if(active&&active.P)active.P.miss=0});
+A.addEventListener("ended",()=>active&&active.ended());
+A.addEventListener("play",()=>active&&active.icon(true));
+A.addEventListener("pause",()=>active&&active.icon(false));
+A.addEventListener("timeupdate",()=>active&&active.progress());
+A.addEventListener("error",()=>{if(!active||!active.P||!A.getAttribute("src"))return;const P=active.P;const{s,a}=P.list[P.i];toast(`Couldn't load audio for ${s}:${a}`);if(++P.miss<3)active.advance();else active.stop(false)});
+function media(p,s,a){if(!("mediaSession"in navigator))return;try{navigator.mediaSession.metadata=new MediaMetadata({title:`${Q.s[s-1][1]} ${s}:${a}`,artist:p.rec().name,album:"مقرأتي"});
+  navigator.mediaSession.setActionHandler("previoustrack",()=>p.jump(-1));navigator.mediaSession.setActionHandler("nexttrack",()=>p.jump(1));
+  navigator.mediaSession.setActionHandler("play",()=>A.play());navigator.mediaSession.setActionHandler("pause",()=>{clearTimeout(p.P?.t);A.pause()})}catch(e){}}
+
+/* ---------- Quran text size ---------- */
+function applyQs(){const q=C.qs||1;document.documentElement.style.setProperty("--qs",q);
+  document.querySelectorAll("[data-fs]").forEach(b=>b.disabled=(+b.dataset.fs<0&&q<=.6)||(+b.dataset.fs>0&&q>=2));
+  document.querySelectorAll(".mqp").forEach(fitPage)}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-fs]");if(!b)return;
+  C.qs=Math.round(Math.min(2,Math.max(.6,(C.qs||1)+(+b.dataset.fs)*.1))*10)/10;saveCfg();applyQs();toast(`Text size ${Math.round(C.qs*100)}%`)});
+
+/* ---------- tabs & drawer ---------- */
+const players={};
+function tab(t){["listen","record","voice","progress"].forEach(x=>$("t-"+x).classList.toggle("hidden",x!==t));
+  document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===t));
+  if(t==="record")recShow();else recStopStream();if(t==="progress")renderProgress();
+  if(players[t])players[t].render();scrollTo({top:0})}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function openDrawer(){renderReciters();$("drawer").classList.remove("hidden")}
+$("openDrawer").onclick=openDrawer;$("closeDrawer").onclick=()=>$("drawer").classList.add("hidden");
+$("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hidden")};
+
+function renderReciters(){
+  const rs=reciters();
+  $("rList").innerHTML=rs.length?rs.map(r=>`<div class="ritem"><span class="av">${esc((r.name.match(/[A-Za-z\u0600-\u06FF]/)||["ق"])[0])}</span><div><b>${esc(r.name)}</b><small>${r.builtin?"Online · everyayah.com":r.type==="url"?esc(r.pattern):`${Store.total(r.id)} ayah files`}</small></div>${r.builtin?"":(r.type==="store"?`<button data-more="${esc(r.id)}">+ Files</button>`:"")+`<button data-del="${esc(r.id)}">Delete</button>`}</div>`).join(""):`<p>No reciters yet. Import a reciter's ayah files below.</p>`;
+  $("urlCard").classList.toggle("hidden",IN_ART);
+  $("storeNote").textContent="All audio is kept inside this app on this phone. Nothing is sent to Google Drive or any other app.";
+}
+let moreFor=null;
+$("rList").onclick=async e=>{
+  const d=e.target.closest("[data-del]"),m=e.target.closest("[data-more]");
+  if(m){moreFor=m.dataset.more;$("moreIn").click();return}
+  if(!d)return;
+  if(d.dataset.sure!=="1"){d.dataset.sure="1";d.textContent="Sure?";d.style.background="var(--red)";d.style.color="#fff";return}
+  const r=C.custom.find(x=>x.id===d.dataset.del);if(!r)return;
+  d.textContent="…";if(r.type==="store")await Store.dropReciter(r.id);
+  C.custom=C.custom.filter(x=>x!==r);saveCfg();renderReciters();players.listen.render();toast("Reciter removed");
+};
+async function importFiles(rid,files){
+  const pr=$("impProg"),bar=pr.firstElementChild;pr.classList.remove("hidden");let ok=0,bad=0,i=0;
+  for(const f of files){i++;bar.style.width=(i/files.length*100)+"%";
+    const m=f.name.match(/(\d{3})(\d{3})\.[a-z0-9]+$/i);
+    if(!m){bad++;continue}const s=+m[1],a=+m[2];if(s<1||s>114||a<1||a>N(s)){bad++;continue}
+    try{await Store.put(rid,s,a,f);ok++}catch(err){bad++}
+    $("impMsg").textContent=`Saving ${i} of ${files.length}…`}
+    $("impMsg").textContent=`✓ ${ok} files added${bad?` · ${bad} skipped (name not like 007012.mp3)`:""}`;
+  setTimeout(()=>pr.classList.add("hidden"),1200);renderReciters();players.listen.render();
+}
+$("impGo").onclick=async()=>{
+  const files=[...$("impFiles").files],name=$("impName").value.trim();
+  if(!name)return toast("Give the reciter a name");if(!files.length)return toast("Choose the audio files");
+  const id="r"+Date.now().toString(36);C.custom.push({id,name,type:"store",count:0});C.listen.reciter=id;saveCfg();
+  await importFiles(id,files);$("impFiles").value="";$("impName").value="";
+};
+$("moreIn").onchange=async()=>{const f=[...$("moreIn").files];$("moreIn").value="";if(moreFor&&f.length)await importFiles(moreFor,f);moreFor=null};
+const fill=p=>p.replace(/\{sss\}/g,"001").replace(/\{aaa\}/g,"001").replace(/\{s\}/g,1).replace(/\{a\}/g,1);
+$("urlTest").onclick=()=>{const p=$("urlPat").value.trim();if(!p)return toast("Paste a link first");A2.src=fill(p);A2.play().then(()=>toast("Works ✓"),()=>toast("Couldn't play that link"))};
+$("urlAdd").onclick=()=>{const n=$("urlName").value.trim(),p=$("urlPat").value.trim();
+  if(!n||!p)return toast("Fill in the name and link");if(!/\{s{1,3}\}/.test(p)||!/\{a{1,3}\}/.test(p))return toast("The link needs {sss} and {aaa}");
+  const id="u"+Date.now().toString(36);C.custom.push({id,name:n,type:"url",pattern:p});C.listen.reciter=id;saveCfg();
+  $("urlName").value=$("urlPat").value="";renderReciters();players.listen.render();toast("Reciter added")};
+
+/* ---------- record tab ---------- */
+let stream=null,mr=null,chunks=[],tick=null,an=null,raf=0;
+function recInit(){
+  $("t-record").appendChild($("tplRecord").content.cloneNode(true));
+  const R=$("rRange");
+  R.querySelector('[data-r="surah"]').innerHTML=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${esc(x[1])}</option>`).join("");
+  R.querySelector('[data-r="surah"]').onchange=e=>{const s=+e.target.value;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged()};
+  {const st=R.querySelector('[data-k="ayah"]'),inp=st.querySelector("input"),[m,p]=st.querySelectorAll("button");
+   const setA=v=>{C.rec.a=Math.min(N(C.rec.s),Math.max(1,v|0||1));saveCfg();recShow()};
+   m.onclick=()=>setA(C.rec.a-1);p.onclick=()=>setA(C.rec.a+1);inp.onfocus=()=>inp.select();inp.onchange=()=>setA(+inp.value)}
+  $("rPrev").onclick=()=>moveRec(-1);$("rNext").onclick=()=>moveRec(1);
+  $("rAuto").checked=C.rec.auto;$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
+  if(!CAN_MIC){$("recLbl").textContent="Import";$("recBtn").querySelector("svg").outerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';$("rPick").classList.add("hidden")}else $("howto").classList.add("hidden");
+  $("recBtn").onclick=recPress;
+  $("capIn").onchange=()=>gotMany($("capIn"));$("pickIn").onchange=()=>gotMany($("pickIn"));
+  $("surahProg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;const s=+b.dataset.s;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged();tab("record")};
+  $("pFilter").onclick=e=>{const b=e.target.closest("[data-f]");if(b){pf=b.dataset.f;renderProgress()}};
+  $("rPick").onclick=()=>$("pickIn").click();
+  $("rMine").onclick=async()=>{const u=await Store.url("me",C.rec.s,C.rec.a);if(!u)return;if(active)active.stop(false);A2.src=u;A2.play().catch(()=>toast("Couldn't play"))};
+  $("rRef").onclick=async()=>{const r=reciters().find(x=>x.id===C.listen.reciter)||reciters()[0];if(!r)return toast("Add a reciter in the menu to compare");const u=await srcOf(r,C.rec.s,C.rec.a);if(!u)return toast(`${r.name} has no file for this ayah`);if(active)active.stop(false);refPlay(u)};
+  $("rDel").onclick=async()=>{const b=$("rDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to delete";return}b.dataset.sure="";b.textContent="Delete";await Store.del("me",C.rec.s,C.rec.a);toast("Recording deleted");recShow()};
+  $("rChips").onclick=e=>{const b=e.target.closest("button");if(b){C.rec.s=+b.dataset.s;C.rec.a=+b.dataset.a;saveCfg();recShow()}};
+  $("rGo").onclick=()=>{const s=C.rec.surah,l=Store.list("me",s);if(!l.length)return;Object.assign(C.voice,{mode:"surah",surah:s,from:l[0],to:l[l.length-1]});saveCfg();tab("voice")};
+}
+let refT=null;
+function refPlay(u){clearTimeout(refT);let n=1;const reps=C.rec.repAyah;A2.onended=()=>{if(n>=reps)return;n++;refT=setTimeout(()=>{A2.currentTime=0;A2.play().catch(()=>{})},C.rec.pause*(A2.duration||0)*1000)};
+  A2.src=u;A2.play().catch(()=>toast("Couldn't play"))}
+function recList(){const S=C.rec;
+  if(S.mode==="surah"){const l=[];for(let a=S.from;a<=S.to;a++)l.push({s:S.surah,a});return l}
+  if(S.mode==="juz")return JUZ[S.juz].slice();
+  let l=[];for(let p=S.pf;p<=S.pt;p++)l=l.concat(PAGES[p]);return l}
+const recIdx=()=>recList().findIndex(x=>x.s===C.rec.s&&x.a===C.rec.a);
+function rangeChanged(){const L=recList();const first=L.find(x=>!Store.has("me",x.s,x.a))||L[0];if(first){C.rec.s=first.s;C.rec.a=first.a}saveCfg();recShow()}
+function moveRec(d){const L=recList();let i=recIdx();i=Math.max(0,Math.min(L.length-1,(i<0?0:i)+d));C.rec.s=L[i].s;C.rec.a=L[i].a;saveCfg();recShow()}
+function recNextAfterSave(){const L=recList(),i=recIdx();if(i>=0&&i<L.length-1){C.rec.s=L[i+1].s;C.rec.a=L[i+1].a}}
+async function recShow(){
+  Object.assign(C.rec,{mode:"surah",from:1,to:N(C.rec.surah)});
+  if(recIdx()<0){const L=recList();if(L.length){C.rec.s=L[0].s;C.rec.a=L[0].a}}
+  const s=C.rec.s,a=C.rec.a,R=$("rRange");
+  R.querySelector('[data-r="surah"]').value=C.rec.surah;R.querySelector('[data-k="ayah"] input').value=a;
+  const L=recList(),i=recIdx(),recd=L.filter(x=>Store.has("me",x.s,x.a));
+  $("rPos").textContent=`Ayah ${i+1} of ${L.length}`;$("rPosSub").textContent=`${Q.s[s-1][1]} ${s}:${a}`;
+  $("rPrev").disabled=i<=0;$("rNext").disabled=i>=L.length-1;
+  $("rMeta").textContent=`${s}:${a} · Page ${Q.p[s-1][a-1]}`;$("rName").textContent="سورة "+Q.s[s-1][0];
+  renderAyah($("rText"),s,a);
+  const has=Store.has("me",s,a);
+  $("rMine").disabled=!has;$("rDel").disabled=!has;$("rDel").dataset.sure="";$("rDel").textContent="Delete";
+  if(!(mr&&mr.state==="recording")){$("recState").textContent=has?"✓ Recorded — record again to replace it":(CAN_MIC?"Tap to start, tap again to stop":"Tap Import and pick the recording for this ayah");$("recState").className="recstate"+(has?" ok":"")}
+  const multi=new Set(L.map(x=>x.s)).size>1;
+  $("rChips").innerHTML=recd.length?recd.map(x=>`<button data-s="${x.s}" data-a="${x.a}" class="${x.s===s&&x.a===a?"cur":""}">${multi?x.s+":":""}${x.a}</button>`).join(""):'<span class="note" style="margin:0">Nothing yet.</span>';
+  $("rGo").disabled=!recd.length;
+}
+let pf="started";
+function renderProgress(){
+  let done=0,full=0,going=0;const rows=[];
+  for(let s=1;s<=114;s++){const n=Store.count("me",s);done+=n;if(n===N(s))full++;else if(n)going++;
+    if(pf==="all"||(pf==="juz30"&&s>=78)||(pf==="started"&&n))rows.push([s,n])}
+  const f=done/6236;$("pArc").setAttribute("stroke-dashoffset",326.7*(1-f));
+  $("pPct").textContent=(f*100).toFixed(done&&f<.01?2:done&&f<.1?1:0)+"%";
+  $("pAyahs").textContent=done;$("pDone").textContent=full;$("pGoing").textContent=going;
+  $("pFilter").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===pf));
+  $("surahProg").innerHTML=rows.length?rows.map(([s,n])=>{const pc=Math.round(n/N(s)*100);return `<button data-s="${s}"><span class="no">${s}</span><span><span class="nm"><span>${esc(Q.s[s-1][1])} <small style="color:var(--mute);font-weight:400">${n}/${N(s)}</small></span><span class="ar">${esc(Q.s[s-1][0])}</span></span><span class="sb"><i style="width:${pc}%"></i></span></span><span class="pc${pc===100?" full":""}">${pc}%</span></button>`}).join(""):'<div class="empty"><p>No recordings yet. Start in the Record tab, or tap “All 114”.</p></div>';
+}
+async function saveRec(blob){const s=C.rec.s,a=C.rec.a;$("recState").textContent="Saving…";
+  try{await Store.put("me",s,a,blob);toast(`Saved ${s}:${a}`);if(C.rec.auto)recNextAfterSave();saveCfg()}catch(e){toast("Couldn't save the recording")}recShow()}
+async function gotFile(inp){const f=inp.files[0];inp.value="";if(f)await saveRec(f)}
+async function gotMany(inp){const fs=[...inp.files].sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true})||x.lastModified-y.lastModified);inp.value="";if(!fs.length)return;
+  const L=recList();let i=Math.max(0,recIdx()),n=0;
+  for(const f of fs){if(i>=L.length)break;$("recState").textContent=`Saving ${n+1} of ${fs.length}…`;await Store.put("me",L[i].s,L[i].a,f);n++;i++}
+  const j=Math.min(L.length-1,i);C.rec.s=L[j].s;C.rec.a=L[j].a;saveCfg();toast(n===1?`Saved ${L[i-1].s}:${L[i-1].a}`:`${n} recordings saved`+(n<fs.length?` · ${fs.length-n} extra skipped (end of range)`:""));recShow()}
+async function recPress(){
+  if(mr&&mr.state==="recording"){mr.stop();return}
+  if(!CAN_MIC){$("capIn").click();return}
+  try{if(!stream)stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){$("capIn").click();return}
+  const type=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(t=>MediaRecorder.isTypeSupported?.(t));
+  mr=new MediaRecorder(stream,type?{mimeType:type}:undefined);chunks=[];
+  mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  mr.onstop=()=>{clearInterval(tick);cancelAnimationFrame(raf);$("meter").classList.add("hidden");$("recBtn").classList.remove("on");$("recLbl").textContent="Record";
+    const b=new Blob(chunks,{type:mr.mimeType||"audio/webm"});if(b.size<1500){toast("Too short");return recShow()}saveRec(b)};
+  mr.start();const t0=Date.now();$("recBtn").classList.add("on");$("recLbl").textContent="Stop";
+  tick=setInterval(()=>{$("recState").textContent=`● Recording ${C.rec.s}:${C.rec.a} · ${Math.floor((Date.now()-t0)/1000)}s`;$("recState").className="recstate"},250);
+  try{const ac=new AudioContext(),src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=256;src.connect(an);const d=new Uint8Array(an.fftSize);$("meter").classList.remove("hidden");
+    const loop=()=>{an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));$("meter").firstElementChild.style.width=Math.min(100,m*1.6)+"%";raf=requestAnimationFrame(loop)};loop()}catch(e){}
+}
+function recStopStream(){if(mr&&mr.state==="recording")mr.stop();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+
+/* ---------- boot ---------- */
+(async()=>{
+  try{Q=await loadQuran()}catch(e){document.querySelector("main").innerHTML='<div class="card empty"><p>Couldn\'t load the Quran text.</p></div>';return}
+  indexQ();
+  players.listen=new Player("listen",document.querySelector('[data-player="listen"]'));
+  players.voice=new Player("voice",document.querySelector('[data-player="voice"]'));
+  recInit();applyQs();
+  await Store.init();
+  Object.values(players).forEach(p=>p.render());
+  if(!document.querySelector("#t-record").classList.contains("hidden"))recShow();
+  if(!IN_ART&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+  if(!IN_ART&&location.protocol==="https:"&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>
