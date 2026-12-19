@@ -365,7 +365,7 @@ const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِي
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
-ONLINE.push({id:"ys_saudi",name:T("Yasser Ad-Dosari · Saudi Center","ياسر الدوسري — المركز السعودي"),type:"json",data:"data/yasser_saudi.json",src:"tilawatalharamain.com",builtin:1});
+ONLINE.push({id:"ys_saudi",name:T("Yasser Ad-Dosari · Saudi Center","ياسر الدوسري — المركز السعودي"),type:"json",data:"data/yasser_saudi.json",words:"data/yasser_saudi_w",src:"tilawatalharamain.com",builtin:1});
 ONLINE.push(...[[217,"bandar-baleela/r1",T("Bandar Baleela","بندر بليلة")]].map(([read,f,n])=>({id:"mq_"+read,name:n,type:"mp3q",read,folder:`https://cdn.mp3quran.net/audio/${f}/`,builtin:1})));
 const mqMem={};
 async function mqTiming(read,s){const k=`mqt:${read}:${s}`;if(mqMem[k])return mqMem[k];
@@ -505,7 +505,9 @@ const jsonMem={};
 async function srcOf(r,s,a){
   if(r.type==="json"){if(!jsonMem[r.data])jsonMem[r.data]=fetch(r.data+"?v="+Math.floor(Date.now()/36e5)).then(x=>x.ok?x.json():null).catch(()=>null);
     const d=await jsonMem[r.data];if(!d){jsonMem[r.data]=null;toast(T("This reciter is still being prepared — try again later","هذا القارئ ما زال قيد التجهيز — حاول لاحقًا"));return null}
-    const e=d[s];if(!e)return null;const g=e.segs[a-1];return g?{u:e.u,st:g[0],en:g[1]}:null}
+    const e=d[s];if(!e)return null;const g=e.segs[a-1];if(!g)return null;const o={u:e.u,st:g[0],en:g[1]};
+    if(r.words){const k=r.words+"/"+s+".json";if(!(k in jsonMem))jsonMem[k]=fetch(k).then(x=>x.ok?x.json():null).catch(()=>null);const wd=await jsonMem[k];if(wd&&wd.w&&wd.w[a-1])o.w=wd.w[a-1]}
+    return o}
   if(r.type==="mp3q"){const t=await mqTiming(r.read,s);if(!t){toast(T("Couldn't load this reciter's ayah timings — check the internet","تعذّر تحميل توقيت الآيات لهذا القارئ — تحقق من الإنترنت"));return null}const x=t[a];return x?{u:`${r.folder}${pad(s)}.mp3`,st:x[0],en:x[1]}:null}
   if(r.type==="surah")return Store.seg(r.id,s,a);
   if(r.type==="url")return r.pattern.replace(/\{sss\}/g,pad(s)).replace(/\{aaa\}/g,pad(a)).replace(/\{s\}/g,s).replace(/\{a\}/g,a);
@@ -736,6 +738,8 @@ class Player{
     const H=this.hl;if(!H||!H.els.length)return;
     const lead=du>2?.12/du:0,tail=du>2?.3/du:0,ff=(f-lead)/Math.max(.01,1-lead-tail);
     let i=H.cum.findIndex(c=>ff<c);if(i<0)i=H.els.length-1;if(ff<0)i=0;
+    /* real word start times from the speech alignment, when this recording has them */
+    const sw=this.seg&&this.seg.w;if(sw&&sw.length===H.els.length){const t=A.currentTime+.04;i=-1;for(let k=0;k<sw.length;k++)if(sw[k]!=null&&sw[k]<=t)i=k;if(i<0)i=Math.max(0,sw.findIndex(x=>x!=null))}
     if(i!==H.cur){if(H.cur>=0&&H.els[H.cur])H.els[H.cur].classList.remove("hw");const el=H.els[i];el.classList.add("hw");H.cur=i;
       /* keep the highlighted word on screen: follow it down long ayahs and pages */
       if(!document.hidden){const r=el.getBoundingClientRect(),top=(document.querySelector(".bar")?.offsetHeight||70)+12,bot=innerHeight-((document.querySelector(".tabs")?.offsetHeight||84)+16);
