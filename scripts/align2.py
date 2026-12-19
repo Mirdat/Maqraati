@@ -48,8 +48,14 @@ def get(url, tries=4):
             if k == tries - 1: raise
             time.sleep(3 * (k + 1))
 def decode(data):
-    return np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "-", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
-                                        input=data, capture_output=True, check=True).stdout, np.float32).copy()
+    """decode from a file, not a pipe: m4a/mp4 files need to be seekable"""
+    import tempfile
+    with tempfile.NamedTemporaryFile(suffix=".audio") as f:
+        f.write(data); f.flush()
+        x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f.name, "-map", "0:a:0", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                                         capture_output=True, check=True).stdout, np.float32).copy()
+    if len(x) < SR // 2: raise ValueError("decoded audio is empty")
+    return x
 
 @torch.inference_mode()
 def emissions(x):
@@ -66,10 +72,15 @@ def emissions(x):
         out[f0:f1] = take; start += hop
     return out
 
+LETTERS = set(c for c in vocab if len(c) == 1 and "\u0621" <= c <= "\u064A")
 def greedy(em):
+    """letters the model heard (its vowel marks are left out: the reference has none) and their frames"""
     ids = em.argmax(-1).tolist(); chars, frames, prev = [], [], None
     for f, i in enumerate(ids):
-        if i != prev and i != BLANK and i != SEP and len(inv[i]) == 1: chars.append(inv[i]); frames.append(f)
+        if i != prev and i != BLANK and i != SEP:
+            c = inv[i]
+            if c in LETTERS: chars.append(c); frames.append(f)
+            elif c in MAP and MAP[c] in LETTERS: chars.append(MAP[c]); frames.append(f)
         prev = i
     return "".join(chars), frames
 
