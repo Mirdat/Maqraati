@@ -494,7 +494,7 @@ const reciters=()=>[...(IN_ART?[]:ONLINE),...C.custom];
 async function srcOf(r,s,a){
   if(r.type==="surah")return Store.seg(r.id,s,a);
   if(r.type==="url")return r.pattern.replace(/\{sss\}/g,pad(s)).replace(/\{aaa\}/g,pad(a)).replace(/\{s\}/g,s).replace(/\{a\}/g,a);
-  if(r.id==="me"&&Store.has("me",s,a)){const o=await IDB.get(`meo:${s}:${a}`);if(o)return URL.createObjectURL(o)}
+  if(r.id==="me"&&Store.has("me",s,a)){const b=await fxBlob(s,a);if(b)return URL.createObjectURL(b)}
   return Store.url(r.id,s,a);
 }
 
@@ -519,7 +519,7 @@ function liveFxSet(p,now){if(!LFX.ac)return;const ac=LFX.ac,t=ac.currentTime,s=(
   s(LFX.make.gain,M.make);s(LFX.dry.gain,1);s(LFX.wet.gain,M.wet);s(LFX.eg.gain,M.echo);s(LFX.fb.gain,M.fb);
   if(p!=="off"){const k=p;if(!LFX.irs[k]){const b=ac.createBuffer(1,Math.floor(ac.sampleRate*M.ir),ac.sampleRate);b.copyToChannel(makeIR(ac.sampleRate,M.ir,k!=="masjid"),0);LFX.irs[k]=b}if(LFX.conv.buffer!==LFX.irs[k])LFX.conv.buffer=LFX.irs[k]}}
 function setSrc(u){if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}if(u&&u.startsWith("blob:"))objUrl=u;A.src=u}
-function useEl(p){const el=p.fixed?AV:AA;if(A!==el){A.pause();A=el}if(p.fixed){liveFxInit();LFX.ac&&LFX.ac.resume().catch(()=>{})}}
+function useEl(p){const el=p.fixed?AV:AA;if(A!==el){A.pause();A=el}}
 
 /* ---------- player ---------- */
 const LIM={from:p=>[1,N(p.S.surah),1],to:p=>[1,N(p.S.surah),1],pf:()=>[1,604,1],pt:()=>[1,604,1],juz:()=>[1,30,1],repAll:()=>[0,999,1],repAyah:()=>[0,999,1],pause:()=>[0,10,.5]};
@@ -600,8 +600,12 @@ class Player{
     this.$("surah").onchange=e=>{this.S.surah=+e.target.value;this.S.from=1;this.S.to=N(this.S.surah);saveCfg();this.render()};
     if(!this.fixed)this.$("rec").onchange=e=>{this.S.reciter=e.target.value;saveCfg()};
     this.$("add").onclick=openDrawer;
-    if(this.fixed)this.$("fx2").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();liveFxSet(C.rec.fx);C.rec.fxDirty=true;saveCfg()};
-    if(this.fixed)this.$("fx").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;C.rec.fx=b.dataset.fx;C.rec.fxDirty=true;saveCfg();syncFx();liveFxSet(C.rec.fx)};
+    if(this.fixed)this.$("fx2").onclick=async e=>{const b=e.target.closest("[data-fx]");if(!b||b.dataset.fx===(C.rec.fx||"studio"))return;C.rec.fx=b.dataset.fx;C.rec.fxDirty=true;saveCfg();syncFx();
+      const P=this.P;if(!P)return;const{s,a}=P.list[P.i],was=!A.paused,t=A.currentTime;
+      const bl=await fxBlob(s,a);if(!bl||this.P!==P||P.list[P.i].s!==s||P.list[P.i].a!==a)return;
+      setSrc(URL.createObjectURL(bl));await new Promise(r=>{A.addEventListener("loadedmetadata",r,{once:true});A.addEventListener("error",r,{once:true})});
+      try{A.currentTime=Math.min(t,(A.duration||t+1)-.05)}catch(e){}A.playbackRate=this.S.speed;if(was)A.play().catch(()=>{})};
+    if(this.fixed)this.$("fx").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;C.rec.fx=b.dataset.fx;C.rec.fxDirty=true;saveCfg();syncFx()};
     this.$("go").onclick=()=>this.start();
     this.$("pp").onclick=()=>this.toggle();
     this.$("close").onclick=()=>this.stop(true);
@@ -640,22 +644,24 @@ class Player{
     if(S.mode==="surah"){const l=[];for(let a=S.from;a<=S.to;a++)l.push({s:S.surah,a});return l}
     if(S.mode==="juz")return JUZ[S.juz].slice();
     let l=[];for(let p=S.pf;p<=S.pt;p++)l=l.concat(PAGES[p]);return l}
-  async start(){
-    const r=this.rec();if(!r){toast(T("Add a reciter first","أضف قارئًا أولًا"));return openDrawer()}
+  async start(resume){
+    const r=this.rec();if(!r){if(resume)return;toast(T("Add a reciter first","أضف قارئًا أولًا"));return openDrawer()}
     let list=this.listFor();
     if(r.type!=="url"){
       list=list.filter(x=>hasAudio(r,x.s,x.a));if(!list.length){toast(this.fixed?T("No recordings in this range yet — record them in the Record tab","لا توجد تسجيلات في هذا المقطع بعد — سجّلها في تبويب التسجيل"):T("No files for this range","لا توجد ملفات لهذا المقطع"));return}}
     if(active&&active!==this)active.stop(true);active=this;
     const base=list.length;list=this.buildUp(list);
     this.P={list,base,i:0,all:1,ar:1,t:null,miss:0,on:true};
-    this.$("setup").classList.add("hidden");this.$("sess").classList.remove("hidden");scrollTo({top:0});
-    this.play();
+    this.$("setup").classList.add("hidden");this.$("sess").classList.remove("hidden");
+    if(resume){const P=this.P;P.i=Math.max(0,Math.min(list.length-1,resume.i|0));P.all=resume.all||1;P.ar=1;P.on=false;useEl(this);this.show();this.icon(false);return}
+    scrollTo({top:0});this.play();
   }
   stop(close){clearInterval(segT);if(this.P){clearTimeout(this.P.t);this.P.on=false}if(active===this){A.pause()}
-    if(close){this.P=null;this.$("sess").classList.add("hidden");this.$("setup").classList.remove("hidden");this.render()}this.icon(false)}
+    if(close){if(C.ui&&C.ui.sess&&C.ui.sess.k===this.k){delete C.ui.sess;saveCfg()}this.P=null;this.$("sess").classList.add("hidden");this.$("setup").classList.remove("hidden");this.render()}this.icon(false)}
   icon(pl){this.$("pp").lastElementChild.outerHTML=pl?ICON.pause:ICON.play}
   async play(){
     const P=this.P;clearTimeout(P.t);P.on=true;active=this;useEl(this);
+    C.ui=C.ui||{};C.ui.sess={k:this.k,i:P.i,all:P.all};saveCfg();
     const{s,a}=P.list[P.i];this.show();
     const u=await srcOf(this.rec(),s,a);
     if(this.P!==P)return;
@@ -716,7 +722,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-fs]");if(!
 
 /* ---------- tabs & drawer ---------- */
 const players={};
-function tab(t){["listen","record","voice","progress"].forEach(x=>$("t-"+x).classList.toggle("hidden",x!==t));
+function tab(t){C.ui=C.ui||{};if(C.ui.tab!==t){C.ui.tab=t;saveCfg()}["listen","record","voice","progress"].forEach(x=>$("t-"+x).classList.toggle("hidden",x!==t));
   document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===t));
   if(t==="record")recShow();else recStopStream();if(t==="progress")renderProgress();
   if(players[t])players[t].render();scrollTo({top:0})}
@@ -814,7 +820,7 @@ function recInit(){
   $("rAuto").checked=C.rec.auto;$("rClean").checked=C.rec.clean!==false;
   const fxShow=()=>$("rFx").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")));fxShow();
   $("rRefx").onclick=()=>refxAll();
-  $("rFx").onclick=e=>{const b=e.target.closest("[data-fx]");if(b){C.rec.fx=b.dataset.fx;saveCfg();syncFx();liveFxSet(C.rec.fx)}};$("rClean").onchange=e=>{C.rec.clean=e.target.checked;saveCfg()};$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
+  $("rFx").onclick=e=>{const b=e.target.closest("[data-fx]");if(b){C.rec.fx=b.dataset.fx;saveCfg();syncFx()}};$("rClean").onchange=e=>{C.rec.clean=e.target.checked;saveCfg()};$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
   if(!CAN_MIC){$("recLbl").textContent=T("Import","استيراد");$("recBtn").querySelector("svg").outerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';$("rPick").classList.add("hidden")}else $("howto").classList.add("hidden");
   $("recBtn").onclick=recPress;
   $("capIn").onchange=()=>gotMany($("capIn"));$("pickIn").onchange=()=>gotMany($("pickIn"));
@@ -823,7 +829,7 @@ function recInit(){
   $("rPick").onclick=()=>$("pickIn").click();
   $("rMine").onclick=async()=>{const u=await Store.url("me",C.rec.s,C.rec.a);if(!u)return;if(active)active.stop(false);A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")))};
   $("rRef").onclick=async()=>{const r=reciters().find(x=>x.id===C.listen.reciter)||reciters()[0];if(!r)return toast(T("Add a reciter in the menu to compare","أضف قارئًا من القائمة للمقارنة"));const u=await srcOf(r,C.rec.s,C.rec.a);if(!u)return toast(T(`${r.name} has no file for this ayah`,`لا يوجد ملف لهذه الآية عند ${r.name}`));if(active)active.stop(false);refPlay(u)};
-  $("rDel").onclick=async()=>{const b=$("rDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("Tap again to delete","اضغط مرة أخرى للحذف");return}b.dataset.sure="";b.textContent=T("Delete","حذف");await Store.del("me",C.rec.s,C.rec.a);IDB.del(`meo:${C.rec.s}:${C.rec.a}`);toast(T("Recording deleted","حُذف التسجيل"));recShow()};
+  $("rDel").onclick=async()=>{const b=$("rDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("Tap again to delete","اضغط مرة أخرى للحذف");return}b.dataset.sure="";b.textContent=T("Delete","حذف");await Store.del("me",C.rec.s,C.rec.a);IDB.del(`meo:${C.rec.s}:${C.rec.a}`);fxDrop(C.rec.s,C.rec.a);toast(T("Recording deleted","حُذف التسجيل"));recShow()};
   $("rChips").onclick=e=>{const b=e.target.closest("button");if(b){C.rec.s=+b.dataset.s;C.rec.a=+b.dataset.a;saveCfg();recShow()}};
   $("rGo").onclick=()=>{const s=C.rec.surah,l=Store.list("me",s);if(!l.length)return;Object.assign(C.voice,{mode:"surah",surah:s,from:l[0],to:l[l.length-1]});saveCfg();tab("voice")};
 }
@@ -875,9 +881,16 @@ async function applyFx(blob){const fx=C.rec.fx||"studio";if(fx==="off")return bl
 async function prepRec(blob){
   let orig=blob;if(C.rec.clean!==false){try{const r=await cleanAudio(blob);if(r)orig=wavBlob(r.y,r.SR)}catch(e){}}
   return{orig,out:await applyFx(orig)}}
-async function putRec(s,a,blob){const p=await prepRec(blob);await IDB.put(`meo:${s}:${a}`,p.orig);await Store.put("me",s,a,p.out)}
+async function putRec(s,a,blob){await fxDrop(s,a);const p=await prepRec(blob);await IDB.put(`meo:${s}:${a}`,p.orig);await Store.put("me",s,a,p.out)}
 let refxBusy=false;
 function syncFx(){document.querySelectorAll("[data-fx]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")))}
+const fxMem={};
+async function fxBlob(s,a,fx=C.rec.fx||"studio"){
+  const o=await IDB.get(`meo:${s}:${a}`)||await IDB.get(`me:${s}:${a}`);if(!o)return null;if(fx==="off")return o;
+  const k=`mefx:${fx}:${s}:${a}`;if(fxMem[k])return fxMem[k];
+  let b=await IDB.get(k);if(!b){b=await applyFx(o);IDB.put(k,b).catch(()=>{});Store.k.add(k)}
+  return fxMem[k]=b}
+async function fxDrop(s,a){for(const fx of ["studio","masjid"]){const k=`mefx:${fx}:${s}:${a}`;delete fxMem[k];await IDB.del(k);Store.k.delete(k)}}
 let refxAgain=false;
 async function refxAll(msgEl,quiet){if(quiet&&refxBusy){refxAgain=true;return}
   const keys=[...Store.k].filter(k=>/^me:\d+:\d+$/.test(k));if(!keys.length){if(msgEl)msgEl.textContent="";return toast(T("No recordings yet","لا توجد تسجيلات بعد"))}
@@ -937,7 +950,7 @@ async function cleanAudio(blob){
   for(let f=1;f<F;f++)g[f]=Math.max(g[f],g[f-1]*.96);for(let f=F-2;f>=0;f--)g[f]=Math.max(g[f],g[f+1]*.7);
   const y=new Float32Array(n);let pk=0;
   for(let i=0;i<n;i++){const j=s0+i,f=Math.min(F-1,Math.floor(j/W)),f2=Math.min(F-1,f+1),t=(j%W)/W;y[i]=x[j]*(g[f]*(1-t)+g[f2]*t);pk=Math.max(pk,Math.abs(y[i]))}
-  const fade=Math.min(n>>1,330),k=pk>0?Math.min(8,.89/pk):1;
+  const fade=Math.min(n>>1,330),k=pk>0?Math.min(4,.89/pk):1;
   for(let i=0;i<n;i++){let v=y[i]*k;if(i<fade)v*=i/fade;if(i>n-fade)v*=(n-i)/fade;y[i]=v}
   return{y,SR};
 }
@@ -954,9 +967,9 @@ async function gotMany(inp){const fs=[...inp.files].sort((x,y)=>x.name.localeCom
 async function recPress(){
   if(mr&&mr.state==="recording"){mr.stop();return}
   if(!CAN_MIC){$("capIn").click();return}
-  try{if(!stream)stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){$("capIn").click();return}
+  try{if(!stream)stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}catch(e){$("capIn").click();return}
   const type=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(t=>MediaRecorder.isTypeSupported?.(t));
-  mr=new MediaRecorder(stream,type?{mimeType:type}:undefined);chunks=[];
+  mr=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:128000},type?{mimeType:type}:{}));chunks=[];
   mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   mr.onstop=()=>{clearInterval(tick);cancelAnimationFrame(raf);$("meter").classList.add("hidden");$("recBtn").classList.remove("on");$("recLbl").textContent=T("Record","تسجيل");
     const b=new Blob(chunks,{type:mr.mimeType||"audio/webm"});if(b.size<1500){toast(T("Too short","قصير جدًا"));return recShow()}saveRec(b)};
@@ -986,6 +999,8 @@ if(!C.lang){const d=document.createElement("div");d.className="langdlg";
   recInit();applyQs();
   await Store.init();await Store.loadT();
   Object.values(players).forEach(p=>p.render());
+  if(C.ui&&C.ui.tab&&C.ui.tab!=="listen")tab(C.ui.tab);
+  if(C.ui&&C.ui.sess&&players[C.ui.sess.k])await players[C.ui.sess.k].start(C.ui.sess);
   if(!document.querySelector("#t-record").classList.contains("hidden"))recShow();
   if(!IN_ART&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
   if(!IN_ART&&location.protocol==="https:"&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
