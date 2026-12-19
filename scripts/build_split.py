@@ -2,7 +2,7 @@
 Same method as the app's in-phone splitter: energy-based pause detection, then a
 dynamic-programming fit of ayah boundaries to the ayahs' text lengths.
 Writes data/<name>.json = {"<surah>": {"u": mp3_url, "segs": [[start,end],...]}}"""
-import json, re, subprocess, sys, os, urllib.request
+import json, re, subprocess, sys, os, urllib.request, urllib.parse
 import numpy as np
 
 NAME, PAGES = sys.argv[1], sys.argv[2]
@@ -86,10 +86,16 @@ for line in open(PAGES):
     s, pid = map(int, line.split())
     if str(s) in res: continue
     try:
-        html = get(f"https://tilawatalharamain.com/quran/{pid}")
-        m = re.search(r"https://media\.altilawat\.com/[^\"'\s<>]+\.mp3", html)
-        if not m: print(s, "no mp3 link"); continue
-        url = m.group(0); tmp = f"/tmp/{s}.mp3"
+        html = None
+        for path in ("quran", "q"):
+            try: html = get(f"https://tilawatalharamain.com/{path}/{pid}"); break
+            except Exception as e: err = e
+        if html is None: print(s, "page failed:", err); continue
+        m = re.search(r'"(https://media\.altilawat\.com/[^"]+?\.(?:mp3|m4a|aac|ogg))"', html) or \
+            re.search(r"(https://media\.altilawat\.com/[^\s\"<>]+?\.(?:mp3|m4a|aac|ogg))", html)
+        if not m: print(s, "no audio link"); continue
+        url = urllib.parse.quote(m.group(1).replace("&amp;", "&"), safe=":/%'()-._~!$&*+,;=@")
+        tmp = f"/tmp/{s}.audio"
         open(tmp, "wb").write(get(url, True))
         segs = split(s, analyse(tmp)); os.remove(tmp)
         res[str(s)] = {"u": url, "segs": segs}
