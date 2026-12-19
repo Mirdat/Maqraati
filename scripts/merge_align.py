@@ -20,14 +20,15 @@ for f in sorted(glob.glob(f"{WD}/*.json"), key=lambda p: int(re.findall(r"(\d+)\
     conf = d["conf"]
     rows.append(f"| {s} | {qtext.Q['s'][s-1][0]} | {d['dur']/60:.1f} | {'yes' if d['b'] else 'no'} | "
                 f"{sum(conf)/len(conf):.2f} | {min(conf):.2f} ({conf.index(min(conf))+1}) |")
+    chk = d.get("chk") or [0] * n
     for a, c in enumerate(conf):
-        if c < -1.2: weak.append((c, s, a + 1))
+        if c < -1.2 or chk[a] > .25: weak.append((c, s, a + 1, chk[a]))
 json.dump(main, open(MAIN, "w"), separators=(",", ":"))
 weak.sort()
 rep = ["# Yasser Ad-Dosari (Saudi Center) — word alignment report", "",
        "conf = average log-probability of the aligned letters (closer to 0 = the model heard the text clearly).", "",
        "| Surah | Name | Min | Basmala | Conf avg | Lowest ayah |", "|---|---|---|---|---|---|"] + rows + \
-      ["", f"## Ayahs to listen to first ({len(weak)} below -1.2)", ""] + \
-      [f"- {s}:{a} conf {c:.2f}" for c, s, a in weak[:200]]
+      ["", f"## Ayahs to listen to first ({len(weak)}: conf below -1.2 or re-check moved a word > 0.25 s)", ""] + \
+      [f"- {s}:{a} conf {c:.2f}, re-check moved words by {m:.2f}s" for c, s, a, m in weak[:300]]
 open(os.path.join(qtext.ROOT, "data/align_report.md"), "w").write("\n".join(rep) + "\n")
 print(f"merged {len(rows)} surahs, {len(weak)} weak ayahs")

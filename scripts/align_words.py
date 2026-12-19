@@ -167,7 +167,7 @@ def run_surah(s):
     so = np.sort(R); floor, med = so[int(.08 * (len(so) - 1))], so[int(.5 * (len(so) - 1))]
     thr = floor + (med - floor) * .18
     n = len(qtext.Q["t"][s - 1])
-    rate = 7.0                       # frames per label, adapted as we go
+    rate = 12.0                      # frames per label (murattal ~0.25 s per letter), adapted as we go
     est = lambda us: sum(len(flat([u])[0]) + 1 for u in us) * rate
 
     # first window decides whether the recording starts with the basmala
@@ -193,15 +193,15 @@ def run_surah(s):
             f1 = min(T, start + W)
             sc, res = align_window(E, start, f1, units[a:b + 1])
             last = max((r[1] for k, r in res.items() if k[0] == b - a), default=f1)
-            if b == len(units) - 1 or b > a or f1 >= T or f1 - last > 50: break
-            W *= 2                   # one long ayah ran into the window end: widen and retry
+            if f1 >= T or f1 - last > 100: break
+            W = int(W * 1.5)         # the text ran into the window end: widen and retry
         commit = b if (b == len(units) - 1 or b == a) else b - 1
         for (ui, wi), r in res.items():
             if ui + a <= commit: words[(ui + a, wi)] = r
         if commit == len(units) - 1: break
-        nxt = [r[0] for (ui, wi), r in res.items() if ui + a == commit + 1]
-        prev_end = max(r[1] for (ui, wi), r in res.items() if ui + a == commit)
-        start = max(prev_end + 1, (min(nxt) if nxt else prev_end + 1) - 10)
+        # next window starts right after the last committed sound; the silence (or anything
+        # unexpected) before the next ayah is taken by the garbage state
+        start = max(r[1] for (ui, wi), r in res.items() if ui + a == commit) + 1
         span = [words[k] for k in words if k[0] >= a and k[0] <= commit]
         nl = sum(len(flat([u])[0]) for u in units[a:commit + 1])
         fr = max(r[1] for r in span) - min(r[0] for r in span)
@@ -239,8 +239,15 @@ def run_surah(s):
         wst.append(row)
         lps = [words[(ui, wi)][2] / max(1, words[(ui, wi)][3]) for wi in range(len(units[ui][1]))]
         conf.append(round(float(np.mean(lps)), 2))
+    # independent re-check: align every ayah again on its own, in a window around its cut,
+    # and record how far the word starts move (big moves = look at this ayah)
+    chk = []
+    for ui in range(off, len(units)):
+        _, r2 = align_window(E, max(0, first[ui] - 15), min(T, lastf[ui] + 15), [units[ui]])
+        dif = [abs(r2[(0, wi)][0] - words[(ui, wi)][0]) / FPS for wi in range(len(units[ui][1])) if (0, wi) in r2]
+        chk.append(round(max(dif), 2) if dif else 9.0)
     bas = [round(max(0, on[0] / FPS - .08), 2), round(min(segs[0][0], (of[0] + 1) / FPS + .15), 2)] if has_b else None
-    out = {"u": url, "segs": segs, "w": wst, "b": bas, "conf": conf, "dur": round(dur, 2)}
+    out = {"u": url, "segs": segs, "w": wst, "b": bas, "conf": conf, "chk": chk, "dur": round(dur, 2)}
     json.dump(out, open(os.path.join(OUT, f"{s}.json"), "w"), separators=(",", ":"), ensure_ascii=False)
     print(f"{s}: done in {time.time() - t0:.0f}s, basmala={has_b}, conf mean {np.mean(conf):.2f} min {min(conf):.2f}", flush=True)
 
