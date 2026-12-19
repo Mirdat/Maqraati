@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: 4
       matrix:
         part:
           - {rec: ea_Abdul_Basit_Murattal_192kbps, tag: p0, surahs: "1,2,11,13,17,19,20,22,25,31,41,48,49,54,56,68,69,70,77,80,83,87,90,93,99,103,106,109"}
