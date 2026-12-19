@@ -502,14 +502,14 @@ async function srcOf(r,s,a){
 const AA=$("aud"),AV=new Audio(),A2=$("aud2");let A=AA,active=null,objUrl=null;AV.preload="auto";
 /* live voice effect for "My voice" playback (Off / Studio / Masjid can change while playing) */
 const LFX={ac:null};
-function liveFxInit(){if(LFX.ac)return;try{const ac=new (window.AudioContext||window.webkitAudioContext)();LFX.ac=ac;
+function liveFxInit(){if(LFX.ac)return;try{const ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"playback"});LFX.ac=ac;
   const f=(type,fr,q)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=fr;if(q)n.Q.value=q;return n};
   const src=ac.createMediaElementSource(AV);LFX.pre=ac.createGain();LFX.pre.gain.value=.6;LFX.bass=f("lowshelf",140);LFX.mud=f("peaking",300,1.2);LFX.pres=f("peaking",3000,.8);LFX.air=f("highshelf",7500);
   LFX.comp=ac.createDynamicsCompressor();LFX.comp.knee.value=12;LFX.comp.attack.value=.008;LFX.comp.release.value=.25;
   LFX.make=ac.createGain();LFX.dry=ac.createGain();LFX.wet=ac.createGain();LFX.conv=ac.createConvolver();LFX.conv.normalize=true;
   LFX.delay=ac.createDelay(1);LFX.delay.delayTime.value=.22;LFX.fb=ac.createGain();LFX.elp=f("lowpass",3000);LFX.eg=ac.createGain();
   src.connect(LFX.pre);LFX.pre.connect(LFX.bass);LFX.bass.connect(LFX.mud);LFX.mud.connect(LFX.pres);LFX.pres.connect(LFX.air);LFX.air.connect(LFX.comp);LFX.comp.connect(LFX.make);
-  LFX.make.connect(LFX.dry);LFX.make.connect(LFX.conv);LFX.conv.connect(LFX.wet);LFX.lim=ac.createGain();LFX.sh=ac.createWaveShaper();LFX.sh.curve=softCurve();LFX.sh.oversample="4x";LFX.out=ac.createGain();LFX.out.gain.value=.9;LFX.lim.connect(LFX.sh);LFX.sh.connect(LFX.out);LFX.out.connect(ac.destination);
+  LFX.make.connect(LFX.dry);LFX.make.connect(LFX.conv);LFX.conv.connect(LFX.wet);LFX.lim=ac.createGain();LFX.sh=ac.createWaveShaper();LFX.sh.curve=softCurve();LFX.sh.oversample="none";LFX.out=ac.createGain();LFX.out.gain.value=.9;LFX.lim.connect(LFX.sh);LFX.sh.connect(LFX.out);LFX.out.connect(ac.destination);
   LFX.dry.connect(LFX.lim);LFX.wet.connect(LFX.lim);
   LFX.make.connect(LFX.delay);LFX.delay.connect(LFX.elp);LFX.elp.connect(LFX.fb);LFX.fb.connect(LFX.delay);LFX.elp.connect(LFX.eg);LFX.eg.connect(LFX.lim);
   LFX.irs={};liveFxSet(C.rec.fx||"studio",true)}catch(e){LFX.ac=null}}
@@ -600,8 +600,8 @@ class Player{
     this.$("surah").onchange=e=>{this.S.surah=+e.target.value;this.S.from=1;this.S.to=N(this.S.surah);saveCfg();this.render()};
     if(!this.fixed)this.$("rec").onchange=e=>{this.S.reciter=e.target.value;saveCfg()};
     this.$("add").onclick=openDrawer;
-    if(this.fixed)this.$("fx2").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();liveFxSet(C.rec.fx);refxAll(null,true)};
-    if(this.fixed)this.$("fx").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();liveFxSet(C.rec.fx);refxAll(null,true)};
+    if(this.fixed)this.$("fx2").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();liveFxSet(C.rec.fx);C.rec.fxDirty=true;saveCfg()};
+    if(this.fixed)this.$("fx").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;C.rec.fx=b.dataset.fx;C.rec.fxDirty=true;saveCfg();syncFx();liveFxSet(C.rec.fx)};
     this.$("go").onclick=()=>this.start();
     this.$("pp").onclick=()=>this.toggle();
     this.$("close").onclick=()=>this.stop(true);
@@ -840,6 +840,7 @@ function rangeChanged(){const L=recList();const first=L.find(x=>!Store.has("me",
 function moveRec(d){const L=recList();let i=recIdx();i=Math.max(0,Math.min(L.length-1,(i<0?0:i)+d));C.rec.s=L[i].s;C.rec.a=L[i].a;saveCfg();recShow()}
 function recNextAfterSave(){const L=recList(),i=recIdx();if(i>=0&&i<L.length-1){C.rec.s=L[i+1].s;C.rec.a=L[i+1].a}}
 async function recShow(){
+  if(C.rec.fxDirty&&!refxBusy&&!(active&&active.P&&active.P.on)){C.rec.fxDirty=false;saveCfg();refxAll(null,true)}
   Object.assign(C.rec,{mode:"surah",from:1,to:N(C.rec.surah)});
   if(recIdx()<0){const L=recList();if(L.length){C.rec.s=L[0].s;C.rec.a=L[0].a}}
   const s=C.rec.s,a=C.rec.a,R=$("rRange");
@@ -932,8 +933,8 @@ async function cleanAudio(blob){
   for(let k=0;k<12&&a>0&&E[a-1]>thr;k++)a--;
   for(let k=0;k<15&&b<F-1&&E[b+1]>thr*.7;k++)b++;
   const s0=Math.max(0,(a-6)*W),e0=Math.min(x.length,(b+9)*W),n=e0-s0;
-  const g=new Float32Array(F);for(let f=0;f<F;f++)g[f]=E[f]>thr*.6?1:.12;
-  for(let f=1;f<F;f++)g[f]=Math.max(g[f],g[f-1]*.85);for(let f=F-2;f>=0;f--)g[f]=Math.max(g[f],g[f+1]*.7);
+  const g=new Float32Array(F);for(let f=0;f<F;f++)g[f]=E[f]>thr*.3?1:.45;
+  for(let f=1;f<F;f++)g[f]=Math.max(g[f],g[f-1]*.96);for(let f=F-2;f>=0;f--)g[f]=Math.max(g[f],g[f+1]*.7);
   const y=new Float32Array(n);let pk=0;
   for(let i=0;i<n;i++){const j=s0+i,f=Math.min(F-1,Math.floor(j/W)),f2=Math.min(F-1,f+1),t=(j%W)/W;y[i]=x[j]*(g[f]*(1-t)+g[f2]*t);pk=Math.max(pk,Math.abs(y[i]))}
   const fade=Math.min(n>>1,330),k=pk>0?Math.min(8,.89/pk):1;
