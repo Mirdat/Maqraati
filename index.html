@@ -494,12 +494,31 @@ const reciters=()=>[...(IN_ART?[]:ONLINE),...C.custom];
 async function srcOf(r,s,a){
   if(r.type==="surah")return Store.seg(r.id,s,a);
   if(r.type==="url")return r.pattern.replace(/\{sss\}/g,pad(s)).replace(/\{aaa\}/g,pad(a)).replace(/\{s\}/g,s).replace(/\{a\}/g,a);
+  if(r.id==="me"&&Store.has("me",s,a)){const o=await IDB.get(`meo:${s}:${a}`);if(o)return URL.createObjectURL(o)}
   return Store.url(r.id,s,a);
 }
 
 /* ---------- shared audio ---------- */
-const A=$("aud"),A2=$("aud2");let active=null,objUrl=null;
+const AA=$("aud"),AV=new Audio(),A2=$("aud2");let A=AA,active=null,objUrl=null;AV.preload="auto";
+/* live voice effect for "My voice" playback (Off / Studio / Masjid can change while playing) */
+const LFX={ac:null};
+function liveFxInit(){if(LFX.ac)return;try{const ac=new (window.AudioContext||window.webkitAudioContext)();LFX.ac=ac;
+  const f=(type,fr,q)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=fr;if(q)n.Q.value=q;return n};
+  const src=ac.createMediaElementSource(AV);LFX.bass=f("lowshelf",170);LFX.mud=f("peaking",320,1.1);LFX.pres=f("peaking",3200,.9);LFX.air=f("highshelf",8500);
+  LFX.comp=ac.createDynamicsCompressor();LFX.comp.knee.value=10;LFX.comp.attack.value=.004;LFX.comp.release.value=.22;
+  LFX.make=ac.createGain();LFX.dry=ac.createGain();LFX.wet=ac.createGain();LFX.conv=ac.createConvolver();LFX.conv.normalize=true;
+  LFX.delay=ac.createDelay(1);LFX.delay.delayTime.value=.27;LFX.fb=ac.createGain();LFX.elp=f("lowpass",2600);LFX.eg=ac.createGain();
+  src.connect(LFX.bass);LFX.bass.connect(LFX.mud);LFX.mud.connect(LFX.pres);LFX.pres.connect(LFX.air);LFX.air.connect(LFX.comp);LFX.comp.connect(LFX.make);
+  LFX.make.connect(LFX.dry);LFX.make.connect(LFX.conv);LFX.conv.connect(LFX.wet);LFX.dry.connect(ac.destination);LFX.wet.connect(ac.destination);
+  LFX.make.connect(LFX.delay);LFX.delay.connect(LFX.elp);LFX.elp.connect(LFX.fb);LFX.fb.connect(LFX.delay);LFX.elp.connect(LFX.eg);LFX.eg.connect(LFX.conv);LFX.eg.connect(ac.destination);
+  LFX.irs={};liveFxSet(C.rec.fx||"studio",true)}catch(e){LFX.ac=null}}
+function liveFxSet(p,now){if(!LFX.ac)return;const ac=LFX.ac,t=ac.currentTime,s=(prm,v)=>now?prm.value=v:prm.setTargetAtTime(v,t,.08);
+  const M={off:{bass:0,mud:0,pres:0,air:0,th:0,ratio:1,make:1,wet:0,echo:0,fb:0,ir:1},studio:{bass:6,mud:-2.5,pres:3,air:2.5,th:-24,ratio:3.5,make:1.5,wet:.16,echo:0,fb:0,ir:1},masjid:{bass:7,mud:-2.5,pres:3,air:2.5,th:-24,ratio:3.5,make:1.5,wet:.42,echo:.3,fb:.42,ir:3}}[p]||{};
+  s(LFX.bass.gain,M.bass);s(LFX.mud.gain,M.mud);s(LFX.pres.gain,M.pres);s(LFX.air.gain,M.air);LFX.comp.threshold.value=M.th;LFX.comp.ratio.value=M.ratio;
+  s(LFX.make.gain,M.make);s(LFX.dry.gain,1);s(LFX.wet.gain,M.wet);s(LFX.eg.gain,M.echo);s(LFX.fb.gain,M.fb);
+  if(p!=="off"){const k=p;if(!LFX.irs[k]){const b=ac.createBuffer(1,Math.floor(ac.sampleRate*M.ir),ac.sampleRate);b.copyToChannel(makeIR(ac.sampleRate,M.ir,k!=="masjid"),0);LFX.irs[k]=b}if(LFX.conv.buffer!==LFX.irs[k])LFX.conv.buffer=LFX.irs[k]}}
 function setSrc(u){if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}if(u&&u.startsWith("blob:"))objUrl=u;A.src=u}
+function useEl(p){const el=p.fixed?AV:AA;if(A!==el){A.pause();A=el}if(p.fixed){liveFxInit();LFX.ac&&LFX.ac.resume().catch(()=>{})}}
 
 /* ---------- player ---------- */
 const LIM={from:p=>[1,N(p.S.surah),1],to:p=>[1,N(p.S.surah),1],pf:()=>[1,604,1],pt:()=>[1,604,1],juz:()=>[1,30,1],repAll:()=>[0,999,1],repAyah:()=>[0,999,1],pause:()=>[0,10,.5]};
@@ -580,9 +599,8 @@ class Player{
     this.$("surah").onchange=e=>{this.S.surah=+e.target.value;this.S.from=1;this.S.to=N(this.S.surah);saveCfg();this.render()};
     if(!this.fixed)this.$("rec").onchange=e=>{this.S.reciter=e.target.value;saveCfg()};
     this.$("add").onclick=openDrawer;
-    if(this.fixed)this.$("fx2").onclick=async e=>{const b=e.target.closest("[data-fx]");if(!b||refxBusy||b.dataset.fx===(C.rec.fx||"studio"))return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();
-      const P=this.P;await refxAll(this.$("fxmsg2"));if(P&&this.P===P){P.ar=1;this.play()}};
-    if(this.fixed)this.$("fx").onclick=async e=>{const b=e.target.closest("[data-fx]");if(!b||refxBusy)return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();await refxAll(this.$("fxmsg"))};
+    if(this.fixed)this.$("fx2").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();liveFxSet(C.rec.fx);refxAll(null,true)};
+    if(this.fixed)this.$("fx").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();liveFxSet(C.rec.fx);refxAll(null,true)};
     this.$("go").onclick=()=>this.start();
     this.$("pp").onclick=()=>this.toggle();
     this.$("close").onclick=()=>this.stop(true);
@@ -636,7 +654,7 @@ class Player{
     if(close){this.P=null;this.$("sess").classList.add("hidden");this.$("setup").classList.remove("hidden");this.render()}this.icon(false)}
   icon(pl){this.$("pp").lastElementChild.outerHTML=pl?ICON.pause:ICON.play}
   async play(){
-    const P=this.P;clearTimeout(P.t);P.on=true;active=this;
+    const P=this.P;clearTimeout(P.t);P.on=true;active=this;useEl(this);
     const{s,a}=P.list[P.i];this.show();
     const u=await srcOf(this.rec(),s,a);
     if(this.P!==P)return;
@@ -676,12 +694,14 @@ class Player{
   }
   progress(){if(!this.P)return;const arc=this.$("arc");const f=A.duration?A.currentTime/A.duration:0;arc.setAttribute("stroke-dashoffset",295.3*(1-f))}
 }
-A.addEventListener("playing",()=>{if(active&&active.P)active.P.miss=0});
-A.addEventListener("ended",()=>{if(active&&!(active.seg&&active.P&&active.P.t))active.ended()});
-A.addEventListener("play",()=>active&&active.icon(true));
-A.addEventListener("pause",()=>active&&active.icon(false));
-A.addEventListener("timeupdate",()=>active&&active.progress());
-A.addEventListener("error",()=>{if(!active||!active.P||!A.getAttribute("src"))return;const P=active.P;const{s,a}=P.list[P.i];toast(T(`Couldn't load audio for ${s}:${a}`,`تعذّر تحميل صوت ${s}:${a}`));if(++P.miss<3)active.advance();else active.stop(false)});
+[AA,AV].forEach(EL=>{
+EL.addEventListener("playing",e=>{if(e.target===A&&active&&active.P)active.P.miss=0});
+EL.addEventListener("ended",e=>{if(e.target!==A)return;if(active&&!(active.seg&&active.P&&active.P.t))active.ended()});
+EL.addEventListener("play",e=>e.target===A&&active&&active.icon(true));
+EL.addEventListener("pause",e=>e.target===A&&active&&active.icon(false));
+EL.addEventListener("timeupdate",e=>e.target===A&&active&&active.progress());
+EL.addEventListener("error",e=>{if(e.target!==A)return;if(!active||!active.P||!A.getAttribute("src"))return;const P=active.P;const{s,a}=P.list[P.i];toast(T(`Couldn't load audio for ${s}:${a}`,`تعذّر تحميل صوت ${s}:${a}`));if(++P.miss<3)active.advance();else active.stop(false)});
+});
 function media(p,s,a){if(!("mediaSession"in navigator))return;try{navigator.mediaSession.metadata=new MediaMetadata({title:`${Q.s[s-1][1]} ${s}:${a}`,artist:p.rec().name,album:"مقرأتي"});
   navigator.mediaSession.setActionHandler("previoustrack",()=>p.jump(-1));navigator.mediaSession.setActionHandler("nexttrack",()=>p.jump(1));
   navigator.mediaSession.setActionHandler("play",()=>A.play());navigator.mediaSession.setActionHandler("pause",()=>{clearTimeout(p.P?.t);A.pause()})}catch(e){}}
@@ -793,7 +813,7 @@ function recInit(){
   $("rAuto").checked=C.rec.auto;$("rClean").checked=C.rec.clean!==false;
   const fxShow=()=>$("rFx").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")));fxShow();
   $("rRefx").onclick=()=>refxAll();
-  $("rFx").onclick=e=>{const b=e.target.closest("[data-fx]");if(b){C.rec.fx=b.dataset.fx;saveCfg();syncFx()}};$("rClean").onchange=e=>{C.rec.clean=e.target.checked;saveCfg()};$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
+  $("rFx").onclick=e=>{const b=e.target.closest("[data-fx]");if(b){C.rec.fx=b.dataset.fx;saveCfg();syncFx();liveFxSet(C.rec.fx)}};$("rClean").onchange=e=>{C.rec.clean=e.target.checked;saveCfg()};$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
   if(!CAN_MIC){$("recLbl").textContent=T("Import","استيراد");$("recBtn").querySelector("svg").outerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';$("rPick").classList.add("hidden")}else $("howto").classList.add("hidden");
   $("recBtn").onclick=recPress;
   $("capIn").onchange=()=>gotMany($("capIn"));$("pickIn").onchange=()=>gotMany($("pickIn"));
@@ -856,15 +876,17 @@ async function prepRec(blob){
 async function putRec(s,a,blob){const p=await prepRec(blob);await IDB.put(`meo:${s}:${a}`,p.orig);await Store.put("me",s,a,p.out)}
 let refxBusy=false;
 function syncFx(){document.querySelectorAll("[data-fx]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")))}
-async function refxAll(msgEl){
+let refxAgain=false;
+async function refxAll(msgEl,quiet){if(quiet&&refxBusy){refxAgain=true;return}
   const keys=[...Store.k].filter(k=>/^me:\d+:\d+$/.test(k));if(!keys.length){if(msgEl)msgEl.textContent="";return toast(T("No recordings yet","لا توجد تسجيلات بعد"))}
-  if(refxBusy)return;refxBusy=true;if(active)active.stop(false);
+  if(refxBusy)return;refxBusy=true;if(!quiet&&active&&!active.fixed)active.stop(false);
   const b=$("rRefx");b.disabled=true;let n=0;
   for(const k of keys){const[,s,a]=k.split(":");const m=T(`Applying… ${++n} of ${keys.length}`,`جارٍ التطبيق… ${n} من ${keys.length}`);b.textContent=m;if(msgEl)msgEl.textContent=m;
     let src=await IDB.get(`meo:${s}:${a}`);if(!src){src=await IDB.get(k);if(!src)continue;await IDB.put(`meo:${s}:${a}`,src)}
     await IDB.put(k,await applyFx(src))}
   b.disabled=false;refxBusy=false;if(msgEl)msgEl.textContent="";b.innerHTML=T("Apply this effect to all my recordings","تطبيق هذا التأثير على كل تسجيلاتي");
-  toast(T(`Done — ${keys.length} recordings updated`,`تمّ — حُدّث ${keys.length} تسجيل`))}
+  if(!quiet)toast(T(`Done — ${keys.length} recordings updated`,`تمّ — حُدّث ${keys.length} تسجيل`));
+  if(refxAgain){refxAgain=false;refxAll(null,true)}}
 /* warm "microphone" sound: bass, presence, compression and reverb */
 function makeIR(SR,sec,bright){const n=Math.floor(SR*sec),b=new Float32Array(n);let lp=0;const a=bright?.55:.25;
   for(let i=0;i<n;i++){const t=i/SR,env=Math.pow(1-i/n,2.2)*Math.exp(-t*(3/sec));lp+=a*((Math.random()*2-1)-lp);b[i]=lp*env}
