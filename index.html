@@ -548,7 +548,8 @@ class Player{
           <div><div class="lab"><span class="L-en">Pause</span><span class="L-ar">مهلة</span></div>${stepHTML("pause","Pause")}</div>
         </div>
         <button class="tg" data-t="cumul" style="width:100%;margin-top:12px"><span><span class="L-en">Build up: 1-2 → 1-2-3 → 1-2-3-4 …</span><span class="L-ar">التكرار التراكمي</span></span><span class="sw"></span></button>
-        <p class="note"><span class="L-en">∞ (press − at 1) repeats without stopping — the whole range, or each ayah. A pause of 1× leaves silence as long as the ayah, so you can recite it back.</span><span class="L-ar">∞ (اضغط − عند 1) يكرر بلا توقف — المقطع كله أو كل آية. المهلة 1× تترك صمتًا بطول الآية لتعيد قراءتها.</span></p>
+        <div class="opt" style="margin-top:10px"><button class="tg" data-inf="repAll"><span><span class="L-en">Repeat all: ∞</span><span class="L-ar">تكرار الكل: ∞</span></span><span class="sw"></span></button><button class="tg" data-inf="repAyah"><span><span class="L-en">Each ayah: ∞</span><span class="L-ar">تكرار الآية: ∞</span></span><span class="sw"></span></button></div>
+        <p class="note"><span class="L-en">A pause of 1× leaves silence as long as the ayah, so you can recite it back.</span><span class="L-ar">المهلة 1× تترك صمتًا بطول الآية لتعيد قراءتها.</span></p>
       </div>
     </div>
     <div data-r="sess" class="sess hidden">
@@ -587,6 +588,7 @@ class Player{
     this.$("close").onclick=()=>this.stop(true);
     this.$("prev").onclick=()=>this.jump(-1);this.$("next").onclick=()=>this.jump(1);
     this.$("s-").onclick=()=>this.speed(-.05);this.$("s+").onclick=()=>this.speed(.05);
+    this.el.querySelectorAll("[data-inf]").forEach(b=>b.onclick=()=>{const k=b.dataset.inf,S=this.S;if(S[k]===0){S[k]=S["_"+k]||1}else{S["_"+k]=S[k];S[k]=0}saveCfg();this.render();if(this.P)this.chips()});
     this.el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{this.S[b.dataset.t]=!this.S[b.dataset.t];saveCfg();this.render();if(this.P)this.show()});
     this.$("copy").onclick=()=>{if(!this.P)return;const{s,a}=this.P.list[this.P.i];navigator.clipboard.writeText(`${Q.t[s-1][a-1]} ﴿${arN(a)}﴾\n${Q.e[s-1][a-1]}\n(${Q.s[s-1][1]} ${s}:${a})`).then(()=>toast(T("Copied","تم النسخ")),()=>toast(T("Couldn't copy","تعذّر النسخ")))};
     this.$("verse").onclick=e=>{const v=e.target.closest("[data-g]");if(!v||!this.P)return;const[ss,aa]=G2SA[+v.dataset.g]||[];const i=this.P.list.findIndex(x=>x.s===ss&&x.a===aa);if(i>=0){this.P.i=i;this.P.ar=1;this.play()}};
@@ -605,6 +607,7 @@ class Player{
     this.$("surah").value=S.surah;
     this.el.querySelectorAll(".step").forEach(st=>{st.querySelector("input").value=fmt(st.dataset.k,S[st.dataset.k])});
     this.el.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",!!S[b.dataset.t]));
+    this.el.querySelectorAll("[data-inf]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.inf]===0));
     this.$("spd").textContent=S.speed.toFixed(2)+"×";
     const L=this.listFor();this.preview(L);this.$("sum").textContent=L.length?`${L.length} ${T(L.length>1?"ayahs":"ayah","آية")} · ${sName(L[0].s)} ${L[0].s}:${L[0].a} ← ${sName(L[L.length-1].s)} ${L[L.length-1].s}:${L[L.length-1].a}`.replace("←",LANG==="ar"?"←":"→"):"";
   }
