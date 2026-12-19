@@ -522,6 +522,7 @@ class Player{
             ${this.fixed?`<div class="fixedrec"><span class="L-en">🎙 My recordings</span><span class="L-ar">🎙 تسجيلاتي</span></div><div class="note" style="margin-top:2px"><span class="L-en">Ayahs you haven't recorded are skipped.</span><span class="L-ar">تُتخطّى الآيات التي لم تُسجَّل.</span></div>`:`<div class="sel"><select data-r="rec"></select></div>`}
           </div>
         </div>
+        ${this.fixed?`<div class="fxrow" data-r="fxrow"><span><span class="L-en">Voice effect</span><span class="L-ar">تحسين الصوت</span></span><div class="seg" data-r="fx" style="margin:0"><button data-fx="off"><span class="L-en">Off</span><span class="L-ar">بدون</span></button><button data-fx="studio"><span class="L-en">Studio</span><span class="L-ar">استوديو</span></button><button data-fx="masjid"><span class="L-en">Masjid</span><span class="L-ar">مسجد</span></button></div></div><div class="note" data-r="fxmsg"></div>`:""}
         <div data-r="empty" class="empty hidden"><p><span class="L-en">No reciter yet. Add one from audio files and it will appear here.</span><span class="L-ar">لا يوجد قارئ بعد. أضف قارئًا من ملفات صوتية وسيظهر هنا.</span></p><button class="btn" data-r="add"><span class="L-en">Add a reciter</span><span class="L-ar">إضافة قارئ</span></button></div>
         <div class="seg" data-r="mode"><button data-m="surah"><span class="L-en">Surah</span><span class="L-ar">سورة</span></button><button data-m="page"><span class="L-en">Page</span><span class="L-ar">صفحة</span></button><button data-m="juz"><span class="L-en">Juz</span><span class="L-ar">جزء</span></button></div>
         <div class="rg" data-r="m-surah">
@@ -577,6 +578,7 @@ class Player{
     this.$("surah").onchange=e=>{this.S.surah=+e.target.value;this.S.from=1;this.S.to=N(this.S.surah);saveCfg();this.render()};
     if(!this.fixed)this.$("rec").onchange=e=>{this.S.reciter=e.target.value;saveCfg()};
     this.$("add").onclick=openDrawer;
+    if(this.fixed)this.$("fx").onclick=async e=>{const b=e.target.closest("[data-fx]");if(!b||refxBusy)return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();await refxAll(this.$("fxmsg"))};
     this.$("go").onclick=()=>this.start();
     this.$("pp").onclick=()=>this.toggle();
     this.$("close").onclick=()=>this.stop(true);
@@ -595,6 +597,7 @@ class Player{
       if(!rs.find(r=>r.id===S.reciter)&&rs.length){S.reciter=rs[0].id}this.$("rec").value=S.reciter;
       this.$("empty").classList.toggle("hidden",!!rs.length);this.$("rec").closest(".sel").classList.toggle("hidden",!rs.length)}
     this.$("mode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));
+    if(this.fixed)this.$("fx").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")));
     ["surah","page","juz"].forEach(m=>this.$("m-"+m).classList.toggle("hidden",S.mode!==m));
     this.$("surah").value=S.surah;
     this.el.querySelectorAll(".step").forEach(st=>{st.querySelector("input").value=fmt(st.dataset.k,S[st.dataset.k])});
@@ -783,8 +786,8 @@ function recInit(){
   $("rPrev").onclick=()=>moveRec(-1);$("rNext").onclick=()=>moveRec(1);
   $("rAuto").checked=C.rec.auto;$("rClean").checked=C.rec.clean!==false;
   const fxShow=()=>$("rFx").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")));fxShow();
-  $("rRefx").onclick=refxAll;
-  $("rFx").onclick=e=>{const b=e.target.closest("[data-fx]");if(b){C.rec.fx=b.dataset.fx;saveCfg();fxShow()}};$("rClean").onchange=e=>{C.rec.clean=e.target.checked;saveCfg()};$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
+  $("rRefx").onclick=()=>refxAll();
+  $("rFx").onclick=e=>{const b=e.target.closest("[data-fx]");if(b){C.rec.fx=b.dataset.fx;saveCfg();syncFx()}};$("rClean").onchange=e=>{C.rec.clean=e.target.checked;saveCfg()};$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
   if(!CAN_MIC){$("recLbl").textContent=T("Import","استيراد");$("recBtn").querySelector("svg").outerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';$("rPick").classList.add("hidden")}else $("howto").classList.add("hidden");
   $("recBtn").onclick=recPress;
   $("capIn").onchange=()=>gotMany($("capIn"));$("pickIn").onchange=()=>gotMany($("pickIn"));
@@ -845,13 +848,16 @@ async function prepRec(blob){
   let orig=blob;if(C.rec.clean!==false){try{const r=await cleanAudio(blob);if(r)orig=wavBlob(r.y,r.SR)}catch(e){}}
   return{orig,out:await applyFx(orig)}}
 async function putRec(s,a,blob){const p=await prepRec(blob);await IDB.put(`meo:${s}:${a}`,p.orig);await Store.put("me",s,a,p.out)}
-async function refxAll(){
-  const keys=[...Store.k].filter(k=>/^me:\d+:\d+$/.test(k));if(!keys.length)return toast(T("No recordings yet","لا توجد تسجيلات بعد"));
+let refxBusy=false;
+function syncFx(){document.querySelectorAll("[data-fx]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")))}
+async function refxAll(msgEl){
+  const keys=[...Store.k].filter(k=>/^me:\d+:\d+$/.test(k));if(!keys.length){if(msgEl)msgEl.textContent="";return toast(T("No recordings yet","لا توجد تسجيلات بعد"))}
+  if(refxBusy)return;refxBusy=true;if(active)active.stop(false);
   const b=$("rRefx");b.disabled=true;let n=0;
-  for(const k of keys){const[,s,a]=k.split(":");b.textContent=T(`Applying… ${++n} of ${keys.length}`,`جارٍ التطبيق… ${n} من ${keys.length}`);
+  for(const k of keys){const[,s,a]=k.split(":");const m=T(`Applying… ${++n} of ${keys.length}`,`جارٍ التطبيق… ${n} من ${keys.length}`);b.textContent=m;if(msgEl)msgEl.textContent=m;
     let src=await IDB.get(`meo:${s}:${a}`);if(!src){src=await IDB.get(k);if(!src)continue;await IDB.put(`meo:${s}:${a}`,src)}
     await IDB.put(k,await applyFx(src))}
-  b.disabled=false;b.textContent=T("Apply this effect to all my recordings","تطبيق هذا التأثير على كل تسجيلاتي");
+  b.disabled=false;refxBusy=false;if(msgEl)msgEl.textContent="";b.innerHTML=T("Apply this effect to all my recordings","تطبيق هذا التأثير على كل تسجيلاتي");
   toast(T(`Done — ${keys.length} recordings updated`,`تمّ — حُدّث ${keys.length} تسجيل`))}
 /* warm "microphone" sound: bass, presence, compression and reverb */
 function makeIR(SR,sec,bright){const n=Math.floor(SR*sec),b=new Float32Array(n);let lp=0;const a=bright?.55:.25;
