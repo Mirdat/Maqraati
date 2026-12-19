@@ -1,12 +1,69 @@
-const V="maqrati-v2";
-const SHELL=["./","./index.html","./quran.json","./mushaf.json","./manifest.json","./icon-192.png","./icon-512.png"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener("fetch",e=>{
-  const r=e.request,u=new URL(r.url);if(r.method!=="GET")return;
-  if(u.origin===location.origin){
-    if(r.mode==="navigate"||u.pathname.endsWith("index.html")){e.respondWith(fetch(r).then(res=>{const c=res.clone();caches.open(V).then(x=>x.put(r,c));return res}).catch(()=>caches.match(r).then(m=>m||caches.match("./index.html"))));return}
-    e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{const c=res.clone();caches.open(V).then(x=>x.put(r,c));return res})));return}
-  if(/(^|\.)(jsdelivr\.net|gstatic\.com|googleapis\.com)$/.test(u.hostname)){
-    e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V+"-fonts").then(x=>x.put(r,c))}return res})))}
+/* Maqra'ati service worker: works with or without internet.
+   - App files: network first (so updates arrive), cached copy when offline.
+   - Mushaf fonts: cached after first use (or downloaded all at once from the app).
+   - Reciter audio downloaded for offline: kept in AUDIO cache under the original URL
+     and served with byte ranges so the player can seek inside a surah file. */
+const V = "maqrati-v3", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio";
+const SHELL = ["./", "./index.html", "./quran.json", "./mushaf.json", "./manifest.json", "./icon-192.png", "./icon-512.png",
+  "./data/yasser_saudi.json", "./data/usama.json"];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![V, FONTS, AUDIO].includes(k)).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+function timeout(p, ms) { return Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]); }
+
+async function appFile(req) {
+  const key = new URL(req.url); key.search = "";
+  try {
+    const res = await timeout(fetch(req), req.mode === "navigate" ? 4000 : 8000);
+    if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(key.href, c)); }
+    return res;
+  } catch (e) {
+    const m = await caches.match(key.href) || (req.mode === "navigate" ? await caches.match("./index.html") : null);
+    if (m) return m;
+    throw e;
+  }
+}
+
+async function rangeFrom(cached, req) {
+  const range = req.headers.get("range");
+  if (!range) return cached;
+  const buf = await cached.arrayBuffer(), size = buf.byteLength;
+  const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  let start = m[1] ? +m[1] : 0, end = m[2] ? +m[2] : size - 1;
+  if (!m[1] && m[2]) { start = Math.max(0, size - +m[2]); end = size - 1; }
+  end = Math.min(end, size - 1);
+  if (start >= size) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  return new Response(buf.slice(start, end + 1), {
+    status: 206,
+    headers: { "Content-Type": cached.headers.get("Content-Type") || "audio/mpeg", "Content-Range": `bytes ${start}-${end}/${size}`,
+      "Content-Length": String(end - start + 1), "Accept-Ranges": "bytes" }
+  });
+}
+
+async function audio(req) {
+  const c = await caches.open(AUDIO);
+  const hit = await c.match(req.url, { ignoreVary: true });
+  if (hit) return rangeFrom(hit, req);
+  return fetch(req);
+}
+
+self.addEventListener("fetch", e => {
+  const r = e.request; if (r.method !== "GET") return;
+  const u = new URL(r.url);
+  if (r.destination === "audio" || /\.(mp3|m4a|ogg|wav|opus)$/i.test(u.pathname)) { e.respondWith(audio(r)); return; }
+  if (u.origin === location.origin) { e.respondWith(appFile(r)); return; }
+  if (/(^|\.)(jsdelivr\.net|gstatic\.com|googleapis\.com)$/.test(u.hostname)) {
+    e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(FONTS).then(x => x.put(r, c)); } return res; })));
+    return;
+  }
+  if (u.hostname === "mp3quran.net") {
+    e.respondWith(fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(r, c)); } return res; })
+      .catch(() => caches.match(r).then(m => m || Promise.reject(new Error("offline")))));
+  }
 });

@@ -309,6 +309,25 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 <div class="dr hidden" id="drawer"><aside>
   <div class="hd"><div><h2><span class="L-en">Reciters</span><span class="L-ar">القرّاء</span></h2></div><button class="close" id="closeDrawer" aria-label="Close">✕</button></div>
   <div class="card"><div id="rList"></div></div>
+  <div class="card" id="offCard">
+    <div class="sh"><h3><span class="L-en">Offline — without internet</span><span class="L-ar">بدون إنترنت</span></h3></div>
+    <p><span class="L-en">The app itself, the mushaf text and your recordings already work without internet. Download a reciter's audio here to listen offline too.</span><span class="L-ar">التطبيق ونص المصحف وتسجيلاتك تعمل بدون إنترنت. حمّل صوت القارئ هنا لتستمع بدون إنترنت أيضًا.</span></p>
+    <div class="lab"><span class="L-en">Reciter</span><span class="L-ar">القارئ</span></div>
+    <div class="sel" style="margin:4px 0 8px"><select id="offRec"></select></div>
+    <div class="lab"><span class="L-en">What to download</span><span class="L-ar">ما يُحمَّل</span></div>
+    <div class="sel" style="margin:4px 0 8px"><select id="offScope"></select></div>
+    <div id="offRange" class="hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+      <div class="sel"><select id="offFrom"></select></div><div class="sel"><select id="offTo"></select></div></div>
+    <div class="sel hidden" id="offJuzBox" style="margin-bottom:8px"><select id="offJuz"></select></div>
+    <button class="btn wide" id="offGo"><span class="L-en">⬇ Download for offline</span><span class="L-ar">⬇ تحميل للاستماع بدون إنترنت</span></button>
+    <div class="prog hidden" id="offProg"><i></i></div>
+    <p id="offMsg"></p>
+    <p id="offStat" class="note"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="offFonts" style="flex:1"><span class="L-en">⬇ Mushaf pages (all 604)</span><span class="L-ar">⬇ صفحات المصحف (٦٠٤)</span></button>
+      <button class="btn" id="offDel" style="flex:1"><span class="L-en">🗑 Delete this reciter's downloads</span><span class="L-ar">🗑 حذف تنزيلات هذا القارئ</span></button>
+    </div>
+  </div>
   <div class="card">
     <div class="sh"><h3><span class="L-en">Add a reciter from audio files</span><span class="L-ar">إضافة قارئ</span></h3></div>
     <p><span class="L-en">Choose one audio file per ayah, named by surah and ayah number. For example, <code>007012.mp3</code> is Al-A'raf, ayah 12. You can select many files at once and add more later.</span><span class="L-ar">اختر ملفًا صوتيًا لكل آية، مسمّى برقم السورة والآية. مثلًا <code>007012.mp3</code> هي سورة الأعراف الآية 12. يمكنك اختيار ملفات كثيرة دفعة واحدة وإضافة المزيد لاحقًا.</span></p>
@@ -749,7 +768,7 @@ EL.addEventListener("ended",e=>{if(e.target!==A||!active||!active.P)return;if(ac
 EL.addEventListener("play",e=>e.target===A&&active&&active.icon(true));
 EL.addEventListener("pause",e=>e.target===A&&active&&active.icon(false));
 EL.addEventListener("timeupdate",e=>{if(e.target!==A||!active)return;if(active.P&&active.P.gap)return;active.progress();if(active.seg&&active.P&&active.P.on&&!A.paused&&A.currentTime>=active.seg.en){A.pause();active.ended()}});
-EL.addEventListener("error",e=>{if(e.target!==A)return;if(!active||!active.P||!A.getAttribute("src"))return;const P=active.P;const{s,a}=P.list[P.i];toast(T(`Couldn't load audio for ${s}:${a}`,`تعذّر تحميل صوت ${s}:${a}`));if(++P.miss<3)active.advance();else active.stop(false)});
+EL.addEventListener("error",e=>{if(e.target!==A)return;if(!active||!active.P||!A.getAttribute("src"))return;const P=active.P;const{s,a}=P.list[P.i];toast(navigator.onLine?T(`Couldn't load audio for ${s}:${a}`,`تعذّر تحميل صوت ${s}:${a}`):T(`No internet — ${s}:${a} isn't downloaded. Download it in ☰ → Offline.`,`لا يوجد إنترنت — ${s}:${a} غير محمَّل. حمّله من ☰ ← بدون إنترنت.`));if(++P.miss<3)active.advance();else active.stop(false)});
 });
 function media(p,s,a){if(!("mediaSession"in navigator))return;try{navigator.mediaSession.playbackState="playing";navigator.mediaSession.metadata=new MediaMetadata({title:`${Q.s[s-1][1]} ${s}:${a}`,artist:p.rec().name,album:"مقرأتي"});
   navigator.mediaSession.setActionHandler("previoustrack",()=>p.jump(-1));navigator.mediaSession.setActionHandler("nexttrack",()=>p.jump(1));
@@ -769,7 +788,59 @@ function tab(t){C.ui=C.ui||{};if(C.ui.tab!==t){C.ui.tab=t;saveCfg()}["listen","r
   if(t==="record")recShow();else recStopStream();if(t==="progress")renderProgress();
   if(players[t])players[t].render();scrollTo({top:0})}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
-function openDrawer(){renderReciters();$("drawer").classList.remove("hidden")}
+function openDrawer(){renderReciters();offInit();$("drawer").classList.remove("hidden")}
+
+/* ---------- Offline downloads: audio kept in Cache Storage, served by sw.js with byte ranges ---------- */
+const OFFC="maqrati-audio";
+const MIRROR={};
+const NO_OFF={ys_saudi:1}; /* media.altilawat.com does not let browsers save its audio (no CORS) */
+const offOK=()=>!IN_ART&&"caches"in window;
+function offList(rid){return (C.dl&&C.dl[rid])||[]}
+async function offUrls(r,s,ayahs){const set=new Set();for(const a of ayahs){const x=await srcOf(r,s,a);if(!x)continue;const u=typeof x==="object"?x.u:x;if(u&&!/^(blob|data):/.test(u))set.add(u)}return[...set]}
+function offPlan(){const sc=$("offScope").value;let items=[];
+  const all=s=>({s,ayahs:Array.from({length:Q.s[s-1][3]},(_,i)=>i+1)});
+  if(sc==="cur"){items=[all(+C.listen.surah||1)]}
+  else if(sc==="all")items=Array.from({length:114},(_,i)=>all(i+1));
+  else if(sc==="range"){let f=+$("offFrom").value,t=+$("offTo").value;if(f>t)[f,t]=[t,f];for(let s=f;s<=t;s++)items.push(all(s))}
+  else if(sc==="juz"){const m={};JUZ[+$("offJuz").value].forEach(x=>(m[x.s]=m[x.s]||[]).push(x.a));items=Object.keys(m).map(s=>({s:+s,ayahs:m[s]}))}
+  return items}
+async function offRun(){if(!offOK())return toast(T("Offline downloads work in the installed app (GitHub version)","التحميل بدون إنترنت يعمل في نسخة GitHub المثبّتة"));
+  const r=reciters().find(x=>x.id===$("offRec").value);if(!r)return;
+  if(r.type==="store"||r.type==="surah"){$("offMsg").textContent=T("This reciter's files are already inside the app — they work offline.","ملفات هذا القارئ داخل التطبيق — تعمل بدون إنترنت.");return}
+  if(NO_OFF[r.id]){$("offMsg").textContent=T("This reciter's server doesn't allow saving its audio, so it can only be played online. Choose another reciter to download.","خادم هذا القارئ لا يسمح بحفظ الصوت، لذا يُستمع إليه عبر الإنترنت فقط. اختر قارئًا آخر للتحميل.");return}
+  if(!navigator.onLine){$("offMsg").textContent=T("Connect to the internet to download.","اتصل بالإنترنت للتحميل.");return}
+  navigator.storage?.persist?.().catch(()=>{});
+  const items=offPlan(),cache=await caches.open(OFFC),bar=$("offProg"),msg=$("offMsg"),btn=$("offGo");
+  btn.disabled=true;bar.classList.remove("hidden");let done=0,bytes=0,fail=0,okS=new Set(offList(r.id));
+  for(const it of items){let sf=0;
+    try{const urls=await offUrls(r,it.s,it.ayahs);
+      console.log("OFF urls",urls.length);for(const u of urls){console.log("OFF u",u);try{if(!(await cache.match(u))){const src=MIRROR[r.id]?MIRROR[r.id](it.s):u;const res=await fetch(src);if(!res.ok)throw 0;const b=await res.blob();await cache.put(u,new Response(b,{headers:{"Content-Type":b.type&&b.type!=="application/octet-stream"?b.type:"audio/mpeg"}}));bytes+=b.size}}catch(e){console.log("OFF err",e);fail++;sf++}}
+      if(!urls.length)sf++}catch(e){fail++;sf++}
+    if(!sf)okS.add(it.s);
+    done++;bar.firstElementChild.style.width=(100*done/items.length)+"%";
+    msg.textContent=`${T("Downloading","جارٍ التحميل")} ${done}/${items.length} · ${(bytes/1048576).toFixed(1)} MB`}
+  C.dl=C.dl||{};C.dl[r.id]=[...okS].sort((a,b)=>a-b);saveCfg();btn.disabled=false;
+  msg.textContent=fail?T(`Done with ${fail} file(s) not downloaded — try again later.`,`انتهى، ولم يُحمَّل ${fail} ملف — حاول لاحقًا.`):T(`Done ✓ ${(bytes/1048576).toFixed(1)} MB downloaded. You can listen without internet.`,`تم ✓ حُمِّل ${(bytes/1048576).toFixed(1)} ميغابايت. يمكنك الاستماع بدون إنترنت.`);
+  offStat()}
+async function offDelete(){const r=reciters().find(x=>x.id===$("offRec").value);if(!r||!offOK())return;const list=offList(r.id);if(!list.length){$("offMsg").textContent=T("Nothing downloaded for this reciter.","لا توجد تنزيلات لهذا القارئ.");return}
+  if(!confirm(T(`Delete the offline audio of ${r.name} (${list.length} surahs)?`,`حذف الصوت المحمَّل لـ ${r.name} (${list.length} سورة)؟`)))return;
+  const cache=await caches.open(OFFC);for(const s of list){for(const u of await offUrls(r,s,Array.from({length:Q.s[s-1][3]},(_,i)=>i+1)))await cache.delete(u)}
+  delete C.dl[r.id];saveCfg();$("offMsg").textContent=T("Deleted.","تم الحذف.");offStat()}
+async function offFonts(){if(!offOK())return;if(!navigator.onLine){$("offMsg").textContent=T("Connect to the internet to download.","اتصل بالإنترنت للتحميل.");return}
+  const names=[...new Set(Q.m.map(p=>fname(p.f))),"QCF4_QBSML"],bar=$("offProg"),msg=$("offMsg");bar.classList.remove("hidden");let d=0,fail=0;
+  for(const n of names){try{const r=await fetch(`${FONT_BASE}${n}${n==="QCF4_QBSML"?"":"_W"}.woff2`,{mode:"cors"});if(!r.ok)fail++}catch(e){fail++}
+    d++;bar.firstElementChild.style.width=(100*d/names.length)+"%";msg.textContent=`${T("Mushaf pages","صفحات المصحف")} ${d}/${names.length}`}
+  if(!fail){C.fontsDl=1;saveCfg()}msg.textContent=fail?T("Some pages didn't download — try again.","لم تُحمَّل بعض الصفحات — حاول مرة أخرى."):T("Mushaf ready offline ✓","المصحف جاهز بدون إنترنت ✓");offStat()}
+async function offStat(){const r=reciters().find(x=>x.id===$("offRec").value);const n=r?offList(r.id).length:0;let st="";
+  try{const e=await navigator.storage.estimate();st=` · ${T("Used","المستخدم")}: ${(e.usage/1048576).toFixed(0)} MB`}catch(e){}
+  $("offStat").textContent=(r&&(r.type==="store"||r.type==="surah")?T("Stored inside the app ✓","محفوظ داخل التطبيق ✓"):`${T("Downloaded","المحمَّل")}: ${n}/114 ${T("surahs","سورة")}`)+` · ${T("Mushaf","المصحف")}: ${C.fontsDl?"✓":"—"}`+st}
+function offInit(){const so=Array.from({length:114},(_,i)=>`<option value="${i+1}">${i+1}. ${C.lang==="ar"?Q.s[i][0]:Q.s[i][1]}</option>`).join("");
+  const keep=$("offRec").value;$("offRec").innerHTML=reciters().filter(r=>r.id!=="me").map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");$("offRec").value=keep||C.listen.reciter||"";if(!$("offRec").value)$("offRec").selectedIndex=0;
+  const ks=$("offScope").value;$("offScope").innerHTML=[["cur",T("Current surah (Listen tab)","السورة الحالية (تبويب الاستماع)")],["juz",T("A juz","جزء")],["range",T("Surah from … to …","من سورة … إلى سورة …")],["all",T("Whole Quran (114 surahs)","القرآن كاملًا (١١٤ سورة)")]].map(([v,t])=>`<option value="${v}">${t}</option>`).join("");if(ks)$("offScope").value=ks;
+  if(!$("offFrom").options.length){$("offFrom").innerHTML=so;$("offTo").innerHTML=so;$("offTo").value="114";$("offJuz").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">${T("Juz","جزء")} ${i+1}</option>`).join("")}
+  const sc=$("offScope").value;$("offRange").classList.toggle("hidden",sc!=="range");$("offRange").style.display=sc==="range"?"grid":"none";$("offJuzBox").classList.toggle("hidden",sc!=="juz");
+  $("offCard").classList.toggle("hidden",!offOK());offStat()}
+$("offScope").onchange=offInit;$("offRec").onchange=offStat;$("offGo").onclick=offRun;$("offDel").onclick=offDelete;$("offFonts").onclick=offFonts;
 $("openDrawer").onclick=openDrawer;$("closeDrawer").onclick=()=>$("drawer").classList.add("hidden");
 $("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hidden")};
 
@@ -1061,7 +1132,7 @@ function applyHash(){const h=location.hash.slice(1);if(!h)return false;const q=n
   addEventListener("hashchange",()=>{if(applyHash())players.listen.render()});
   if(!document.querySelector("#t-record").classList.contains("hidden"))recShow();
   if(!IN_ART&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
-  if(!IN_ART&&location.protocol==="https:"&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(!IN_ART&&(location.protocol==="https:"||location.hostname==="localhost")&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 }
 </script>
