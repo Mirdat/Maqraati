@@ -1,0 +1,22 @@
+name: Split full-surah reciters into ayahs
+on:
+  workflow_dispatch:
+  push:
+    paths: ["scripts/**", ".github/workflows/build-reciters.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install numpy
+      - run: python3 scripts/build_split.py yasser_saudi scripts/saudi_yasser_pages.txt
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add data/ || true
+          git diff --cached --quiet || (git commit -m "Ayah timings: Yasser Ad-Dosari (Saudi Center)" && git push)

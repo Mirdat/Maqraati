@@ -365,7 +365,8 @@ const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِي
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
-ONLINE.push(...[[217,"bandar-baleela/r1",T("Bandar Baleela","بندر بليلة")],[92,"yasser-dosari/r1",T("Yasser Ad-Dosari · mp3quran","ياسر الدوسري — mp3quran")]].map(([read,f,n])=>({id:"mq_"+read,name:n,type:"mp3q",read,folder:`https://cdn.mp3quran.net/audio/${f}/`,builtin:1})));
+ONLINE.push({id:"ys_saudi",name:T("Yasser Ad-Dosari · Saudi Center","ياسر الدوسري — المركز السعودي"),type:"json",data:"data/yasser_saudi.json",src:"tilawatalharamain.com",builtin:1});
+ONLINE.push(...[[217,"bandar-baleela/r1",T("Bandar Baleela","بندر بليلة")]].map(([read,f,n])=>({id:"mq_"+read,name:n,type:"mp3q",read,folder:`https://cdn.mp3quran.net/audio/${f}/`,builtin:1})));
 const mqMem={};
 async function mqTiming(read,s){const k=`mqt:${read}:${s}`;if(mqMem[k])return mqMem[k];
   try{const c=localStorage.getItem(k);if(c)return mqMem[k]=JSON.parse(c)}catch(e){}
@@ -415,7 +416,7 @@ const Store={k:new Set(),ok:true,
   async surl(rid,s){const k=`${rid}:S:${s}`;if(!this.su[k]){const b=await IDB.get(k);if(!b)return null;this.su[k]=URL.createObjectURL(b)}return this.su[k]},
   async seg(rid,s,a){const t=this.T[rid]?.[s]?.segs?.[a-1];if(!t)return null;const u=await this.surl(rid,s);return u?{u,st:t[0],en:t[1]}:null}
 };
-const hasAudio=(r,s,a)=>r.type==="url"||r.type==="mp3q"?true:r.type==="surah"?Store.hasSeg(r.id,s,a):Store.has(r.id,s,a);
+const hasAudio=(r,s,a)=>r.type==="url"||r.type==="mp3q"||r.type==="json"?true:r.type==="surah"?Store.hasSeg(r.id,s,a):Store.has(r.id,s,a);
 
 /* ---------- full-surah recordings → ayahs (pause detection) ---------- */
 async function analyse(blob){
@@ -500,7 +501,11 @@ function fitPage(el){el.style.fontSize="30px";el.classList.add("measure");
 addEventListener("resize",()=>document.querySelectorAll(".mqp").forEach(fitPage));
 
 const reciters=()=>[...(IN_ART?[]:ONLINE),...C.custom];
+const jsonMem={};
 async function srcOf(r,s,a){
+  if(r.type==="json"){if(!jsonMem[r.data])jsonMem[r.data]=fetch(r.data+"?v="+Math.floor(Date.now()/36e5)).then(x=>x.ok?x.json():null).catch(()=>null);
+    const d=await jsonMem[r.data];if(!d){jsonMem[r.data]=null;toast(T("This reciter is still being prepared — try again later","هذا القارئ ما زال قيد التجهيز — حاول لاحقًا"));return null}
+    const e=d[s];if(!e)return null;const g=e.segs[a-1];return g?{u:e.u,st:g[0],en:g[1]}:null}
   if(r.type==="mp3q"){const t=await mqTiming(r.read,s);if(!t){toast(T("Couldn't load this reciter's ayah timings — check the internet","تعذّر تحميل توقيت الآيات لهذا القارئ — تحقق من الإنترنت"));return null}const x=t[a];return x?{u:`${r.folder}${pad(s)}.mp3`,st:x[0],en:x[1]}:null}
   if(r.type==="surah")return Store.seg(r.id,s,a);
   if(r.type==="url")return r.pattern.replace(/\{sss\}/g,pad(s)).replace(/\{aaa\}/g,pad(a)).replace(/\{s\}/g,s).replace(/\{a\}/g,a);
@@ -769,7 +774,7 @@ $("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hid
 
 function renderReciters(){
   const rs=reciters();
-  $("rList").innerHTML=rs.length?rs.map(r=>`<div class="ritem"><span class="av">${esc((r.name.match(/[A-Za-z\u0600-\u06FF]/)||["ق"])[0])}</span><div><b>${esc(r.name)}</b><small>${r.builtin?(r.type==="mp3q"?T("Online · mp3quran.net (split by ayah)","عبر الإنترنت · mp3quran.net (مقسّم بالآيات)"):T("Online · everyayah.com","عبر الإنترنت · everyayah.com")):r.type==="url"?esc(r.pattern):r.type==="surah"?`${Store.surahs(r.id).length} ${T("surahs (full-surah recordings)","سورة (تلاوات كاملة)")}`:`${Store.total(r.id)} ${T("ayah files","ملف آية")}`}</small></div>${r.builtin?"":(r.type==="store"?`<button data-more="${esc(r.id)}">${T("+ Files","+ ملفات")}</button>`:"")+(r.type==="surah"?`<button data-smore="${esc(r.id)}">${T("+ Surahs","+ سور")}</button><button data-check="${esc(r.id)}">${T("Check","مراجعة")}</button>`:"")+`<button data-del="${esc(r.id)}">${T("Delete","حذف")}</button>`}</div>`).join(""):`<p>${T("No reciters yet. Import a reciter's ayah files below.","لا يوجد قرّاء بعد. استورد ملفات آيات قارئ من الأسفل.")}</p>`;
+  $("rList").innerHTML=rs.length?rs.map(r=>`<div class="ritem"><span class="av">${esc((r.name.match(/[A-Za-z\u0600-\u06FF]/)||["ق"])[0])}</span><div><b>${esc(r.name)}</b><small>${r.builtin?(r.type==="json"?T("Online · Saudi Center for Quranic Recitations (split by ayah)","عبر الإنترنت · المركز السعودي للتلاوات القرآنية (مقسّم بالآيات)"):r.type==="mp3q"?T("Online · mp3quran.net (split by ayah)","عبر الإنترنت · mp3quran.net (مقسّم بالآيات)"):T("Online · everyayah.com","عبر الإنترنت · everyayah.com")):r.type==="url"?esc(r.pattern):r.type==="surah"?`${Store.surahs(r.id).length} ${T("surahs (full-surah recordings)","سورة (تلاوات كاملة)")}`:`${Store.total(r.id)} ${T("ayah files","ملف آية")}`}</small></div>${r.builtin?"":(r.type==="store"?`<button data-more="${esc(r.id)}">${T("+ Files","+ ملفات")}</button>`:"")+(r.type==="surah"?`<button data-smore="${esc(r.id)}">${T("+ Surahs","+ سور")}</button><button data-check="${esc(r.id)}">${T("Check","مراجعة")}</button>`:"")+`<button data-del="${esc(r.id)}">${T("Delete","حذف")}</button>`}</div>`).join(""):`<p>${T("No reciters yet. Import a reciter's ayah files below.","لا يوجد قرّاء بعد. استورد ملفات آيات قارئ من الأسفل.")}</p>`;
   $("urlCard").classList.toggle("hidden",IN_ART);
   $("storeNote").textContent=T("All audio is kept inside this app on this phone. Nothing is sent to Google Drive or any other app.","كل الأصوات محفوظة داخل هذا التطبيق على هذا الهاتف، ولا يُرسل شيء إلى أي تطبيق آخر.");
 }
