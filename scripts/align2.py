@@ -118,6 +118,33 @@ def mp3_index(data):
     if offs and any(t in data[offs[0]:offs[0] + 200] for t in (b"Xing", b"Info")): offs = offs[1:]
     return offs, sr
 
+ALG = os.environ.get("ALG", "v3")
+
+def place_v3(em, W):
+    """Ayahs in order; each ayah is force-aligned together with the next ayah inside a window that grows with
+    the reciter's own pace. The next ayah's words take the audio after this ayah, so the end of every ayah is
+    decided by real speech, and a phrase that repeats (Al-Fatihah 1 & 3, the refrain of Ar-Rahman) cannot
+    be matched in the wrong place."""
+    T = em.shape[0]; n = len(W); Ls = [max(1, sum(len(w) for w in wl)) for wl in W]
+    r0 = min(30.0, max(3.0, .8 * T / sum(Ls))); rates = []; starts, ends, scores = [None] * n, [None] * n, [0.0] * n; f0 = 0
+    for a in range(n):
+        r = float(np.median(rates[-15:])) if len(rates) >= 3 else r0
+        B = W[a + 1] if a + 1 < n else []; LB = Ls[a + 1] if a + 1 < n else 0
+        pad = (25 if a == 0 else 5) * FPS; res = None; grow = 1.0
+        for _ in range(4):
+            f1 = int(min(T, f0 + grow * 2.6 * (Ls[a] + LB) * r + pad))
+            res = force(em, f0, f1, W[a] + B)
+            if res is not None or f1 >= T: break
+            grow *= 1.6
+        if res is None:
+            f1 = T; res = force(em, f0, T, W[a]) or ([f0] * len(W[a]), [f0] * len(W[a]), 0.0); B = []
+        st, en, sc = res; k = len(W[a])
+        starts[a], ends[a], scores[a] = st[:k], en[:k], sc
+        span = en[k - 1] - st[0]
+        if span > 0: rates.append(span / Ls[a])
+        f0 = int(en[k - 1]) if B else f0
+    return starts, ends, scores
+
 def align_surah(x, s):
     n = len(QPC[s - 1]); W = [words(s, a) for a in range(1, n + 1)]
     em = emissions(x); T = em.shape[0]; dur = len(x) / SR
@@ -138,7 +165,8 @@ def align_surah(x, s):
     rs = [T] * n; re_ = [0] * n
     for i, a in enumerate(own): rs[a] = min(rs[a], rf[i]); re_[a] = max(re_[a], rf[i])
     starts, ends, scores = [], [], []; prev = 0
-    for a in range(n):
+    if ALG == "v3": starts, ends, scores = place_v3(em, W)
+    for a in (range(n) if ALG != "v3" else []):
         lim = int(rs[a + 1]) + 30 if a + 1 < n else T
         f0 = int(max(prev, rs[a] - 60)); f1 = int(min(T, max(re_[a] + 110, f0 + 20), max(lim, f0 + 20)))
         need = 2 * sum(len(w) for w in W[a]) + 10
@@ -245,6 +273,8 @@ def run_calib(rid, surahs):
                 if len(seg) >= 3 and 1 <= seg[0] <= len(w): e2.append(w[seg[0] - 1] + t0v - seg[1] / 1000)
         e2 = np.array(e2) if e2 else np.zeros(1); ayah_errs.extend(e2.tolist())
         print(f"   per-ayah files: bias {np.median(e2):+.3f}s |err| median {np.median(abs(e2)):.3f}s p90 {np.percentile(abs(e2), 90):.3f}s", flush=True)
+        ast = np.array([segs[int(v["verse_key"].split(":")[1]) - 1][0] - v["timestamp_from"] / 1000 for v in d["verse_timings"]])
+        print(f"   ayah starts vs ref: median {np.median(ast):+.3f}s |err| p90 {np.percentile(abs(ast), 90):.3f}s worst {ast[np.argmax(abs(ast))]:+.2f}s", flush=True)
         e1 = np.array(e1); errs += e1.tolist()
         print(f"surah {s}: {len(x) / SR:.0f}s audio in {time.time() - t0:.0f}s; word start error median {np.median(e1):+.3f}s, "
               f"|err| median {np.median(abs(e1)):.3f}s p90 {np.percentile(abs(e1), 90):.3f}s, >0.3s {np.mean(abs(e1) > .3) * 100:.1f}%", flush=True)
