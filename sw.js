@@ -5,7 +5,7 @@
      and served with byte ranges so the player can seek inside a surah file. */
 const V = "maqrati-v4", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio";
 const SHELL = ["./", "./index.html", "./quran.json", "./mushaf.json", "./manifest.json", "./icon-192.png", "./icon-512.png",
-  "./data/yasser_saudi.json", "./data/usama.json", "./data/bandar.json"];
+  "./data/yasser_saudi.json", "./data/usama.json", "./data/bandar.json", "./data/husary_iza3a.json"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

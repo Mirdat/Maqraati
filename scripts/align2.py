@@ -199,14 +199,26 @@ def src_surah(rec, s):
     if rec == "usama": return f"https://media.way2quran.com/osama-muhammad-abu-zaid/hafs-an-asim/{s:03d}.mp3", True
     if rec == "yasser_saudi": return json.load(open("data/yasser_saudi.json"))[str(s)]["u"], False
     if rec == "bandar": return f"https://cdn.mp3quran.net/audio/bandar-baleela/r1/{s:03d}.mp3", True
+    if rec == "husary_iza3a": return f"https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree_iza3a/{s:03d}.mp3", True
     raise SystemExit("unknown reciter " + rec)
 
+def describe(url, data):
+    """how the file is encoded and whether a browser may read it (CORS), printed once per job"""
+    offs, sr = mp3_index(data); sizes = {offs[i + 1] - offs[i] for i in range(min(len(offs) - 1, 3000))}
+    tag = [t.decode() for t in (b"Xing", b"Info", b"VBRI") if t in data[:20000]]
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers={"Origin": "https://mirdat.github.io", "User-Agent": "Mozilla/5.0"}), timeout=30)
+        acao = r.headers.get("Access-Control-Allow-Origin")
+    except Exception as e: acao = f"? {e}"
+    print(f"format: {'VBR' if len(sizes) > 3 else 'CBR'} ({len(sizes)} frame sizes), header {tag or 'none'}, sample rate {sr}, CORS {acao}", flush=True)
+
 def run_surah(rec, tag, surahs):
-    out = {}; os.makedirs("data/parts", exist_ok=True)
+    out = {}; os.makedirs("data/parts", exist_ok=True); first = True
     for s in surahs:
         t0 = time.time()
         try:
             url, ranges = src_surah(rec, s); data = get(url); x = decode(data)
+            if first: describe(url, data); first = False
             segs, wt, sc, sim = align_surah(x, s)
             e = {"u": url, "segs": segs, "w": wt, "q": round(float(np.mean(sc)), 3), "sim": round(sim, 3)}
             if ranges:
