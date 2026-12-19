@@ -1,0 +1,45 @@
+name: Precise ayah and word timings (speech alignment)
+on:
+  workflow_dispatch:
+  push:
+    paths: ["scripts/align.py", ".github/workflows/align.yml"]
+permissions:
+  contents: write
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - {tag: test, surahs: "1,112,114,36"}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-wav2vec2-ar
+      - run: python3 scripts/align.py ${{ matrix.part.tag }} "${{ matrix.part.surahs }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.part.tag }}
+          path: data/parts/
+  merge:
+    needs: align
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+      - run: python3 scripts/merge_parts.py
+      - run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add data/yasser_saudi.json
+          git diff --cached --quiet || (git commit -m "Precise ayah and word timings: Yasser Ad-Dosari (Saudi Center)" && git pull --rebase && git push)
