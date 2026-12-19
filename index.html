@@ -131,7 +131,8 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 .mqp .hd{justify-content:center!important;font-size:1.15em;color:var(--gold)}
 .mqp .bs{justify-content:center!important}
 .mqp .w,.mq1 .w{border-radius:6px;cursor:pointer;transition:background .25s}
-.mqp .w.cur{background:var(--hi)}
+.mqp .w.cur{background:color-mix(in srgb,var(--hi) 45%,transparent)}
+.mq1 .w.hw,.mqp .w.hw{background:var(--hi);box-shadow:inset 0 -3px 0 var(--gold)}
 .tr{font-size:17px;line-height:1.6;border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
 .tr b{color:var(--gold)}
 .ctrl{display:flex;align-items:center;justify-content:center;gap:26px;margin:20px 0 14px}
@@ -704,14 +705,27 @@ class Player{
     const pg=Q.p[s-1][a-1];
     this.$("pinfo").textContent=`${s}:${a} · ${T("Page","صفحة")} ${pg} · ${T("Juz","جزء")} ${Q.j[s-1][a-1]}`;
     this.$("sname").textContent="سورة "+Q.s[s-1][0];
-    const box=this.$("verse"),tok=this.tok=(this.tok||0)+1;
+    const box=this.$("verse"),tok=this.tok=(this.tok||0)+1;this.hlKey=null;
     (S.page?renderPage(box,pg,gid(s,a)):renderAyah(box,s,a)).then(()=>{if(tok===this.tok&&S.page)box.querySelector(".cur")?.scrollIntoView({block:"nearest",behavior:"smooth"})});
     this.$("tr").classList.toggle("hidden",!S.tr||LANG==="ar");
     this.$("tr").innerHTML=`<b>${a}.</b> ${esc(Q.e[s-1][a-1])}`;
   }
-  progress(){if(!this.P)return;const arc=this.$("arc");const f=A.duration?A.currentTime/A.duration:0;arc.setAttribute("stroke-dashoffset",295.3*(1-f))}
+  progress(){if(!this.P||this.P.gap)return;const arc=this.$("arc");const st=this.seg?this.seg.st:0,du=this.seg?this.seg.en-this.seg.st:(A.duration||0);const f=du?Math.min(1,Math.max(0,(A.currentTime-st)/du)):0;arc.setAttribute("stroke-dashoffset",295.3*(1-f));this.hlWord(f,du)}
+  /* highlight the word being recited: words share the ayah's time by their length */
+  hlWord(f,du){const P=this.P;if(!P)return;const{s,a}=P.list[P.i]||{};if(!s)return;const box=this.$("verse");
+    const key=`${s}:${a}:${box.className}:${box._tok}`;
+    if(this.hlKey!==key){this.hlKey=key;const g=gid(s,a);let els=[...box.querySelectorAll(box.classList.contains("mqp")?`.w[data-g="${g}"]`:".w")];
+      if(els.length>1)els=els.slice(0,-1);
+      const toks=Q.t[s-1][a-1].split(/\s+/).filter(t=>/[\u0621-\u064A]/.test(t));
+      const w=toks.length===els.length?toks.map(t=>t.replace(/[^\u0621-\u064A]/g,"").length+1):els.map(()=>1);
+      const tot=w.reduce((x,y)=>x+y,0);let c=0;this.hl={els,cum:w.map(x=>(c+=x)/tot),cur:-1}}
+    const H=this.hl;if(!H||!H.els.length)return;
+    const lead=du>2?.12/du:0,tail=du>2?.3/du:0,ff=(f-lead)/Math.max(.01,1-lead-tail);
+    let i=H.cum.findIndex(c=>ff<c);if(i<0)i=H.els.length-1;if(ff<0)i=0;
+    if(i!==H.cur){if(H.cur>=0&&H.els[H.cur])H.els[H.cur].classList.remove("hw");H.els[i].classList.add("hw");H.cur=i}}
 }
-[AA,AV].forEach(EL=>{
+let hlRaf=0;function hlLoop(){cancelAnimationFrame(hlRaf);const step=()=>{if(active&&active.P&&!A.paused&&!document.hidden){active.progress();hlRaf=requestAnimationFrame(step)}};hlRaf=requestAnimationFrame(step)}
+[AA,AV].forEach(EL=>{EL.addEventListener("playing",e=>{if(e.target===A)hlLoop()});
 EL.addEventListener("playing",e=>{if(e.target===A&&active&&active.P)active.P.miss=0});
 EL.addEventListener("ended",e=>{if(e.target!==A||!active||!active.P)return;if(active.P.gap)return active.gapDone();if(!(active.seg&&active.P.t))active.ended()});
 EL.addEventListener("play",e=>e.target===A&&active&&active.icon(true));
