@@ -189,6 +189,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 .chk input{width:22px;height:22px;accent-color:var(--gold)}
 .sh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px}
 .sh h3{margin:0;font-size:16px;font-weight:600}.sh .ar{color:var(--gold);font-size:17px}
+.fxrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin-top:16px;font-size:15px;font-weight:600}
 .howto ol{margin:6px 0 0;padding-inline-start:20px;display:grid;gap:6px;font-size:15px}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
 .nav button{width:50px;height:50px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;flex:none}
@@ -245,6 +246,9 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
     <button class="btn ghost" id="rDel"><span class="L-en">Delete</span><span class="L-ar">حذف</span></button>
   </div>
   <label class="chk"><input type="checkbox" id="rAuto"> <span class="L-en">Move to the next ayah after each recording</span><span class="L-ar">الانتقال إلى الآية التالية بعد كل تسجيل</span></label>
+  <div class="fxrow"><span><span class="L-en">Voice effect</span><span class="L-ar">تحسين الصوت</span></span>
+    <div class="seg" id="rFx" style="margin:0"><button data-fx="off"><span class="L-en">Off</span><span class="L-ar">بدون</span></button><button data-fx="studio"><span class="L-en">Studio</span><span class="L-ar">استوديو</span></button><button data-fx="masjid"><span class="L-en">Masjid</span><span class="L-ar">مسجد</span></button></div></div>
+  <p class="note" style="margin-top:6px"><span class="L-en">Studio adds bass, warmth and a light echo, like reciting on a good microphone. Masjid adds a deeper echo, like a mosque.</span><span class="L-ar">«استوديو» يضيف عمقًا ودفئًا وصدى خفيفًا كأنك تقرأ على ميكروفون جيد، و«مسجد» يضيف صدى أعمق كصوت المسجد.</span></p>
   <label class="chk"><input type="checkbox" id="rClean"> <span class="L-en">Clean up each recording: reduce background noise and cut the breath and silence before and after the ayah</span><span class="L-ar">تنقية كل تسجيل: تقليل الضوضاء وحذف النَّفَس والصمت قبل الآية وبعدها</span></label>
   <div class="card howto" id="howto">
     <div class="sh"><h3><span class="L-en">How to add your recitation</span><span class="L-ar">طريقة التسجيل</span></h3></div>
@@ -776,7 +780,9 @@ function recInit(){
    const setA=v=>{C.rec.a=Math.min(N(C.rec.s),Math.max(1,v|0||1));saveCfg();recShow()};
    m.onclick=()=>setA(C.rec.a-1);p.onclick=()=>setA(C.rec.a+1);inp.onfocus=()=>inp.select();inp.onchange=()=>setA(+inp.value)}
   $("rPrev").onclick=()=>moveRec(-1);$("rNext").onclick=()=>moveRec(1);
-  $("rAuto").checked=C.rec.auto;$("rClean").checked=C.rec.clean!==false;$("rClean").onchange=e=>{C.rec.clean=e.target.checked;saveCfg()};$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
+  $("rAuto").checked=C.rec.auto;$("rClean").checked=C.rec.clean!==false;
+  const fxShow=()=>$("rFx").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")));fxShow();
+  $("rFx").onclick=e=>{const b=e.target.closest("[data-fx]");if(b){C.rec.fx=b.dataset.fx;saveCfg();fxShow()}};$("rClean").onchange=e=>{C.rec.clean=e.target.checked;saveCfg()};$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
   if(!CAN_MIC){$("recLbl").textContent=T("Import","استيراد");$("recBtn").querySelector("svg").outerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';$("rPick").classList.add("hidden")}else $("howto").classList.add("hidden");
   $("recBtn").onclick=recPress;
   $("capIn").onchange=()=>gotMany($("capIn"));$("pickIn").onchange=()=>gotMany($("pickIn"));
@@ -831,16 +837,39 @@ function renderProgress(){
   $("surahProg").innerHTML=rows.length?rows.map(([s,n])=>{const pc=Math.round(n/N(s)*100);return `<button data-s="${s}"><span class="no">${s}</span><span><span class="nm"><span>${esc(sName(s))} <small style="color:var(--mute);font-weight:400">${n}/${N(s)}</small></span>${LANG==="ar"?"":`<span class="ar">${esc(Q.s[s-1][0])}</span>`}</span><span class="sb"><i style="width:${pc}%"></i></span></span><span class="pc${pc===100?" full":""}">${pc}%</span></button>`}).join(""):`<div class="empty"><p>${T("No recordings yet. Start in the Record tab, or tap “All 114”.","لا توجد تسجيلات بعد. ابدأ من تبويب التسجيل، أو اضغط «الكل».")}</p></div>`;
 }
 /* ---------- recording clean-up: filter, noise gate, trim breath/silence, normalise ---------- */
-async function prepRec(blob){if(C.rec.clean===false)return blob;try{return (await cleanAudio(blob))||blob}catch(e){return blob}}
+async function prepRec(blob){
+  const fx=C.rec.fx||"studio",clean=C.rec.clean!==false;if(!clean&&fx==="off")return blob;
+  try{let r=clean?await cleanAudio(blob):null;
+    if(!r){const SR=22050,buf=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer());r={y:buf.getChannelData(0),SR}}
+    const y=fx==="off"?r.y:await voiceFx(r.y,r.SR,fx);return wavBlob(y,r.SR)}catch(e){return blob}}
+/* warm "microphone" sound: bass, presence, compression and reverb */
+function makeIR(SR,sec,bright){const n=Math.floor(SR*sec),b=new Float32Array(n);let lp=0;const a=bright?.55:.25;
+  for(let i=0;i<n;i++){const t=i/SR,env=Math.pow(1-i/n,2.2)*Math.exp(-t*(3/sec));lp+=a*((Math.random()*2-1)-lp);b[i]=lp*env}
+  [[.011,.5],[.019,.38],[.029,.3],[.041,.22]].forEach(([d,g])=>{const k=Math.floor(d*SR*(sec>1.5?2.2:1));if(k<n)b[k]+=g});return b}
+async function voiceFx(y,SR,preset){
+  const P=preset==="masjid"?{tail:2.2,ir:2.4,wet:.34,bass:7}:{tail:.9,ir:1.0,wet:.16,bass:6};
+  const len=y.length+Math.floor(P.tail*SR),off=new OfflineAudioContext(1,len,SR);
+  const src=off.createBufferSource(),bf=off.createBuffer(1,y.length,SR);bf.copyToChannel(y,0);src.buffer=bf;
+  const f=(type,fr,g,q)=>{const n=off.createBiquadFilter();n.type=type;n.frequency.value=fr;if(g!=null)n.gain.value=g;if(q)n.Q.value=q;return n};
+  const bass=f("lowshelf",170,P.bass),mud=f("peaking",320,-2.5,1.1),pres=f("peaking",3200,3,.9),air=f("highshelf",8500,2.5);
+  const comp=off.createDynamicsCompressor();comp.threshold.value=-24;comp.knee.value=10;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.22;
+  const make=off.createGain();make.gain.value=1.6;
+  const dry=off.createGain();dry.gain.value=1;const wet=off.createGain();wet.gain.value=P.wet;
+  const conv=off.createConvolver();const ir=off.createBuffer(1,Math.floor(SR*P.ir),SR);ir.copyToChannel(makeIR(SR,P.ir,preset!=="masjid"),0);conv.normalize=true;conv.buffer=ir;
+  src.connect(bass);bass.connect(mud);mud.connect(pres);pres.connect(air);air.connect(comp);comp.connect(make);
+  make.connect(dry);make.connect(conv);conv.connect(wet);dry.connect(off.destination);wet.connect(off.destination);src.start();
+  const out=(await off.startRendering()).getChannelData(0);let pk=0;for(let i=0;i<out.length;i++)pk=Math.max(pk,Math.abs(out[i]));
+  const k=pk>0?.89/pk:1,fade=Math.floor(SR*.35);for(let i=0;i<out.length;i++){out[i]*=k;if(i>out.length-fade)out[i]*=(out.length-i)/fade}
+  return out}
 async function cleanAudio(blob){
-  const SR=16000,ab=await blob.arrayBuffer();
+  const SR=22050,ab=await blob.arrayBuffer();
   const buf=await new OfflineAudioContext(1,1,SR).decodeAudioData(ab);if(buf.duration<.3)return null;
   const off=new OfflineAudioContext(1,buf.length,SR),src=off.createBufferSource();src.buffer=buf;
   const hp=off.createBiquadFilter();hp.type="highpass";hp.frequency.value=90;hp.Q.value=.7;
   const lp=off.createBiquadFilter();lp.type="lowpass";lp.frequency.value=7200;
   const hum=off.createBiquadFilter();hum.type="notch";hum.frequency.value=50;hum.Q.value=8;
   src.connect(hp);hp.connect(hum);hum.connect(lp);lp.connect(off.destination);src.start();
-  const x=(await off.startRendering()).getChannelData(0),W=320,F=Math.floor(x.length/W);
+  const x=(await off.startRendering()).getChannelData(0),W=441,F=Math.floor(x.length/W);
   const E=new Float32Array(F),Z=new Float32Array(F);
   for(let f=0;f<F;f++){let s=0,z=0;for(let i=f*W;i<(f+1)*W;i++){s+=x[i]*x[i];if(i>f*W&&(x[i]>=0)!==(x[i-1]>=0))z++}E[f]=Math.sqrt(s/W);Z[f]=z/W}
   const so=Float32Array.from(E).sort(),pc=q=>so[Math.floor(q*(F-1))];
@@ -856,9 +885,9 @@ async function cleanAudio(blob){
   for(let f=1;f<F;f++)g[f]=Math.max(g[f],g[f-1]*.85);for(let f=F-2;f>=0;f--)g[f]=Math.max(g[f],g[f+1]*.7);
   const y=new Float32Array(n);let pk=0;
   for(let i=0;i<n;i++){const j=s0+i,f=Math.min(F-1,Math.floor(j/W)),f2=Math.min(F-1,f+1),t=(j%W)/W;y[i]=x[j]*(g[f]*(1-t)+g[f2]*t);pk=Math.max(pk,Math.abs(y[i]))}
-  const fade=Math.min(n>>1,240),k=pk>0?Math.min(8,.89/pk):1;
+  const fade=Math.min(n>>1,330),k=pk>0?Math.min(8,.89/pk):1;
   for(let i=0;i<n;i++){let v=y[i]*k;if(i<fade)v*=i/fade;if(i>n-fade)v*=(n-i)/fade;y[i]=v}
-  return wavBlob(y,SR);
+  return{y,SR};
 }
 function wavBlob(y,SR){const n=y.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
