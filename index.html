@@ -731,7 +731,10 @@ class Player{
     const H=this.hl;if(!H||!H.els.length)return;
     const lead=du>2?.12/du:0,tail=du>2?.3/du:0,ff=(f-lead)/Math.max(.01,1-lead-tail);
     let i=H.cum.findIndex(c=>ff<c);if(i<0)i=H.els.length-1;if(ff<0)i=0;
-    if(i!==H.cur){if(H.cur>=0&&H.els[H.cur])H.els[H.cur].classList.remove("hw");H.els[i].classList.add("hw");H.cur=i}}
+    if(i!==H.cur){if(H.cur>=0&&H.els[H.cur])H.els[H.cur].classList.remove("hw");const el=H.els[i];el.classList.add("hw");H.cur=i;
+      /* keep the highlighted word on screen: follow it down long ayahs and pages */
+      if(!document.hidden){const r=el.getBoundingClientRect(),top=(document.querySelector(".bar")?.offsetHeight||70)+12,bot=innerHeight-((document.querySelector(".tabs")?.offsetHeight||84)+16);
+        if(r.top<top||r.bottom>bot)scrollBy({top:r.top-(top+(bot-top)*.3),behavior:"smooth"})}}}
 }
 let hlRaf=0;function hlLoop(){cancelAnimationFrame(hlRaf);const step=()=>{if(active&&active.P&&!A.paused&&!document.hidden){active.progress();hlRaf=requestAnimationFrame(step)}};hlRaf=requestAnimationFrame(step)}
 [AA,AV].forEach(EL=>{EL.addEventListener("playing",e=>{if(e.target===A)hlLoop()});
