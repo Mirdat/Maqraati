@@ -568,6 +568,7 @@ class Player{
         <button class="tg" data-t="page"><span><span class="L-en">Page view</span><span class="L-ar">عرض الصفحة</span></span><span class="sw"></span></button>
         <button class="tg L-en" data-t="tr"><span><span class="L-en">Translation</span><span class="L-ar">الترجمة</span></span><span class="sw"></span></button>
         <button class="tg" data-t="next"><span><span class="L-en">Next surah</span><span class="L-ar">السورة التالية</span></span><span class="sw"></span></button>
+        ${this.fixed?`<div class="tg" style="grid-column:1/-1"><span><span class="L-en">Voice effect</span><span class="L-ar">تحسين الصوت</span></span><div class="seg" data-r="fx2" style="margin:0;flex:1;max-width:260px"><button data-fx="off"><span class="L-en">Off</span><span class="L-ar">بدون</span></button><button data-fx="studio"><span class="L-en">Studio</span><span class="L-ar">استوديو</span></button><button data-fx="masjid"><span class="L-en">Masjid</span><span class="L-ar">مسجد</span></button></div></div><div class="note" data-r="fxmsg2" style="grid-column:1/-1;margin:0"></div>`:""}
         <button class="tg" data-r="copy" style="grid-column:1/-1;justify-content:center"><span class="L-en">Copy ayah</span><span class="L-ar">نسخ الآية</span></button>
       </div>
     </div>`;
@@ -578,6 +579,8 @@ class Player{
     this.$("surah").onchange=e=>{this.S.surah=+e.target.value;this.S.from=1;this.S.to=N(this.S.surah);saveCfg();this.render()};
     if(!this.fixed)this.$("rec").onchange=e=>{this.S.reciter=e.target.value;saveCfg()};
     this.$("add").onclick=openDrawer;
+    if(this.fixed)this.$("fx2").onclick=async e=>{const b=e.target.closest("[data-fx]");if(!b||refxBusy||b.dataset.fx===(C.rec.fx||"studio"))return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();
+      const P=this.P;await refxAll(this.$("fxmsg2"));if(P&&this.P===P){P.ar=1;this.play()}};
     if(this.fixed)this.$("fx").onclick=async e=>{const b=e.target.closest("[data-fx]");if(!b||refxBusy)return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();await refxAll(this.$("fxmsg"))};
     this.$("go").onclick=()=>this.start();
     this.$("pp").onclick=()=>this.toggle();
@@ -864,7 +867,7 @@ function makeIR(SR,sec,bright){const n=Math.floor(SR*sec),b=new Float32Array(n);
   for(let i=0;i<n;i++){const t=i/SR,env=Math.pow(1-i/n,2.2)*Math.exp(-t*(3/sec));lp+=a*((Math.random()*2-1)-lp);b[i]=lp*env}
   [[.011,.5],[.019,.38],[.029,.3],[.041,.22]].forEach(([d,g])=>{const k=Math.floor(d*SR*(sec>1.5?2.2:1));if(k<n)b[k]+=g});return b}
 async function voiceFx(y,SR,preset){
-  const P=preset==="masjid"?{tail:2.2,ir:2.4,wet:.34,bass:7}:{tail:.9,ir:1.0,wet:.16,bass:6};
+  const P=preset==="masjid"?{tail:3.4,ir:3.0,wet:.42,bass:7,echo:.3}:{tail:.9,ir:1.0,wet:.16,bass:6,echo:0};
   const len=y.length+Math.floor(P.tail*SR),off=new OfflineAudioContext(1,len,SR);
   const src=off.createBufferSource(),bf=off.createBuffer(1,y.length,SR);bf.copyToChannel(y,0);src.buffer=bf;
   const f=(type,fr,g,q)=>{const n=off.createBiquadFilter();n.type=type;n.frequency.value=fr;if(g!=null)n.gain.value=g;if(q)n.Q.value=q;return n};
@@ -874,7 +877,10 @@ async function voiceFx(y,SR,preset){
   const dry=off.createGain();dry.gain.value=1;const wet=off.createGain();wet.gain.value=P.wet;
   const conv=off.createConvolver();const ir=off.createBuffer(1,Math.floor(SR*P.ir),SR);ir.copyToChannel(makeIR(SR,P.ir,preset!=="masjid"),0);conv.normalize=true;conv.buffer=ir;
   src.connect(bass);bass.connect(mud);mud.connect(pres);pres.connect(air);air.connect(comp);comp.connect(make);
-  make.connect(dry);make.connect(conv);conv.connect(wet);dry.connect(off.destination);wet.connect(off.destination);src.start();
+  make.connect(dry);make.connect(conv);conv.connect(wet);dry.connect(off.destination);wet.connect(off.destination);
+  if(P.echo){const d=off.createDelay(1);d.delayTime.value=.27;const fb=off.createGain();fb.gain.value=.42;const lpE=f("lowpass",2600);const eg=off.createGain();eg.gain.value=P.echo;
+    make.connect(d);d.connect(lpE);lpE.connect(fb);fb.connect(d);lpE.connect(eg);eg.connect(conv);eg.connect(off.destination)}
+  src.start();
   const out=(await off.startRendering()).getChannelData(0);let pk=0;for(let i=0;i<out.length;i++)pk=Math.max(pk,Math.abs(out[i]));
   const k=pk>0?.89/pk:1,fade=Math.floor(SR*.35);for(let i=0;i<out.length;i++){out[i]*=k;if(i>out.length-fade)out[i]*=(out.length-i)/fade}
   return out}
