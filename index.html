@@ -506,7 +506,7 @@ async function srcOf(r,s,a){
   if(r.type==="json"){if(!jsonMem[r.data])jsonMem[r.data]=fetch(r.data+"?v="+Math.floor(Date.now()/36e5)).then(x=>x.ok?x.json():null).catch(()=>null);
     const d=await jsonMem[r.data];if(!d){jsonMem[r.data]=null;toast(T("This reciter is still being prepared — try again later","هذا القارئ ما زال قيد التجهيز — حاول لاحقًا"));return null}
     const e=d[s];if(!e)return null;const g=e.segs[a-1];if(!g)return null;const o={u:e.u,st:g[0],en:g[1]};
-    if(r.words){const k=r.words+"/"+s+".json";if(!(k in jsonMem))jsonMem[k]=fetch(k).then(x=>x.ok?x.json():null).catch(()=>null);const wd=await jsonMem[k];if(wd&&wd.w&&wd.w[a-1])o.w=wd.w[a-1]}
+    if(r.words){const k=r.words+"/"+s+".json";if(!(k in jsonMem))jsonMem[k]=fetch(k).then(x=>x.ok?x.json():null).catch(()=>null);const wd=await jsonMem[k];if(wd&&wd.w&&wd.w[a-1]){o.w=wd.w[a-1];if(wd.e&&wd.e[a])o.e=wd.e[a]}}
     return o}
   if(r.type==="mp3q"){const t=await mqTiming(r.read,s);if(!t){toast(T("Couldn't load this reciter's ayah timings — check the internet","تعذّر تحميل توقيت الآيات لهذا القارئ — تحقق من الإنترنت"));return null}const x=t[a];return x?{u:`${r.folder}${pad(s)}.mp3`,st:x[0],en:x[1]}:null}
   if(r.type==="surah")return Store.seg(r.id,s,a);
@@ -739,7 +739,9 @@ class Player{
     const lead=du>2?.12/du:0,tail=du>2?.3/du:0,ff=(f-lead)/Math.max(.01,1-lead-tail);
     let i=H.cum.findIndex(c=>ff<c);if(i<0)i=H.els.length-1;if(ff<0)i=0;
     /* real word start times from the speech alignment, when this recording has them */
-    const sw=this.seg&&this.seg.w;if(sw&&sw.length===H.els.length){const t=A.currentTime+.04;i=-1;for(let k=0;k<sw.length;k++)if(sw[k]!=null&&sw[k]<=t)i=k;if(i<0)i=Math.max(0,sw.findIndex(x=>x!=null))}
+    const sw=this.seg&&this.seg.w;if(sw&&sw.length===H.els.length){const t=A.currentTime+.04;i=-1;for(let k=0;k<sw.length;k++)if(sw[k]!=null&&sw[k]<=t)i=k;if(i<0)i=Math.max(0,sw.findIndex(x=>x!=null));
+      /* the reciter went back and repeated words: follow him back */
+      const ev=this.seg.e;if(ev){let j=-1;for(let k=0;k<ev.length;k++)if(ev[k][0]<=t)j=k;if(j>=0&&ev[j][1]<H.els.length)i=ev[j][1]}}
     if(i!==H.cur){if(H.cur>=0&&H.els[H.cur])H.els[H.cur].classList.remove("hw");const el=H.els[i];el.classList.add("hw");H.cur=i;
       /* keep the highlighted word on screen: follow it down long ayahs and pages */
       if(!document.hidden){const r=el.getBoundingClientRect(),top=(document.querySelector(".bar")?.offsetHeight||70)+12,bot=innerHeight-((document.querySelector(".tabs")?.offsetHeight||84)+16);
