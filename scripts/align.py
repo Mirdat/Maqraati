@@ -111,9 +111,21 @@ def do_surah(s):
         try: res = word_times_forced(em, f0, f1, wl)
         except Exception as e: print('  forced fail', a + 1, e); res = None
         if res: starts[a], ends[a] = res
+    # loudness per 20 ms frame, to find where the voice really stops (long madd at the end of an ayah)
+    hop = SR // 50; nfr = len(x) // hop
+    rms = np.sqrt(np.mean(x[:nfr * hop].reshape(nfr, hop) ** 2, axis=1) + 1e-12)
+    loud = np.percentile(rms, 75); thr = max(loud * .07, np.percentile(rms, 8) * 2.5)
+    def voice_end(f, limit):
+        f = int(f); limit = int(min(limit, nfr)); quiet = 0
+        while f < limit:
+            quiet = quiet + 1 if rms[f] < thr else 0
+            if quiet >= 8: return (f - quiet + 1) / FPS
+            f += 1
+        return limit / FPS
     segs = []; wtimes = []
     for a in range(n):
-        st = starts[a][0] / FPS - .12; en = ends[a][-1] / FPS + .35
+        nxt = starts[a + 1][0] if a + 1 < n else nfr
+        st = starts[a][0] / FPS - .12; en = voice_end(ends[a][-1], nxt - 3) + .12
         if a > 0: st = max(st, segs[-1][1] - .05) if st < segs[-1][1] else st
         if a + 1 < n: en = min(en, starts[a + 1][0] / FPS - .02)
         st = max(0, st); en = min(dur, max(en, st + .3))

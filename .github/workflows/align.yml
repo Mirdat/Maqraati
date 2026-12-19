@@ -13,8 +13,26 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - {rec: yasser_saudi, tag: test, surahs: "1,112,114,36"}
-          - {rec: usama, tag: test, surahs: "1,112,114,36"}
+          - {rec: yasser_saudi, tag: p00, surahs: "2,49,57,72,73,84,101,106"}
+          - {rec: yasser_saudi, tag: p01, surahs: "1,4,15,21,43,52,55,75,76,81,105"}
+          - {rec: yasser_saudi, tag: p02, surahs: "3,22,34,41,51,56,66,77,90,97,99,108"}
+          - {rec: yasser_saudi, tag: p03, surahs: "7,19,26,35,45,53,70,78,82,93,107,112"}
+          - {rec: yasser_saudi, tag: p04, surahs: "6,23,33,42,47,50,62,69,88,95,109"}
+          - {rec: yasser_saudi, tag: p05, surahs: "5,14,24,27,32,48,63,65,92,94,100,103"}
+          - {rec: yasser_saudi, tag: p06, surahs: "9,13,28,39,46,60,68,71,80,96,102,110"}
+          - {rec: yasser_saudi, tag: p07, surahs: "8,11,18,29,36,58,64,67,85,89,91,114"}
+          - {rec: yasser_saudi, tag: p08, surahs: "16,17,20,25,30,44,59,74,83,86,87,113"}
+          - {rec: yasser_saudi, tag: p09, surahs: "10,12,31,37,38,40,54,61,79,98,104,111"}
+          - {rec: usama, tag: p00, surahs: "2,49,57,72,73,84,101,106"}
+          - {rec: usama, tag: p01, surahs: "1,4,15,21,43,52,55,75,76,81,105"}
+          - {rec: usama, tag: p02, surahs: "3,22,34,41,51,56,66,77,90,97,99,108"}
+          - {rec: usama, tag: p03, surahs: "7,19,26,35,45,53,70,78,82,93,107,112"}
+          - {rec: usama, tag: p04, surahs: "6,23,33,42,47,50,62,69,88,95,109"}
+          - {rec: usama, tag: p05, surahs: "5,14,24,27,32,48,63,65,92,94,100,103"}
+          - {rec: usama, tag: p06, surahs: "9,13,28,39,46,60,68,71,80,96,102,110"}
+          - {rec: usama, tag: p07, surahs: "8,11,18,29,36,58,64,67,85,89,91,114"}
+          - {rec: usama, tag: p08, surahs: "16,17,20,25,30,44,59,74,83,86,87,113"}
+          - {rec: usama, tag: p09, surahs: "10,12,31,37,38,40,54,61,79,98,104,111"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
