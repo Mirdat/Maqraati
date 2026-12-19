@@ -3,9 +3,9 @@
    - Mushaf fonts: cached after first use (or downloaded all at once from the app).
    - Reciter audio downloaded for offline: kept in AUDIO cache under the original URL
      and served with byte ranges so the player can seek inside a surah file. */
-const V = "maqrati-v3", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio";
+const V = "maqrati-v4", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio";
 const SHELL = ["./", "./index.html", "./quran.json", "./mushaf.json", "./manifest.json", "./icon-192.png", "./icon-512.png",
-  "./data/yasser_saudi.json", "./data/usama.json"];
+  "./data/yasser_saudi.json", "./data/usama.json", "./data/bandar.json"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
@@ -33,13 +33,13 @@ async function appFile(req) {
 async function rangeFrom(cached, req) {
   const range = req.headers.get("range");
   if (!range) return cached;
-  const buf = await cached.arrayBuffer(), size = buf.byteLength;
+  const blob = await cached.blob(), size = blob.size;   // Blob.slice does not copy the whole file
   const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
   let start = m[1] ? +m[1] : 0, end = m[2] ? +m[2] : size - 1;
   if (!m[1] && m[2]) { start = Math.max(0, size - +m[2]); end = size - 1; }
   end = Math.min(end, size - 1);
   if (start >= size) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
-  return new Response(buf.slice(start, end + 1), {
+  return new Response(blob.slice(start, end + 1), {
     status: 206,
     headers: { "Content-Type": cached.headers.get("Content-Type") || "audio/mpeg", "Content-Range": `bytes ${start}-${end}/${size}`,
       "Content-Length": String(end - start + 1), "Accept-Ranges": "bytes" }
