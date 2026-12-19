@@ -504,17 +504,17 @@ const AA=$("aud"),AV=new Audio(),A2=$("aud2");let A=AA,active=null,objUrl=null;A
 const LFX={ac:null};
 function liveFxInit(){if(LFX.ac)return;try{const ac=new (window.AudioContext||window.webkitAudioContext)();LFX.ac=ac;
   const f=(type,fr,q)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=fr;if(q)n.Q.value=q;return n};
-  const src=ac.createMediaElementSource(AV);LFX.bass=f("lowshelf",140);LFX.mud=f("peaking",300,1.2);LFX.pres=f("peaking",3000,.8);LFX.air=f("highshelf",7500);
-  LFX.comp=ac.createDynamicsCompressor();LFX.comp.knee.value=8;LFX.comp.attack.value=.005;LFX.comp.release.value=.2;
+  const src=ac.createMediaElementSource(AV);LFX.pre=ac.createGain();LFX.pre.gain.value=.6;LFX.bass=f("lowshelf",140);LFX.mud=f("peaking",300,1.2);LFX.pres=f("peaking",3000,.8);LFX.air=f("highshelf",7500);
+  LFX.comp=ac.createDynamicsCompressor();LFX.comp.knee.value=12;LFX.comp.attack.value=.008;LFX.comp.release.value=.25;
   LFX.make=ac.createGain();LFX.dry=ac.createGain();LFX.wet=ac.createGain();LFX.conv=ac.createConvolver();LFX.conv.normalize=true;
   LFX.delay=ac.createDelay(1);LFX.delay.delayTime.value=.22;LFX.fb=ac.createGain();LFX.elp=f("lowpass",3000);LFX.eg=ac.createGain();
-  src.connect(LFX.bass);LFX.bass.connect(LFX.mud);LFX.mud.connect(LFX.pres);LFX.pres.connect(LFX.air);LFX.air.connect(LFX.comp);LFX.comp.connect(LFX.make);
-  LFX.make.connect(LFX.dry);LFX.make.connect(LFX.conv);LFX.conv.connect(LFX.wet);LFX.lim=ac.createDynamicsCompressor();LFX.lim.threshold.value=-6;LFX.lim.knee.value=0;LFX.lim.ratio.value=20;LFX.lim.attack.value=.001;LFX.lim.release.value=.08;LFX.lim.connect(ac.destination);
+  src.connect(LFX.pre);LFX.pre.connect(LFX.bass);LFX.bass.connect(LFX.mud);LFX.mud.connect(LFX.pres);LFX.pres.connect(LFX.air);LFX.air.connect(LFX.comp);LFX.comp.connect(LFX.make);
+  LFX.make.connect(LFX.dry);LFX.make.connect(LFX.conv);LFX.conv.connect(LFX.wet);LFX.lim=ac.createGain();LFX.sh=ac.createWaveShaper();LFX.sh.curve=softCurve();LFX.sh.oversample="4x";LFX.out=ac.createGain();LFX.out.gain.value=.9;LFX.lim.connect(LFX.sh);LFX.sh.connect(LFX.out);LFX.out.connect(ac.destination);
   LFX.dry.connect(LFX.lim);LFX.wet.connect(LFX.lim);
   LFX.make.connect(LFX.delay);LFX.delay.connect(LFX.elp);LFX.elp.connect(LFX.fb);LFX.fb.connect(LFX.delay);LFX.elp.connect(LFX.eg);LFX.eg.connect(LFX.lim);
   LFX.irs={};liveFxSet(C.rec.fx||"studio",true)}catch(e){LFX.ac=null}}
 function liveFxSet(p,now){if(!LFX.ac)return;const ac=LFX.ac,t=ac.currentTime,s=(prm,v)=>now?prm.value=v:prm.setTargetAtTime(v,t,.08);
-  const M={off:{bass:0,mud:0,pres:0,air:0,th:0,ratio:1,make:1,wet:0,echo:0,fb:0,ir:.8},studio:{bass:5,mud:-3,pres:3.5,air:3,th:-22,ratio:3,make:2,wet:.1,echo:0,fb:0,ir:.8},masjid:{bass:5,mud:-3,pres:3.5,air:3,th:-22,ratio:3,make:2,wet:.2,echo:.12,fb:.25,ir:1.9}}[p]||{};
+  const M={off:{bass:0,mud:0,pres:0,air:0,th:0,ratio:1,make:1.6,wet:0,echo:0,fb:0,ir:.8},studio:{bass:4,mud:-3,pres:2.5,air:2,th:-20,ratio:2.5,make:1,wet:.1,echo:0,fb:0,ir:.8},masjid:{bass:4,mud:-3,pres:2.5,air:2,th:-20,ratio:2.5,make:1,wet:.2,echo:.12,fb:.25,ir:1.9}}[p]||{};
   s(LFX.bass.gain,M.bass);s(LFX.mud.gain,M.mud);s(LFX.pres.gain,M.pres);s(LFX.air.gain,M.air);LFX.comp.threshold.value=M.th;LFX.comp.ratio.value=M.ratio;
   s(LFX.make.gain,M.make);s(LFX.dry.gain,1);s(LFX.wet.gain,M.wet);s(LFX.eg.gain,M.echo);s(LFX.fb.gain,M.fb);
   if(p!=="off"){const k=p;if(!LFX.irs[k]){const b=ac.createBuffer(1,Math.floor(ac.sampleRate*M.ir),ac.sampleRate);b.copyToChannel(makeIR(ac.sampleRate,M.ir,k!=="masjid"),0);LFX.irs[k]=b}if(LFX.conv.buffer!==LFX.irs[k])LFX.conv.buffer=LFX.irs[k]}}
@@ -888,28 +888,29 @@ async function refxAll(msgEl,quiet){if(quiet&&refxBusy){refxAgain=true;return}
   b.disabled=false;refxBusy=false;if(msgEl)msgEl.textContent="";b.innerHTML=T("Apply this effect to all my recordings","تطبيق هذا التأثير على كل تسجيلاتي");
   if(!quiet)toast(T(`Done — ${keys.length} recordings updated`,`تمّ — حُدّث ${keys.length} تسجيل`));
   if(refxAgain){refxAgain=false;refxAll(null,true)}}
+function softCurve(){const n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(1.2*x)/Math.tanh(1.2)}return c}
 /* warm "microphone" sound: bass, presence, compression and reverb */
 function makeIR(SR,sec,bright){const n=Math.floor(SR*sec),b=new Float32Array(n);let lp=0;const a=bright?.55:.25;
   for(let i=0;i<n;i++){const t=i/SR,env=Math.pow(1-i/n,2.2)*Math.exp(-t*(3/sec));lp+=a*((Math.random()*2-1)-lp);b[i]=lp*env}
   [[.011,.5],[.019,.38],[.029,.3],[.041,.22]].forEach(([d,g])=>{const k=Math.floor(d*SR*(sec>1.5?2.2:1));if(k<n)b[k]+=g});return b}
 async function voiceFx(y,SR,preset){
-  const P=preset==="masjid"?{tail:2.4,ir:1.9,wet:.2,bass:5,echo:.12,fb:.25}:{tail:.8,ir:.8,wet:.1,bass:5,echo:0,fb:0};
+  const P=preset==="masjid"?{tail:2.4,ir:1.9,wet:.2,bass:4,echo:.12,fb:.25}:{tail:.8,ir:.8,wet:.1,bass:4,echo:0,fb:0};
   const len=y.length+Math.floor(P.tail*SR),off=new OfflineAudioContext(1,len,SR);
   const src=off.createBufferSource(),bf=off.createBuffer(1,y.length,SR);bf.copyToChannel(y,0);src.buffer=bf;
   const f=(type,fr,g,q)=>{const n=off.createBiquadFilter();n.type=type;n.frequency.value=fr;if(g!=null)n.gain.value=g;if(q)n.Q.value=q;return n};
-  const bass=f("lowshelf",140,P.bass),mud=f("peaking",300,-3,1.2),pres=f("peaking",3000,3.5,.8),air=f("highshelf",7500,3);
-  const comp=off.createDynamicsCompressor();comp.threshold.value=-22;comp.knee.value=8;comp.ratio.value=3;comp.attack.value=.005;comp.release.value=.2;
-  const make=off.createGain();make.gain.value=2;
-  const lim=off.createDynamicsCompressor();lim.threshold.value=-6;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
+  const bass=f("lowshelf",140,P.bass),mud=f("peaking",300,-3,1.2),pres=f("peaking",3000,2.5,.8),air=f("highshelf",7500,2);
+  const comp=off.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=12;comp.ratio.value=2.5;comp.attack.value=.008;comp.release.value=.25;
+  const pre=off.createGain();pre.gain.value=.5;const make=off.createGain();make.gain.value=1;
+  const lim=off.createGain();lim.gain.value=1;
   const dry=off.createGain();dry.gain.value=1;const wet=off.createGain();wet.gain.value=P.wet;
   const conv=off.createConvolver();const ir=off.createBuffer(1,Math.floor(SR*P.ir),SR);ir.copyToChannel(makeIR(SR,P.ir,preset!=="masjid"),0);conv.normalize=true;conv.buffer=ir;
-  src.connect(bass);bass.connect(mud);mud.connect(pres);pres.connect(air);air.connect(comp);comp.connect(make);
+  src.connect(pre);pre.connect(bass);bass.connect(mud);mud.connect(pres);pres.connect(air);air.connect(comp);comp.connect(make);
   make.connect(dry);make.connect(conv);conv.connect(wet);dry.connect(lim);wet.connect(lim);lim.connect(off.destination);
   if(P.echo){const d=off.createDelay(1);d.delayTime.value=.22;const fb=off.createGain();fb.gain.value=P.fb;const lpE=f("lowpass",3000);const eg=off.createGain();eg.gain.value=P.echo;
     make.connect(d);d.connect(lpE);lpE.connect(fb);fb.connect(d);lpE.connect(eg);eg.connect(lim)}
   src.start();
   const out=(await off.startRendering()).getChannelData(0);let pk=0;for(let i=0;i<out.length;i++)pk=Math.max(pk,Math.abs(out[i]));
-  const k=pk>0?.97/pk:1,fade=Math.floor(SR*.3);for(let i=0;i<out.length;i++){out[i]*=k;if(i>out.length-fade)out[i]*=(out.length-i)/fade}
+  const k=pk>0?.92/pk:1,fade=Math.floor(SR*.3);for(let i=0;i<out.length;i++){out[i]*=k;if(i>out.length-fade)out[i]*=(out.length-i)/fade}
   return out}
 async function cleanAudio(blob){
   const SR=22050,ab=await blob.arrayBuffer();
