@@ -1000,6 +1000,20 @@ if(!C.lang){const d=document.createElement("div");d.className="langdlg";
   d.innerHTML='<div><h2>مقرأتي</h2><button data-lang="en">English</button><button data-lang="ar">العربية</button></div>';
   d.onclick=e=>{const b=e.target.closest("[data-lang]");if(b)setLang(b.dataset.lang)};document.body.appendChild(d)}
 
+/* ---------- open a preset from a link: #pf=350&pt=350&ra=1&ry=1&pz=1&c=1 · #j=5 · #s=2&f=1&t=10 ---------- */
+function applyHash(){const h=location.hash.slice(1);if(!h)return false;const q=new URLSearchParams(h),n=k=>q.has(k)&&q.get(k)!==""&&!isNaN(+q.get(k))?+q.get(k):null;
+  const L=C.listen,o={},cl=(v,a,b)=>Math.min(b,Math.max(a,Math.round(v)));
+  if(n("j")!=null){o.mode="juz";o.juz=cl(n("j"),1,30)}
+  else if(n("pf")!=null){o.mode="page";o.pf=cl(n("pf"),1,604);o.pt=cl(n("pt")??o.pf,o.pf,604)}
+  else if(n("s")!=null){const sr=cl(n("s"),1,114);o.mode="surah";o.surah=sr;o.from=cl(n("f")??1,1,N(sr));o.to=cl(n("t")??N(sr),o.from,N(sr))}
+  else return false;
+  if(n("ra")!=null)o.repAll=cl(n("ra"),0,999);if(n("ry")!=null)o.repAyah=cl(n("ry"),0,999);
+  if(n("pz")!=null)o.pause=Math.min(10,Math.max(0,Math.round(n("pz")*2)/2));if(n("c")!=null)o.cumul=n("c")===1;
+  if(q.get("r")&&reciters().find(x=>x.id===q.get("r")))o.reciter=q.get("r");
+  if(players.listen&&players.listen.P)players.listen.stop(true);
+  Object.assign(L,o);saveCfg();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  tab("listen");return true}
+
 /* ---------- boot ---------- */
 (async()=>{
   try{Q=await loadQuran()}catch(e){document.querySelector("main").innerHTML='<div class="card empty"><p>Couldn\'t load the Quran text.</p></div>';return}
@@ -1008,9 +1022,11 @@ if(!C.lang){const d=document.createElement("div");d.className="langdlg";
   players.voice=new Player("voice",document.querySelector('[data-player="voice"]'));
   recInit();applyQs();
   await Store.init();await Store.loadT();
+  const fromUrl=applyHash();
   Object.values(players).forEach(p=>p.render());
-  if(C.ui&&C.ui.tab&&C.ui.tab!=="listen")tab(C.ui.tab);
-  if(C.ui&&C.ui.sess&&players[C.ui.sess.k])await players[C.ui.sess.k].start(C.ui.sess);
+  if(!fromUrl&&C.ui&&C.ui.tab&&C.ui.tab!=="listen")tab(C.ui.tab);
+  if(!fromUrl&&C.ui&&C.ui.sess&&players[C.ui.sess.k])await players[C.ui.sess.k].start(C.ui.sess);
+  addEventListener("hashchange",()=>{if(applyHash())players.listen.render()});
   if(!document.querySelector("#t-record").classList.contains("hidden"))recShow();
   if(!IN_ART&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
   if(!IN_ART&&location.protocol==="https:"&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
