@@ -1,0 +1,23 @@
+name: Calibrate aligner against quran.com word timings
+on:
+  push:
+    paths: ["scripts/align2.py", ".github/workflows/calib.yml"]
+jobs:
+  calib:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        quant: ["1", "0"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-wav2vec2-ar
+      - run: QUANT=${{ matrix.quant }} python3 scripts/align2.py calib 7 "1,112,67,36"
