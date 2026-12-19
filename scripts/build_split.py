@@ -2,7 +2,7 @@
 Same method as the app's in-phone splitter: energy-based pause detection, then a
 dynamic-programming fit of ayah boundaries to the ayahs' text lengths.
 Writes data/<name>.json = {"<surah>": {"u": mp3_url, "segs": [[start,end],...]}}"""
-import json, re, subprocess, sys, os, urllib.request, urllib.parse
+import html as html_mod, json, re, subprocess, sys, os, urllib.request, urllib.parse
 import numpy as np
 
 NAME, PAGES = sys.argv[1], sys.argv[2]
@@ -94,7 +94,8 @@ for line in open(PAGES):
         m = re.search(r'"(https://media\.altilawat\.com/[^"]+?\.(?:mp3|m4a|aac|ogg))"', html) or \
             re.search(r"(https://media\.altilawat\.com/[^\s\"<>]+?\.(?:mp3|m4a|aac|ogg))", html)
         if not m: print(s, "no audio link"); continue
-        url = urllib.parse.quote(m.group(1).replace("&amp;", "&"), safe=":/%'()-._~!$&*+,;=@")
+        print(s, "link:", m.group(1), flush=True)
+        url = urllib.parse.quote(html_mod.unescape(m.group(1)), safe=":/%'()-._~!$&*+,;=@")
         tmp = f"/tmp/{s}.audio"
         open(tmp, "wb").write(get(url, True))
         segs = split(s, analyse(tmp)); os.remove(tmp)
