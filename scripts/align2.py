@@ -118,7 +118,46 @@ def mp3_index(data):
     if offs and any(t in data[offs[0]:offs[0] + 200] for t in (b"Xing", b"Info")): offs = offs[1:]
     return offs, sr
 
-ALG = os.environ.get("ALG", "v3")
+ALG = os.environ.get("ALG", "v4")
+MAXCELLS = float(os.environ.get("MAXCELLS", "1.6e9"))  # frames x CTC states that one forced alignment may use (1 byte each)
+
+def place_v4(em, W, anchors):
+    """Every word of the surah is force-aligned in one pass, so all letters must appear in order: a refrain
+    (Ar-Rahman, Al-Mursalat) or a phrase that repeats (Al-Fatihah) cannot be put in the wrong place.
+    Long surahs are first cut at confident anchors (long runs of letters the model heard exactly)."""
+    T = em.shape[0]; n = len(W)
+    flat = [(a, i) for a in range(n) for i in range(len(W[a]))]; words_flat = [W[a][i] for a, i in flat]
+    lens = [len(w) for w in words_flat]; cum = np.cumsum([0] + lens)
+    # chunk boundaries: word index -> frame, from anchors (sorted), keeping each chunk small enough
+    cuts = [(0, 0)]
+    def cells(w0, w1, f0, f1): return (f1 - f0) * (2 * (cum[w1] - cum[w0]) + 1)
+    if T * (2 * cum[-1] + 1) > MAXCELLS and anchors:
+        last = (0, 0)
+        cand = [(wi, f) for wi, f in anchors if wi > 0]
+        for k, (wi, f) in enumerate(cand):
+            nxt = cand[k + 1] if k + 1 < len(cand) else (len(words_flat), T)
+            if cells(last[0], nxt[0], last[1], nxt[1]) > MAXCELLS and wi > last[0] and f > last[1]:
+                cuts.append((wi, f)); last = (wi, f)
+    cuts.append((len(words_flat), T))
+    st = [None] * len(words_flat); en = [None] * len(words_flat); sc_all = []
+    for (w0, f0), (w1, f1) in zip(cuts, cuts[1:]):
+        if w1 <= w0: continue
+        g0 = max(0, f0 - 15) if w0 else 0; g1 = min(T, f1 + 15) if w1 < len(words_flat) else T
+        res = force(em, g0, g1, words_flat[w0:w1]) if cells(w0, w1, g0, g1) <= MAXCELLS * 1.3 else None
+        if res is None:  # too big or too short: ayah by ayah inside this chunk (v3 style, bounded by the chunk)
+            sub = []; a0 = flat[w0][0]; a1 = flat[w1 - 1][0]
+            Wsub = [[words_flat[j] for j in range(w0, w1) if flat[j][0] == a] for a in range(a0, a1 + 1)]
+            ss, ee, scs = place_v3(em[g0:g1], Wsub)
+            k = w0
+            for a in range(len(Wsub)):
+                for i in range(len(Wsub[a])): st[k] = g0 + ss[a][i]; en[k] = g0 + ee[a][i]; k += 1
+            sc_all += scs; continue
+        s_, e_, sc = res; sc_all.append(sc)
+        for j in range(w1 - w0): st[w0 + j] = s_[j]; en[w0 + j] = e_[j]
+    starts = [[] for _ in range(n)]; ends = [[] for _ in range(n)]
+    for k, (a, i) in enumerate(flat): starts[a].append(st[k]); ends[a].append(en[k])
+    q = float(np.mean(sc_all)) if sc_all else 0.0
+    return starts, ends, [q] * n, len(cuts) - 1
 
 def place_v3(em, W):
     """Ayahs in order; each ayah is force-aligned together with the next ayah inside a window that grows with
@@ -164,9 +203,26 @@ def align_surah(x, s):
     rf = np.interp(np.arange(len(ref)), known, [rf[i] for i in known])
     rs = [T] * n; re_ = [0] * n
     for i, a in enumerate(own): rs[a] = min(rs[a], rf[i]); re_[a] = max(re_[a], rf[i])
-    starts, ends, scores = [], [], []; prev = 0
-    if ALG == "v3": starts, ends, scores = place_v3(em, W)
-    for a in (range(n) if ALG != "v3" else []):
+    starts, ends, scores = [], [], []; prev = 0; nchunks = 1
+    if ALG == "v4":
+        # anchors: first letter of a word inside a run of >= 12 letters matched exactly, at the frame where it was heard
+        exact = np.zeros(len(ref), bool); qi = 0; ti = r["locations"][0][0]; hframe = [None] * len(ref)
+        for num, op in re.findall(r"(\d+)([=XIDM])", r["cigar"]):
+            for _ in range(int(num)):
+                if op == "=": exact[qi] = True; hframe[qi] = hf[ti]; qi += 1; ti += 1
+                elif op in "XM": qi += 1; ti += 1
+                elif op == "I": qi += 1
+                elif op == "D": ti += 1
+        wstart = []; c = 0
+        for a, wl in enumerate(W):
+            for w in wl: wstart.append(c); c += len(w)
+        anchors = []
+        for wi, c0 in enumerate(wstart):
+            if c0 >= 6 and c0 + 6 <= len(ref) and exact[c0 - 6:c0 + 6].all() and hframe[c0] is not None:
+                if not anchors or hframe[c0] > anchors[-1][1] + 50: anchors.append((wi, int(hframe[c0])))
+        starts, ends, scores, nchunks = place_v4(em, W, anchors)
+    elif ALG == "v3": starts, ends, scores = place_v3(em, W)
+    for a in (range(n) if ALG == "v2" else []):
         lim = int(rs[a + 1]) + 30 if a + 1 < n else T
         f0 = int(max(prev, rs[a] - 60)); f1 = int(min(T, max(re_[a] + 110, f0 + 20), max(lim, f0 + 20)))
         need = 2 * sum(len(w) for w in W[a]) + 10
@@ -193,6 +249,7 @@ def align_surah(x, s):
         en = min(dur, max(en, st + .3))
         if a + 1 < n: en = min(en, max(st + .3, nxt / FPS - .15))
         segs.append([round(st, 3), round(en, 3)]); wt.append([round(max(st, f / FPS + LEAD), 3) for f in starts[a]])
+    print(f"   aligned in {nchunks} piece(s)", flush=True)
     return segs, wt, scores, 1 - r["editDistance"] / max(1, len(ref))
 
 def src_surah(rec, s):

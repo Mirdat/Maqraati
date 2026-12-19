@@ -552,7 +552,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&active&&a
 async function srcOf(r,s,a){
   if(r.type==="json"){if(!jsonMem[r.data]||jsonMem[r.data].bad&&Date.now()-jsonMem[r.data].bad>3e5){const m={};m.p=fetch(r.data+"?v="+Math.floor(Date.now()/36e5)).then(x=>x.ok?x.json():null).catch(()=>null).then(d=>{if(!d)m.bad=Date.now();return d});jsonMem[r.data]=m}
     const d=await jsonMem[r.data].p;
-    if(!d){if(r.alt)return srcOf(r.alt,s,a);toast(T("This reciter is still being prepared — try again later","هذا القارئ ما زال قيد التجهيز — حاول لاحقًا"));return null}
+    if(!d){if(r.alt)return srcOf(r.alt,s,a);if(Date.now()-(srcOf.prepT||0)>8000){srcOf.prepT=Date.now();toast(navigator.onLine?T("This reciter is still being prepared — try again later","هذا القارئ ما زال قيد التجهيز — حاول لاحقًا"):T("No internet — download this reciter in ☰ → Offline first","لا يوجد إنترنت — حمّل هذا القارئ أولًا من ☰ ← بدون إنترنت"))}return null}
     const e=d[s];if(!e)return r.alt?srcOf(r.alt,s,a):null;const g=e.segs[a-1];return g?{u:e.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,b:e.b?e.b[a-1]:null}:null}
   if(r.type==="mp3q"){const t=await mqTiming(r.read,s);if(!t){toast(T("Couldn't load this reciter's ayah timings — check the internet","تعذّر تحميل توقيت الآيات لهذا القارئ — تحقق من الإنترنت"));return null}const x=t[a];return x?{u:`${r.folder}${pad(s)}.mp3`,st:x[0],en:x[1]}:null}
   if(r.type==="surah")return Store.seg(r.id,s,a);
