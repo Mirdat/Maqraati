@@ -7,8 +7,11 @@ import json, re, subprocess, sys, os, urllib.request, unicodedata
 import numpy as np, torch, torchaudio, edlib
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
-TAG, SURAHS = sys.argv[1], [int(x) for x in sys.argv[2].split(",") if x]
-SRC = json.load(open("data/yasser_saudi.json"))
+TAG, SURAHS, REC = sys.argv[1], [int(x) for x in sys.argv[2].split(",") if x], sys.argv[3]
+def src_url(s):
+    if REC == "yasser_saudi": return json.load(open("data/yasser_saudi.json"))[str(s)]["u"]
+    if REC == "usama": return f"https://media.way2quran.com/osama-muhammad-abu-zaid/hafs-an-asim/{s:03d}.mp3"
+    raise SystemExit("unknown reciter " + REC)
 Q = json.load(open("quran.json"))
 MODEL = "jonatasgrosman/wav2vec2-large-xlsr-53-arabic"
 proc = Wav2Vec2Processor.from_pretrained(MODEL); model = Wav2Vec2ForCTC.from_pretrained(MODEL).eval()
@@ -74,7 +77,7 @@ def word_times_forced(em, f0, f1, wl):
     return st, en
 
 def do_surah(s):
-    url = SRC[str(s)]["u"]; x = load_audio(url); dur = len(x) / SR
+    url = src_url(s); x = load_audio(url); dur = len(x) / SR
     em = emissions(x); T = em.shape[0]
     hyp, hf = greedy(em)
     n = Q["s"][s - 1][3]
@@ -125,4 +128,4 @@ for s in SURAHS:
         out[str(s)] = do_surah(s); print(s, "ok", out[str(s)]["score"], flush=True)
     except Exception as e:
         import traceback; traceback.print_exc(); print(s, "failed", e, flush=True)
-    json.dump(out, open(f"data/parts/{TAG}.json", "w"), separators=(",", ":"))
+    json.dump(out, open(f"data/parts/{REC}__{TAG}.json", "w"), separators=(",", ":"))

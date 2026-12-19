@@ -13,20 +13,24 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - {tag: test, surahs: "1,112,114,36"}
+          - {rec: yasser_saudi, tag: test, surahs: "1,112,114,36"}
+          - {rec: usama, tag: test, surahs: "1,112,114,36"}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
       - uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
           key: hf-wav2vec2-ar
-      - run: python3 scripts/align.py ${{ matrix.part.tag }} "${{ matrix.part.surahs }}"
+      - run: python3 scripts/align.py ${{ matrix.part.tag }} "${{ matrix.part.surahs }}" ${{ matrix.part.rec }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.part.tag }}
+          name: ${{ matrix.part.rec }}-${{ matrix.part.tag }}
           path: data/parts/
   merge:
     needs: align
@@ -41,5 +45,5 @@ jobs:
       - run: |
           git config user.name "Claude"
           git config user.email "noreply@anthropic.com"
-          git add data/yasser_saudi.json
-          git diff --cached --quiet || (git commit -m "Precise ayah and word timings: Yasser Ad-Dosari (Saudi Center)" && git pull --rebase && git push)
+          git add data/*.json
+          git diff --cached --quiet || (git commit -m "Precise ayah and word timings (speech alignment)" && git pull --rebase && git push)
