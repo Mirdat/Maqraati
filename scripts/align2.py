@@ -19,7 +19,7 @@ from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 MODE = sys.argv[1]
 SR, FPS = 16000, 50.0
 QUANT = os.environ.get("QUANT", "1") == "1"
-LEAD = float(os.environ.get("LEAD", "0"))  # seconds added to every word start (calibration)
+LEAD = float(os.environ.get("LEAD", "-0.12"))  # CTC places a word ~0.12 s after it really starts (calibrated on quran.com timings)
 MODEL = "jonatasgrosman/wav2vec2-large-xlsr-53-arabic"
 torch.set_num_threads(os.cpu_count() or 2)
 proc = Wav2Vec2Processor.from_pretrained(MODEL)
@@ -160,11 +160,11 @@ def align_surah(x, s):
     segs, wt = [], []
     for a in range(n):
         nxt = starts[a + 1][0] if a + 1 < n else nfr
-        st = max(0.0, starts[a][0] / FPS - .10); en = voice_end(ends[a][-1], nxt - 3) + .12
-        if segs and st < segs[-1][1]: segs[-1][1] = st = max(segs[-1][0] + .3, (segs[-1][1] + st) / 2) if st < segs[-1][1] - .5 else st
+        st = max(0.0, starts[a][0] / FPS - .22); en = voice_end(ends[a][-1], nxt - 8) + .12
+        if segs: st = max(st, segs[-1][1])
         en = min(dur, max(en, st + .3))
-        if a + 1 < n: en = min(en, max(st + .3, nxt / FPS - .02))
-        segs.append([round(st, 3), round(en, 3)]); wt.append([round(f / FPS + LEAD, 3) for f in starts[a]])
+        if a + 1 < n: en = min(en, max(st + .3, nxt / FPS - .15))
+        segs.append([round(st, 3), round(en, 3)]); wt.append([round(max(st, f / FPS + LEAD), 3) for f in starts[a]])
     return segs, wt, scores, 1 - r["editDistance"] / max(1, len(ref))
 
 def src_surah(rec, s):
@@ -194,6 +194,14 @@ def run_surah(rec, tag, surahs):
             import traceback; traceback.print_exc(); print(s, "failed", ex, flush=True)
         json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), separators=(",", ":"))
 
+def align_file(x, s, a):
+    """word starts (s) inside one ayah file; a basmala at the start of the file is recognised and skipped"""
+    em = emissions(x); W = words(s, a); hyp, _ = greedy(em); pre = []
+    if a == 1 and s not in (1, 9) and hyp.startswith("بسم"): pre = BASMALA
+    res = force(em, 0, em.shape[0], pre + W)
+    if res is None: return None
+    return [round(max(0.0, f / FPS + LEAD), 2) for f in res[0][len(pre):]]
+
 def run_ayah(rec, tag, surahs):
     """one file per ayah (everyayah.com); word starts relative to each file"""
     folder = rec[3:] if rec.startswith("ea_") else rec
@@ -208,20 +216,16 @@ def run_ayah(rec, tag, surahs):
             row = out.setdefault(str(s), [None] * len(QPC[s - 1]))
             if isinstance(x, Exception) or len(x) < SR * .2: bad += 1; continue
             secs += len(x) / SR
-            em = emissions(x); W = words(s, a); hyp, _ = greedy(em)
-            pre = []
-            if a == 1 and s not in (1, 9) and hyp.startswith("بسم"): pre = BASMALA
-            res = force(em, 0, em.shape[0], pre + W)
-            if res is None: bad += 1; continue
-            st = res[0][len(pre):]
-            row[a - 1] = [round(f / FPS + LEAD, 2) for f in st]
+            w = align_file(x, s, a)
+            if w is None: bad += 1; continue
+            row[a - 1] = w
             if a == len(QPC[s - 1]):
                 print(s, "done", f"{secs / 60:.0f} min audio in {(time.time() - t0) / 60:.0f} min, failed {bad}", flush=True)
                 json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), separators=(",", ":"))
     json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), separators=(",", ":"))
 
 def run_calib(rid, surahs):
-    errs, bnd = [], []
+    errs, bnd, ayah_errs = [], [], []
     for s in surahs:
         d = json.loads(get(f"https://api.qurancdn.com/api/qdc/audio/reciters/{rid}/audio_files?chapter={s}&segments=true"))["audio_files"][0]
         t0 = time.time(); x = decode(get(d["audio_url"])); segs, wt, sc, sim = align_surah(x, s)
@@ -231,12 +235,23 @@ def run_calib(rid, surahs):
             for seg in v.get("segments") or []:
                 if len(seg) >= 3 and 1 <= seg[0] <= len(ours): e1.append(ours[seg[0] - 1] - seg[1] / 1000)
             bnd.append(segs[a - 1][0] - v["timestamp_from"] / 1000)
+        if len(e1) <= 40: print("  words ours-ref:", [round(v, 2) for v in e1])
+        e2 = []
+        for v in d["verse_timings"]:
+            a = int(v["verse_key"].split(":")[1]); t0v, t1v = v["timestamp_from"] / 1000, v["timestamp_to"] / 1000
+            w = align_file(x[int(t0v * SR):int(t1v * SR)], s, a)
+            if not w: continue
+            for seg in v.get("segments") or []:
+                if len(seg) >= 3 and 1 <= seg[0] <= len(w): e2.append(w[seg[0] - 1] + t0v - seg[1] / 1000)
+        e2 = np.array(e2) if e2 else np.zeros(1); ayah_errs.extend(e2.tolist())
+        print(f"   per-ayah files: bias {np.median(e2):+.3f}s |err| median {np.median(abs(e2)):.3f}s p90 {np.percentile(abs(e2), 90):.3f}s", flush=True)
         e1 = np.array(e1); errs += e1.tolist()
         print(f"surah {s}: {len(x) / SR:.0f}s audio in {time.time() - t0:.0f}s; word start error median {np.median(e1):+.3f}s, "
               f"|err| median {np.median(abs(e1)):.3f}s p90 {np.percentile(abs(e1), 90):.3f}s, >0.3s {np.mean(abs(e1) > .3) * 100:.1f}%", flush=True)
     e = np.array(errs); b = np.array(bnd)
     print(f"ALL words {len(e)}: bias {np.median(e):+.3f}s, |err| median {np.median(abs(e)):.3f} p75 {np.percentile(abs(e), 75):.3f} "
           f"p90 {np.percentile(abs(e), 90):.3f} p98 {np.percentile(abs(e), 98):.3f}; ayah start vs ref median {np.median(b):+.3f}s |p90| {np.percentile(abs(b), 90):.3f}s", flush=True)
+    a2 = np.array(ayah_errs); print(f"ALL per-ayah-file words {len(a2)}: bias {np.median(a2):+.3f}s |err| median {np.median(abs(a2)):.3f} p90 {np.percentile(abs(a2), 90):.3f}", flush=True)
 
 if MODE == "surah": run_surah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "ayah": run_ayah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
