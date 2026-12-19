@@ -2,7 +2,7 @@ name: Split full-surah reciters into ayahs
 on:
   workflow_dispatch:
   push:
-    paths: ["scripts/**", ".github/workflows/build-reciters.yml"]
+    paths: ["scripts/build_split.py", "scripts/saudi_yasser_pages.txt", ".github/workflows/build-reciters.yml"]
 permissions:
   contents: write
 jobs:

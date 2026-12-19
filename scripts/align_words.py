@@ -1,0 +1,253 @@
+"""Word-by-word timing for full-surah recordings (Yasser Ad-Dosari, Saudi Center).
+
+For each surah: download the recording, run an Arabic wav2vec2 CTC model over it,
+then force-align the exact Quran text letter by letter (Viterbi), window by window.
+From the alignment we get:
+  * the start time of every word, one per mushaf word glyph (null for ۞ / ۩),
+  * the ayah cuts: each ayah starts where its first word's sound begins and ends
+    where its last word's sound fades out (energy), never overlapping a neighbour.
+
+usage: python3 scripts/align_words.py SURAHS OUTDIR     (SURAHS like "1,36,112" or "all")
+writes OUTDIR/<s>.json = {"segs": [[st,en],...], "w": [[start|null,...],...],
+                          "b": [st,en] | null, "conf": [...], "u": url}
+"""
+import json, os, subprocess, sys, time, urllib.request
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qtext
+
+MODEL = os.environ.get("ALIGN_MODEL", "jonatasgrosman/wav2vec2-large-xlsr-53-arabic")
+SR, HOP = 16000, 320            # 50 frames per second
+FPS = SR / HOP
+GPEN = 0.4                      # garbage (unknown speech / silence) cost per frame vs. best token
+
+arg, OUT = sys.argv[1], sys.argv[2]
+os.makedirs(OUT, exist_ok=True)
+SURAHS = list(range(1, 115)) if arg == "all" else [int(x) for x in arg.split(",") if x.strip()]
+SRC = json.load(open(os.path.join(qtext.ROOT, "data/yasser_saudi.json")))
+
+import torch
+from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
+torch.set_num_threads(os.cpu_count() or 4)
+proc = Wav2Vec2Processor.from_pretrained(MODEL)
+model = Wav2Vec2ForCTC.from_pretrained(MODEL).eval()
+VOCAB = proc.tokenizer.get_vocab()
+BLANK = VOCAB.get(proc.tokenizer.pad_token, 0)
+SEP = VOCAB.get("|", VOCAB.get(" "))
+FALLBACK = {"ٱ": "ا", "آ": "ا", "أ": "ا", "إ": "ا", "ؤ": "و", "ئ": "ي", "ى": "ي", "ة": "ه", "ء": ""}
+print("model", MODEL, "vocab", len(VOCAB), "blank", BLANK, "sep", SEP, flush=True)
+
+
+def ids(text):
+    out = []
+    for ch in text:
+        if ch == " ":
+            if SEP is not None: out.append(SEP)
+            continue
+        c = ch if ch in VOCAB else FALLBACK.get(ch, "")
+        if c and c in VOCAB: out.append(VOCAB[c])
+    return out
+
+
+def load(url):
+    path = "/tmp/align.audio"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Maqraati builder)"})
+    for k in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r: open(path, "wb").write(r.read())
+            break
+        except Exception as e:
+            if k == 3: raise
+            print("  download retry", e, flush=True); time.sleep(10)
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).copy()
+
+
+def emissions(x):
+    T = int(np.ceil(len(x) / HOP)); E = np.full((T, len(VOCAB)), -30.0, np.float32)
+    E[:, BLANK] = 0.0
+    CH, CTX = 20 * SR, 1 * SR
+    for s0 in range(0, len(x), CH):
+        a = max(0, s0 - CTX); b = min(len(x), s0 + CH + CTX)
+        seg = x[a:b]
+        if len(seg) < 800: continue
+        seg = (seg - seg.mean()) / np.sqrt(seg.var() + 1e-7)
+        with torch.inference_mode():
+            lp = torch.log_softmax(model(torch.from_numpy(seg)[None]).logits[0], -1).numpy()
+        f0 = a // HOP
+        lo, hi = s0 // HOP, min(T, (s0 + CH) // HOP)
+        for j in range(lp.shape[0]):
+            F = f0 + j
+            if lo <= F < hi: E[F] = lp[j]
+    return E
+
+
+def rms(x):
+    F = len(x) // HOP
+    return np.sqrt((x[:F * HOP].reshape(F, HOP) ** 2).mean(1) + 1e-12)
+
+
+def viterbi(E, labels):
+    """E: (T,V) log-probs. labels: token ids. Garbage allowed before the first and after the last token.
+    Returns (score, path) where path[t] = label index occupied at frame t, -1 for blank/garbage."""
+    T, L = E.shape[0], len(labels)
+    ext = np.full(2 * L + 1, BLANK); ext[1::2] = labels; S = len(ext)
+    g = E.max(1) - GPEN
+    NS = S + 2                       # 0 = G0, 1..S = ext, S+1 = G1
+    allow2 = np.zeros(NS, bool)
+    for k in range(3, S, 2):
+        allow2[1 + k] = ext[k] != ext[k - 2]
+    allow2[2] = True; allow2[S + 1] = True
+    emit_idx = np.concatenate([[0], ext, [0]])
+    NEG = -1e30
+    P = np.full(NS, NEG); P[0] = g[0]; P[1] = E[0, ext[0]]; P[2] = E[0, ext[1]]
+    BP = np.zeros((T, NS), np.int8)
+    for t in range(1, T):
+        m1 = np.empty(NS); m1[0] = NEG; m1[1:] = P[:-1]
+        m2 = np.full(NS, NEG); m2[2:] = np.where(allow2[2:], P[:-2], NEG)
+        m1[S + 1] = P[S]             # G1 <- final blank
+        m2[S + 1] = P[S - 1]         # G1 <- last label
+        stk = np.stack([P, m1, m2]); c = stk.argmax(0); best = stk[c, np.arange(NS)]
+        em = E[t, emit_idx]; em[0] = g[t]; em[S + 1] = g[t]
+        # G0 only from itself; G1 only from itself / end of sequence
+        c[0] = 0; best[0] = P[0]
+        best[S + 1] = max(P[S + 1], P[S], P[S - 1])
+        c[S + 1] = [P[S + 1], P[S], P[S - 1]].index(best[S + 1])
+        P = best + em; BP[t] = c
+    ends = [S + 1, S, S - 1]; j = max(ends, key=lambda k: P[k]); score = P[j]
+    path = np.full(T, -1)
+    for t in range(T - 1, -1, -1):
+        if 1 <= j <= S and (j - 1) % 2 == 1: path[t] = (j - 1) // 2
+        if t == 0: break
+        c = BP[t, j]
+        if j == S + 1: j = [S + 1, S, S - 1][c]
+        else: j -= int(c)
+    return score, path
+
+
+def build(s, with_basmala):
+    """units: list of ayahs; each = list of words; each word = (glyph index or None, token ids)."""
+    units = []
+    if with_basmala:
+        units.append(("b", [(None, ids(w)) for w in qtext.BASMALA]))
+    for a in range(1, len(qtext.Q["t"][s - 1]) + 1):
+        ws = []
+        for gi, (k, w) in enumerate(qtext.words(s, a)):
+            if k: ws.append((gi, ids(qtext.spoken(w, qtext.is_muqattaat(s, a, gi, w)))))
+        units.append((a, ws))
+    return units
+
+
+def flat(units):
+    labels, owner = [], []          # owner[i] = (unit index, word index)
+    for ui, (_, ws) in enumerate(units):
+        for wi, (_, tk) in enumerate(ws):
+            if labels and SEP is not None: labels.append(SEP); owner.append(None)
+            for t in tk: labels.append(t); owner.append((ui, wi))
+    return labels, owner
+
+
+def align_window(E, f0, f1, units):
+    labels, owner = flat(units)
+    sc, path = viterbi(E[f0:f1], labels)
+    res = {}                         # (ui,wi) -> [first frame, last frame, sum lp, n]
+    for t, li in enumerate(path):
+        if li < 0 or owner[li] is None: continue
+        r = res.setdefault(owner[li], [t + f0, t + f0, 0.0, 0])
+        r[1] = t + f0; r[2] += E[t + f0, labels[li]]; r[3] += 1
+    return sc, res
+
+
+def run_surah(s):
+    url = SRC[str(s)]["u"]
+    t0 = time.time(); x = load(url); dur = len(x) / SR
+    E = emissions(x); R = rms(x); T = E.shape[0]
+    print(f"{s}: {dur:.0f}s audio, emissions in {time.time() - t0:.0f}s", flush=True)
+    so = np.sort(R); floor, med = so[int(.08 * (len(so) - 1))], so[int(.5 * (len(so) - 1))]
+    thr = floor + (med - floor) * .18
+    n = len(qtext.Q["t"][s - 1])
+    rate = 7.0                       # frames per label, adapted as we go
+    est = lambda us: sum(len(flat([u])[0]) + 1 for u in us) * rate
+
+    # first window decides whether the recording starts with the basmala
+    cand = [False] if s in (1, 9) else [True, False]
+    plain = build(s, False)
+    k = 0
+    while k < len(plain) - 1 and est(plain[:k + 1]) < 1500: k += 1
+    W0 = min(T, int(est(plain[:k + 1]) * 1.5 + 1200))   # same frames for both, so scores compare
+    best = None
+    for wb in cand:
+        units = build(s, wb)
+        sc, res = align_window(E, 0, W0, units[:k + 1 + (1 if wb else 0)])
+        print(f"  basmala={wb}: score {sc:.1f}", flush=True)
+        if best is None or sc > best[0]: best = (sc, wb, units)
+    _, has_b, units = best
+    words = {}                       # (ui,wi) -> [first, last, sumlp, n]
+    a, start = 0, 0
+    while a < len(units):
+        b = a
+        while b < len(units) - 1 and est(units[a:b + 1]) < 1500: b += 1
+        W = int(est(units[a:b + 1]) * 1.5 + 750)
+        while True:
+            f1 = min(T, start + W)
+            sc, res = align_window(E, start, f1, units[a:b + 1])
+            last = max((r[1] for k, r in res.items() if k[0] == b - a), default=f1)
+            if b == len(units) - 1 or b > a or f1 >= T or f1 - last > 50: break
+            W *= 2                   # one long ayah ran into the window end: widen and retry
+        commit = b if (b == len(units) - 1 or b == a) else b - 1
+        for (ui, wi), r in res.items():
+            if ui + a <= commit: words[(ui + a, wi)] = r
+        if commit == len(units) - 1: break
+        nxt = [r[0] for (ui, wi), r in res.items() if ui + a == commit + 1]
+        prev_end = max(r[1] for (ui, wi), r in res.items() if ui + a == commit)
+        start = max(prev_end + 1, (min(nxt) if nxt else prev_end + 1) - 10)
+        span = [words[k] for k in words if k[0] >= a and k[0] <= commit]
+        nl = sum(len(flat([u])[0]) for u in units[a:commit + 1])
+        fr = max(r[1] for r in span) - min(r[0] for r in span)
+        if nl > 20: rate = max(3.0, min(20.0, 0.5 * rate + 0.5 * fr / nl))
+        a = commit + 1
+
+    # per ayah: first/last label frame → sound onset/offset by energy → cuts
+    off = 1 if has_b else 0
+    first = [min(words[(ui, wi)][0] for wi in range(len(units[ui][1]))) for ui in range(len(units))]
+    lastf = [max(words[(ui, wi)][1] for wi in range(len(units[ui][1]))) for ui in range(len(units))]
+    on, of = [], []
+    for ui in range(len(units)):
+        lo = lastf[ui - 1] + 1 if ui else 0
+        f = first[ui]
+        while f > lo and f > first[ui] - 50 and R[f - 1] >= thr: f -= 1
+        on.append(f)
+    for ui in range(len(units)):
+        hi = on[ui + 1] - 1 if ui + 1 < len(units) else len(R) - 1
+        f = lastf[ui]
+        while f < hi and f < lastf[ui] + 125 and R[f + 1] >= thr: f += 1
+        of.append(f)
+    segs, wst, conf = [], [], []
+    for ui in range(off, len(units)):
+        st = on[ui] / FPS - .08
+        if ui > 0: st = max(st, (of[ui - 1] + 1) / FPS)
+        en = (of[ui] + 1) / FPS + .15
+        if ui + 1 < len(units): en = min(en, on[ui + 1] / FPS - .08)
+        en = max(en, (lastf[ui] + 1) / FPS)
+        segs.append([round(max(0, st), 2), round(min(dur, en), 2)])
+        a_ = units[ui][0]
+        row = [None] * (len(qtext.words(s, a_)))
+        for wi, (gi, _) in enumerate(units[ui][1]):
+            r = words[(ui, wi)]
+            row[gi] = round(max(segs[-1][0], (r[0] - 1) / FPS), 2)
+        wst.append(row)
+        lps = [words[(ui, wi)][2] / max(1, words[(ui, wi)][3]) for wi in range(len(units[ui][1]))]
+        conf.append(round(float(np.mean(lps)), 2))
+    bas = [round(max(0, on[0] / FPS - .08), 2), round(min(segs[0][0], (of[0] + 1) / FPS + .15), 2)] if has_b else None
+    out = {"u": url, "segs": segs, "w": wst, "b": bas, "conf": conf, "dur": round(dur, 2)}
+    json.dump(out, open(os.path.join(OUT, f"{s}.json"), "w"), separators=(",", ":"), ensure_ascii=False)
+    print(f"{s}: done in {time.time() - t0:.0f}s, basmala={has_b}, conf mean {np.mean(conf):.2f} min {min(conf):.2f}", flush=True)
+
+
+for s in SURAHS:
+    try:
+        run_surah(s)
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        print(s, "FAILED", e, flush=True)

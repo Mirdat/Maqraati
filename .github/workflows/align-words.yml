@@ -1,0 +1,53 @@
+name: Word timings (forced alignment)
+on:
+  workflow_dispatch:
+  push:
+    paths: ["scripts/align_words.py", "scripts/align_surahs.txt", "scripts/qtext.py", ".github/workflows/align-words.yml"]
+permissions:
+  contents: write
+concurrency: { group: align-words, cancel-in-progress: true }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      groups: ${{ steps.p.outputs.groups }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "groups=$(python3 -c "import json;print(json.dumps([l.strip() for l in open('scripts/align_surahs.txt') if l.strip()]))")" >> $GITHUB_OUTPUT
+  align:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        surahs: ${{ fromJson(needs.plan.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: hf-xlsr-arabic-v1 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" numpy
+      - run: python3 scripts/align_words.py "${{ matrix.surahs }}" out
+      - uses: actions/upload-artifact@v4
+        with: { name: "w-${{ strategy.job-index }}", path: out/, if-no-files-found: ignore }
+  merge:
+    needs: align
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: arts }
+      - run: |
+          mkdir -p data/yasser_saudi_w
+          find arts -name '*.json' -exec cp {} data/yasser_saudi_w/ \;
+          python3 scripts/merge_align.py
+      - run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add data/
+          git diff --cached --quiet && exit 0
+          git commit -m "Word timings + ayah cuts: Yasser Ad-Dosari (Saudi Center)"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
