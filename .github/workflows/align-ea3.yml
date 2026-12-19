@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 5
       matrix:
         part:
           - {rec: ea_khalefa_al_tunaiji_64kbps, tag: p0, surahs: "1,2,11,13,17,19,20,22,25,31,41,48,49,54,56,68,69,70,77,80,83,87,90,93,99,103,106,109"}
