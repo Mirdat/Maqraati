@@ -6,29 +6,17 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: |
           python3 - <<'P'
-          import json, subprocess, urllib.request, collections
-          ys = json.load(open("data/yasser_saudi.json"))
-          srcs = {
-            "saudi_1": ys["1"]["u"], "saudi_2": ys["2"]["u"], "saudi_36": ys["36"]["u"],
-            "usama_1": "https://media.way2quran.com/osama-muhammad-abu-zaid/hafs-an-asim/001.mp3",
-            "usama_2": "https://media.way2quran.com/osama-muhammad-abu-zaid/hafs-an-asim/002.mp3",
-            "bandar_2": "https://cdn.mp3quran.net/audio/bandar-baleela/r1/002.mp3",
-          }
-          for k, u in srcs.items():
+          import json, urllib.request
+          def get(u):
+              return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}), timeout=60).read()
+          for u in ["https://api.qurancdn.com/api/qdc/audio/reciters/7/audio_files?chapter=112&segments=true",
+                    "https://api.quran.com/api/v4/chapter_recitations/7/112?segments=true",
+                    "https://api.qurancdn.com/api/qdc/audio/reciters?locale=en"]:
               try:
-                  req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0", "Range": "bytes=0-3000000"})
-                  data = urllib.request.urlopen(req, timeout=120).read()
-                  open("/tmp/p.mp3", "wb").write(data)
-                  head = data[:8192]
-                  tag = [t for t in (b"Xing", b"Info", b"VBRI") if t in head]
-                  out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "packet=size", "-of", "csv=p=0", "/tmp/p.mp3"], capture_output=True, text=True).stdout.split()
-                  sizes = collections.Counter(int(x) for x in out if x.isdigit())
-                  info = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,sample_rate,channels,bit_rate:format=bit_rate", "-of", "compact", "/tmp/p.mp3"], capture_output=True, text=True).stdout.strip().replace("\n", " | ")
-                  print(k, "tags", tag, "distinct packet sizes", len(sizes), "top", sizes.most_common(4), info, flush=True)
+                  d = json.loads(get(u)); s = json.dumps(d, ensure_ascii=False)
+                  print("URL", u, "\n", s[:1500], "\n")
               except Exception as e:
-                  print(k, "failed", e)
+                  print("URL", u, "failed", e)
           P
