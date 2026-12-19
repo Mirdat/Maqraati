@@ -1,12 +1,33 @@
 """merge aligner parts: surah mode -> data/<rec>.json, ayah mode -> data/w/<rec>.json"""
 import collections, glob, json, os, sys
 mode = sys.argv[1]; by = collections.defaultdict(dict)
+QPC = json.load(open("data/qpc_words.json"))
+def letters(s, a): return max(1, sum(1 for w in QPC[s - 1][a - 1] for c in w if "\u0621" <= c <= "\u064A"))
+def check(s, e):
+    """plausibility of one surah's ayah timings: starts near the start, covers the recording, steady pace"""
+    segs = e.get("segs") or []; dur = e.get("dur") or (segs[-1][1] if segs else 0)
+    if len(segs) != len(QPC[s - 1]) or not dur: return False, "count/duration"
+    if any(b[0] < a[0] for a, b in zip(segs, segs[1:])): return False, "order"
+    if segs[0][0] > min(60.0, max(30.0, .1 * dur)): return False, f"ayah 1 starts at {segs[0][0]:.0f}s of {dur:.0f}s"
+    if sum(b - a for a, b in segs) < .5 * dur: return False, "ayahs cover too little of the recording"
+    if segs[-1][1] < .6 * dur: return False, f"last ayah ends at {segs[-1][1]:.0f}s of {dur:.0f}s"
+    r = sorted((b - a) / letters(s, i + 1) for i, (a, b) in enumerate(segs)); med = r[len(r) // 2]
+    if not .1 <= med <= 1.2: return False, f"pace {med:.2f}s/letter"
+    odd = sum(1 for x in r if x < med / 4 or x > med * 4)
+    if len(segs) >= 6 and odd > .12 * len(segs): return False, f"{odd} ayahs with odd length"
+    return True, ""
 for f in glob.glob("parts/**/*.json", recursive=True):
     by[os.path.basename(f).split("__")[0]].update(json.load(open(f)))
 os.makedirs("data/w", exist_ok=True)
 for rec, d in sorted(by.items()):
     p = f"data/{rec}.json" if mode == "surah" else f"data/w/{rec}.json"
     base = json.load(open(p)) if os.path.exists(p) else {}
+    if mode == "surah":
+        rejected = []
+        for s_, e in list(d.items()):
+            ok, why = check(int(s_), e)
+            if not ok: rejected.append((int(s_), why)); d.pop(s_)
+        if rejected: print(rec, "REJECTED (previous timings kept):", sorted(rejected))
     base.update(d)
     if mode == "surah":
         for e in base.values(): e.pop("score", None)
