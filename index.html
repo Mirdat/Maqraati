@@ -625,7 +625,7 @@ class Player{
       if(!rs.find(r=>r.id===S.reciter)&&rs.length){S.reciter=rs[0].id}this.$("rec").value=S.reciter;
       this.$("empty").classList.toggle("hidden",!!rs.length);this.$("rec").closest(".sel").classList.toggle("hidden",!rs.length)}
     this.$("mode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));
-    if(this.fixed)this.$("fx").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")));
+    if(this.fixed)this.el.querySelectorAll("[data-fx]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")));
     ["surah","page","juz"].forEach(m=>this.$("m-"+m).classList.toggle("hidden",S.mode!==m));
     this.$("surah").value=S.surah;
     this.el.querySelectorAll(".step").forEach(st=>{st.querySelector("input").value=fmt(st.dataset.k,S[st.dataset.k])});
