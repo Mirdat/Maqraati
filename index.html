@@ -168,6 +168,25 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
     <div class="seg" id="pFilter" style="margin-top:0"><button data-f="started"><span class="L-en">Started</span><span class="L-ar">المبدوءة</span></button><button data-f="all"><span class="L-en">All 114</span><span class="L-ar">الكل</span></button><button data-f="juz30"><span class="L-en">Juz 30</span><span class="L-ar">جزء عمّ</span></button></div>
     <div class="card"><div id="surahProg" class="sprog"></div></div>
   </section>
+  <section id="t-tafsir" class="tab hidden">
+    <div class="tabtitle"><h2><span class="L-en">Tafsir</span><span class="L-ar">التفسير</span></h2></div>
+    <div class="card tfcard">
+      <div class="tfrow">
+        <button class="tfb" id="tfPrev"><span class="L-en">‹ Prev</span><span class="L-ar">السابقة</span></button>
+        <div class="tfpg"><input class="txt" id="tfPage" type="number" min="1" max="604" inputmode="numeric" aria-label="Page"><span>/ 604</span></div>
+        <button class="tfb" id="tfNext"><span class="L-en">Next ›</span><span class="L-ar">التالية</span></button>
+      </div>
+      <div class="tfrow" style="margin-top:8px"><div class="sel"><select id="tfSurah" aria-label="Surah"></select></div><div class="sel" style="flex:.6"><select id="tfJuz" aria-label="Juz"></select></div></div>
+    </div>
+    <div class="mushaf" id="tfMushaf"><div class="in">
+      <div class="meta"><span id="tfInfo"></span><span class="ar" id="tfName"></span></div>
+      <div class="verse" id="tfVerse"></div>
+    </div></div>
+    <p class="note tfhint"><span class="L-en">Tap the page to open its tafsir on YouTube. Swipe to turn pages.</span><span class="L-ar">اضغط على الصفحة لفتح تفسيرها في يوتيوب، واسحب لتقليب الصفحات.</span></p>
+    <div id="tfVids"></div>
+    <button class="btn wide" id="tfListen" style="margin-top:4px"><span class="L-en">🎧 Listen to this page</span><span class="L-ar">🎧 استمع إلى هذه الصفحة</span></button>
+    <p class="note" id="tfSrc"></p>
+  </section>
   <section id="t-voice" class="tab hidden">
     <div class="tabtitle"><h2><span class="L-en">My voice</span><span class="L-ar">صوتي</span></h2></div>
     <div data-player="voice"></div>
@@ -269,8 +288,17 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 </template>
 
 <style>
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-.tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:14px;color:var(--mute);font-size:12px;font-weight:500;min-height:58px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 1px;border-radius:14px;color:var(--mute);font-size:11.5px;font-weight:500;min-height:58px;white-space:nowrap}
+.tabs button[aria-current=true] svg{padding:2px 10px!important;width:44px!important}
+.tfrow{display:flex;align-items:center;gap:8px}.tfrow .sel{flex:1;margin-top:0}
+.tfb{min-width:76px;min-height:44px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-weight:600;color:var(--ink)}
+.tfpg{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--mute);direction:ltr}.tfpg .txt{width:78px;text-align:center;margin:0;font-weight:700;font-size:17px}
+#tfMushaf{cursor:pointer;touch-action:pan-y}
+.vid{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:10px;margin-bottom:10px}
+.vid img{width:128px;aspect-ratio:16/9;border-radius:12px;object-fit:cover;background:var(--bg2);flex:none}
+.vid b{display:block;font-size:15px;line-height:1.4;font-weight:600}.vid small{display:block;color:var(--mute);margin-top:2px}
+.vid .yt{display:inline-block;background:#c4302b;color:#fff;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;margin-inline-end:6px}
 .tabs svg{width:25px;height:25px}
 .tabs .ar{font-size:14px;line-height:1.1}
 .tabs button[aria-current=true]{color:var(--pri)}
@@ -280,6 +308,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
   <button data-tab="listen" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg><span class="ar L-ar">استماع</span><span class="L-en">Listen</span></button>
   <button data-tab="record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span class="ar L-ar">تسجيل</span><span class="L-en">Record</span></button>
   <button data-tab="voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 014-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 01-4 4H4"/></svg><span class="ar L-ar">صوتي</span><span class="L-en">My voice</span></button>
+  <button data-tab="tafsir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5C4.5 4 8 4 12 6.5 16 4 19.5 4 22 5.5V19c-2.5-1.5-6-1.5-10 1-4-2.5-7.5-2.5-10-1z"/><path d="M12 6.5V20"/><path d="M15.5 10.5l3-1.5M15.5 14l3-1.5"/></svg><span class="ar L-ar">التفسير</span><span class="L-en">Tafsir</span></button>
   <button data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="ar L-ar">الإنجاز</span><span class="L-en">Progress</span></button>
 </nav>
 
@@ -541,7 +570,7 @@ function rangeBlob(url,b0,b1){const k=url+"|"+b0+"|"+b1;if(RB.has(k)){const v=RB
   while(RB.size>10){const[ok,ov]=RB.entries().next().value;RB.delete(ok);ov.then(x=>{if(x)setTimeout(()=>{if(AA.src!==x&&AV.src!==x)URL.revokeObjectURL(x)},12e4)})}
   return p}
 async function rangeSeg(u){if(IN_ART||!u||!u.b)return null;const[b0,b1,t0]=u.b;const bu=await rangeBlob(u.u,b0,b1);if(!bu)return null;
-  const st=u.st-t0;return{u:bu,st:st>.25?st:0,en:u.en-t0,w:u.w?u.w.map(x=>+(x-t0).toFixed(3)):null,orig:u.u}}
+  const st=u.st-t0;return{u:bu,st:st>.25?st:0,en:u.en-t0,w:u.w?u.w.map(x=>+(x-t0).toFixed(3)):null,r:u.r?u.r.map(([t,i])=>[+(t-t0).toFixed(3),i]):null,orig:u.u}}
 /* keep the screen on while reciting, so the highlighted words can be followed without touching the phone */
 let wakeL=null,wakeT=null;
 async function wake(p){clearTimeout(wakeT);const want=!!(p&&p.P&&p.P.on&&p.S.wake!==false&&!document.hidden);
@@ -553,7 +582,7 @@ async function srcOf(r,s,a){
   if(r.type==="json"){if(!jsonMem[r.data]||jsonMem[r.data].bad&&Date.now()-jsonMem[r.data].bad>3e5){const m={};m.p=fetch(r.data+"?v="+Math.floor(Date.now()/36e5)).then(x=>x.ok?x.json():null).catch(()=>null).then(d=>{if(!d)m.bad=Date.now();return d});jsonMem[r.data]=m}
     const d=await jsonMem[r.data].p;
     if(!d){if(r.alt)return srcOf(r.alt,s,a);if(Date.now()-(srcOf.prepT||0)>8000){srcOf.prepT=Date.now();toast(navigator.onLine?T("This reciter is still being prepared — try again later","هذا القارئ ما زال قيد التجهيز — حاول لاحقًا"):T("No internet — download this reciter in ☰ → Offline first","لا يوجد إنترنت — حمّل هذا القارئ أولًا من ☰ ← بدون إنترنت"))}return null}
-    const e=d[s];if(!e)return r.alt?srcOf(r.alt,s,a):null;const g=e.segs[a-1];return g?{u:e.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,b:e.b?e.b[a-1]:null}:null}
+    const e=d[s];if(!e)return r.alt?srcOf(r.alt,s,a):null;const g=e.segs[a-1];return g?{u:e.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,r:e.r?e.r[a-1]:null,b:e.b?e.b[a-1]:null}:null}
   if(r.type==="mp3q"){const t=await mqTiming(r.read,s);if(!t){toast(T("Couldn't load this reciter's ayah timings — check the internet","تعذّر تحميل توقيت الآيات لهذا القارئ — تحقق من الإنترنت"));return null}const x=t[a];return x?{u:`${r.folder}${pad(s)}.mp3`,st:x[0],en:x[1]}:null}
   if(r.type==="surah")return Store.seg(r.id,s,a);
   if(r.type==="url")return r.pattern.replace(/\{sss\}/g,pad(s)).replace(/\{aaa\}/g,pad(a)).replace(/\{s\}/g,s).replace(/\{a\}/g,a);
@@ -734,10 +763,10 @@ class Player{
     const r=this.rec();let u=await srcOf(r,s,a);
     if(this.P!==P)return;
     if(!u){if(++P.miss>=P.list.length){toast(T("No audio found for this range","لا يوجد صوت لهذا المقطع"));return this.stop(false)}return this.advance()}
-    clearInterval(segT);this.wt=null;this.hlKey=null;
+    clearInterval(segT);this.wt=null;this.wr=null;this.hlKey=null;
     if(typeof u==="object"&&u.b){const bu=await rangeSeg(u);if(this.P!==P)return;if(bu)u=bu}
     if(typeof u==="object"){this.seg=u;await loadAt(A,u.u,u.st);if(this.P!==P)return}
-    else{this.seg=null;setSrc(u);wordTimes(r,s,a).then(w=>{const c=P.list[P.i];if(this.P===P&&c&&c.s===s&&c.a===a){this.wt=w;this.hlKey=null}})}
+    else{this.seg=null;setSrc(u);wordTimes(r,s,a).then(w=>{const c=P.list[P.i];if(this.P===P&&c&&c.s===s&&c.a===a){if(w&&Array.isArray(w[0])){this.wr=w;this.wt=null}else{this.wt=w;this.wr=null}this.hlKey=null}})}
     A.playbackRate=this.S.speed;
     try{await A.play()}catch(e){this.icon(false)}
     if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());
@@ -780,19 +809,21 @@ class Player{
   progress(){if(!this.P||this.P.gap)return;const arc=this.$("arc");const st=this.seg?this.seg.st:0,du=this.seg?this.seg.en-this.seg.st:(A.duration||0);const f=du?Math.min(1,Math.max(0,(A.currentTime-st)/du)):0;arc.setAttribute("stroke-dashoffset",295.3*(1-f));this.hlWord(f,du)}
   /* highlight the word being recited: real word times when known, otherwise words share the ayah's time by length */
   hlWord(f,du){const P=this.P;if(!P)return;const{s,a}=P.list[P.i]||{};if(!s)return;const box=this.$("verse");
-    const wt=(this.seg&&this.seg.w)||this.wt||null;
-    const key=`${s}:${a}:${box.className}:${box._tok}:${wt?wt.length:0}`;
+    const wt=(this.seg&&this.seg.w)||this.wt||null,ev=(this.seg&&this.seg.r)||this.wr||null;
+    const key=`${s}:${a}:${box.className}:${box._tok}:${wt?wt.length:0}:${ev?ev.length:0}`;
     if(this.hlKey!==key){this.hlKey=key;const g=gid(s,a),qcf=/mq/.test(box.className);
       let els=[...box.querySelectorAll(box.querySelector(".w[data-g]")?`.w[data-g="${g}"]`:".w")];
       if(qcf&&els.length>1)els=els.slice(0,-1);            /* the ayah-number glyph */
       if(qcf&&QUARTER.has(g)&&els.length>1)els=els.slice(1); /* ۞ before the first word */
       const toks=Q.t[s-1][a-1].split(/\s+/).filter(t=>/[\u0621-\u064A]/.test(t));
       const w=toks.length===els.length?toks.map(t=>t.replace(/[^\u0621-\u064A]/g,"").length+1):els.map(()=>1);
-      const tot=w.reduce((x,y)=>x+y,0);let c=0;this.hl={els,cum:w.map(x=>(c+=x)/tot),cur:-1,wt:wt&&wt.length?wt:null}}
+      const tot=w.reduce((x,y)=>x+y,0);let c=0;this.hl={els,cum:w.map(x=>(c+=x)/tot),cur:-1,wt:wt&&wt.length?wt:null,ev:ev&&ev.length?ev:null,nw:ev?Math.max(...ev.map(e=>e[1]))+1:(wt?wt.length:0)}}
     const H=this.hl;if(!H||!H.els.length)return;
     let i;
-    if(H.wt){const t=A.currentTime+HL_LEAD;let k=0;while(k+1<H.wt.length&&H.wt[k+1]<=t)k++;
-      i=H.wt.length===H.els.length?k:Math.min(H.els.length-1,Math.round(k*(H.els.length-1)/Math.max(1,H.wt.length-1)))}
+    if(H.ev||H.wt){const t=A.currentTime+HL_LEAD;let k;
+      if(H.ev){let j=0;while(j+1<H.ev.length&&H.ev[j+1][0]<=t)j++;k=H.ev[j][1]}   /* the reciter may go back and repeat words after a waqf */
+      else{k=0;while(k+1<H.wt.length&&H.wt[k+1]<=t)k++}
+      const nw=H.wt?H.wt.length:H.nw;i=nw===H.els.length?k:Math.min(H.els.length-1,Math.round(k*(H.els.length-1)/Math.max(1,nw-1)))}
     else{const lead=du>2?.12/du:0,tail=du>2?.3/du:0,ff=(f-lead)/Math.max(.01,1-lead-tail);i=H.cum.findIndex(c=>ff<c);if(i<0)i=H.els.length-1;if(ff<0)i=0}
     if(i!==H.cur){if(H.cur>=0&&H.els[H.cur])H.els[H.cur].classList.remove("hw");const el=H.els[i];el.classList.add("hw");H.cur=i;followWord(el)}}
 }
@@ -828,9 +859,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-fs]");if(!
 
 /* ---------- tabs & drawer ---------- */
 const players={};
-function tab(t){C.ui=C.ui||{};if(C.ui.tab!==t){C.ui.tab=t;saveCfg()}["listen","record","voice","progress"].forEach(x=>$("t-"+x).classList.toggle("hidden",x!==t));
+function tab(t){C.ui=C.ui||{};if(C.ui.tab!==t){C.ui.tab=t;saveCfg()}["listen","record","voice","tafsir","progress"].forEach(x=>$("t-"+x).classList.toggle("hidden",x!==t));
   document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===t));
-  if(t==="record")recShow();else recStopStream();if(t==="progress")renderProgress();
+  if(t==="record")recShow();else recStopStream();if(t==="progress")renderProgress();if(t==="tafsir")renderTafsir();
   if(players[t])players[t].render();scrollTo({top:0})}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function openDrawer(){renderReciters();offInit();armBack();$("drawer").classList.remove("hidden")}
@@ -887,6 +918,36 @@ function offInit(){const so=Array.from({length:114},(_,i)=>`<option value="${i+1
   const sc=$("offScope").value;$("offRange").classList.toggle("hidden",sc!=="range");$("offRange").style.display=sc==="range"?"grid":"none";$("offJuzBox").classList.toggle("hidden",sc!=="juz");
   $("offCard").classList.toggle("hidden",!offOK());offStat()}
 $("offScope").onchange=offInit;$("offRec").onchange=offStat;$("offGo").onclick=offRun;$("offDel").onclick=offDelete;$("offFonts").onclick=offFonts;
+/* ---------- Tafsir tab: the Madinah mushaf page and its tafsir video ("حول مائدة التنزيل", YouTube) ---------- */
+let TF=null;
+function tfLoad(){if(!TF)TF=fetch("data/tafsir.json").then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{if(!d)setTimeout(()=>TF=null,5000);return d});return TF}
+const tfFirst=p=>(PAGES[p]&&PAGES[p][0])||{s:1,a:1};
+function tfInit(){if($("tfSurah").options.length)return;
+  $("tfSurah").innerHTML=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${LANG==="ar"?x[0]:x[1]}</option>`).join("");
+  $("tfJuz").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">${T("Juz","جزء")} ${i+1}</option>`).join("");
+  $("tfPrev").onclick=()=>tfGo(-1);$("tfNext").onclick=()=>tfGo(1);
+  $("tfPage").onchange=()=>tfSet(+$("tfPage").value||1);
+  $("tfSurah").onchange=()=>{const s=+$("tfSurah").value;tfSet(Q.p[s-1][0])};
+  $("tfJuz").onchange=()=>{const f=JUZ[+$("tfJuz").value][0];tfSet(Q.p[f.s-1][f.a-1])};
+  $("tfListen").onclick=()=>{const L=C.listen,p=C.ui.tf||1;L.mode="page";L.pf=p;L.pt=p;saveCfg();tab("listen")};
+  const m=$("tfMushaf");let x0=null,y0=0,swiped=0;
+  m.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  m.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+    if(Math.abs(dx)>60&&Math.abs(dx)>1.6*Math.abs(dy)){swiped=Date.now();tfGo(dx>0?1:-1)}},{passive:true});  /* like a mushaf: swipe right for the next page */
+  m.onclick=()=>{if(Date.now()-swiped<400)return;const a=$("tfVids").querySelector("a.vid");if(a)a.click();else toast(T("No tafsir video for this page","لا يوجد مقطع تفسير لهذه الصفحة"))}}
+function tfGo(d){tfSet((C.ui.tf||1)+d)}
+function tfSet(p){C.ui=C.ui||{};C.ui.tf=Math.min(604,Math.max(1,p|0));saveCfg();renderTafsir();scrollTo({top:0,behavior:"smooth"})}
+async function renderTafsir(){tfInit();C.ui=C.ui||{};const p=Math.min(604,Math.max(1,C.ui.tf||1)),f=tfFirst(p);
+  $("tfPage").value=p;$("tfSurah").value=f.s;$("tfJuz").value=Q.j[f.s-1][f.a-1];
+  $("tfPrev").disabled=p<=1;$("tfNext").disabled=p>=604;
+  $("tfInfo").textContent=`${T("Page","صفحة")} ${p} · ${T("Juz","جزء")} ${Q.j[f.s-1][f.a-1]}`;$("tfName").textContent="سورة "+Q.s[f.s-1][0];
+  renderPage($("tfVerse"),p,null);
+  const d=await tfLoad();if((C.ui.tf||1)!==p)return;const box=$("tfVids");
+  if(!d){box.innerHTML=`<p class="note">${T("Connect to the internet to load the tafsir videos.","اتصل بالإنترنت لتحميل مقاطع التفسير.")}</p>`;return}
+  $("tfSrc").textContent=T(`Tafsir videos: “${d.title}” by ${d.channel} (YouTube).`,`مقاطع التفسير: «${d.title}» — ${d.channel} (يوتيوب).`);
+  const card=(id,fadl)=>`<a class="vid card" href="https://www.youtube.com/watch?v=${id}&list=${d.pl}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${id}/mqdefault.jpg"><span><b>${fadl?"⭐ ":""}${esc((d.v[id]||"").replace(/\s*من المصحف الشريف/,""))}</b><small><span class="yt">▶ YouTube</span>${T("Tap to watch","اضغط للمشاهدة")}</small></span></a>`;
+  const ids=d.p[p]||[],starts=[...new Set((PAGES[p]||[]).filter(x=>x.a===1).map(x=>x.s))].map(s=>d.f[s]).filter(Boolean);
+  box.innerHTML=(ids.length?ids.map(id=>card(id)).join(""):`<p class="note">${T("This playlist has no tafsir video for this page.","لا يوجد في هذه القائمة مقطع تفسير لهذه الصفحة.")} <a href="https://www.youtube.com/playlist?list=${d.pl}" target="_blank" rel="noopener">${T("Open the playlist","افتح القائمة")}</a></p>`)+starts.map(id=>card(id,1)).join("")}
 let bkArmed=false;function armBack(){if(IN_ART||bkArmed)return;try{history.pushState({mq:1},"");bkArmed=true}catch(e){}}
 addEventListener("popstate",()=>{bkArmed=false;const dr=$("drawer");
   if(!dr.classList.contains("hidden")){dr.classList.add("hidden");if(active&&active.P&&active.P.on)armBack();return}
