@@ -172,9 +172,9 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
     <div class="tabtitle"><h2><span class="L-en">Tafsir</span><span class="L-ar">التفسير</span></h2></div>
     <div class="card tfcard">
       <div class="tfrow">
-        <button class="tfb" id="tfPrev"><span class="L-en">‹ Prev</span><span class="L-ar">السابقة</span></button>
-        <div class="tfpg"><input class="txt" id="tfPage" type="number" min="1" max="604" inputmode="numeric" aria-label="Page"><span>/ 604</span></div>
-        <button class="tfb" id="tfNext"><span class="L-en">Next ›</span><span class="L-ar">التالية</span></button>
+        <button class="tfb" id="tfPrev" aria-label="Previous page"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="sel tfsel"><select id="tfPage" aria-label="Page"></select></div>
+        <button class="tfb" id="tfNext" aria-label="Next page"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
       <div class="tfrow" style="margin-top:8px"><div class="sel"><select id="tfSurah" aria-label="Surah"></select></div><div class="sel" style="flex:.6"><select id="tfJuz" aria-label="Juz"></select></div></div>
     </div>
@@ -292,8 +292,8 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 1px;border-radius:14px;color:var(--mute);font-size:11.5px;font-weight:500;min-height:58px;white-space:nowrap}
 .tabs button[aria-current=true] svg{padding:2px 10px!important;width:44px!important}
 .tfrow{display:flex;align-items:center;gap:8px}.tfrow .sel{flex:1;margin-top:0}
-.tfb{min-width:76px;min-height:44px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-weight:600;color:var(--ink)}
-.tfpg{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--mute);direction:ltr}.tfpg .txt{width:78px;text-align:center;margin:0;font-weight:700;font-size:17px}
+.tfb{flex:none;width:50px;height:50px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--pri);display:grid;place-items:center;padding:0}.tfb:disabled{opacity:.35}html[dir=rtl] .tfb svg{transform:scaleX(-1)}
+.tfrow .tfsel{flex:1;margin-top:0}.tfsel select{font-weight:700;text-align:center;text-align-last:center}
 #tfMushaf{cursor:pointer;touch-action:pan-y}
 .vid{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:10px;margin-bottom:10px}
 .vid img{width:128px;aspect-ratio:16/9;border-radius:12px;object-fit:cover;background:var(--bg2);flex:none}
@@ -925,6 +925,8 @@ const tfFirst=p=>(PAGES[p]&&PAGES[p][0])||{s:1,a:1};
 function tfInit(){if($("tfSurah").options.length)return;
   $("tfSurah").innerHTML=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${LANG==="ar"?x[0]:x[1]}</option>`).join("");
   $("tfJuz").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">${T("Juz","جزء")} ${i+1}</option>`).join("");
+  /* choose the page from a list (no typing): "Page 50 · Ali 'Imran" */
+  $("tfPage").innerHTML=Array.from({length:604},(_,i)=>{const f=tfFirst(i+1);return `<option value="${i+1}">${T("Page","صفحة")} ${i+1} · ${sName(f.s)}</option>`}).join("");
   $("tfPrev").onclick=()=>tfGo(-1);$("tfNext").onclick=()=>tfGo(1);
   $("tfPage").onchange=()=>tfSet(+$("tfPage").value||1);
   $("tfSurah").onchange=()=>{const s=+$("tfSurah").value;tfSet(Q.p[s-1][0])};
