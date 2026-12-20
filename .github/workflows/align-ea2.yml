@@ -1,6 +1,9 @@
 name: Word timings 2/4 (one file per ayah reciters)
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Align full-surah reciters (ayahs + words, v4)"]
+    types: [completed]
   push:
     paths: [".github/workflows/align-ea2.yml"]
 permissions:
