@@ -102,7 +102,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 </style>
 <style>
 .sess .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.lp{position:relative;height:24px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin-bottom:12px}.lp i{position:absolute;top:0;bottom:0;inset-inline-start:0;width:0;background:linear-gradient(90deg,#b8923c,#d9bb74);transition:width .25s linear}.lp span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--pri);font-variant-numeric:tabular-nums}.lp.inf i{width:100%;opacity:.35}.lp.inf span{font-size:20px;line-height:1}
+.lp{position:relative;height:3px;border-radius:3px;background:var(--line);margin:4px 2px 14px}.lp i{position:absolute;top:0;bottom:0;inset-inline-start:0;width:0;border-radius:3px;background:var(--gold);transition:width .25s linear}.lp span{display:none}.lp.inf{margin-top:20px}.lp.inf i{width:100%;opacity:.45}.lp.inf span{display:block;position:absolute;top:-19px;inset-inline:0;text-align:center;font-size:17px;line-height:1;font-weight:700;color:var(--gold)}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .chip b{color:var(--gold);font-weight:600}
 .sess .x{margin-inline-start:auto;width:42px;height:42px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center}
@@ -801,7 +801,7 @@ class Player{
     let fr=0;if(P.gap)fr=1;else if(active===this&&P.on){const sg=this.seg;fr=sg?(A.currentTime-sg.st)/Math.max(.1,sg.en-sg.st):(A.duration?A.currentTime/A.duration:0)}
     fr=Math.max(0,Math.min(1,fr||0));const L=P.list.length,R=S.repAyah,tot=L*R*S.repAll;
     let done=(((P.all-1)*L+P.i)*R+(P.ar-1)+fr);if(!P.on&&P.i>=L-1&&P.all>=S.repAll&&P.ar>=R&&!P.gap&&A.ended)done=tot;
-    const pc=Math.max(0,Math.min(100,done/tot*100));el.firstElementChild.style.width=pc+"%";const t=Math.floor(pc)+"%";if(sp.textContent!==t)sp.textContent=t}
+    const pc=Math.max(0,Math.min(100,done/tot*100));el.firstElementChild.style.width=pc+"%"}
   chips(){const P=this.P,l=P.list,f=l[0],e=l[l.length-1];
     const cur=l[P.i];
     this.$("c1").innerHTML=cur&&cur.k?`${T("Build-up","تراكمي")} <b>1–${cur.k}</b>/${P.base} · ${T("ayah","آية")} ${cur.j}`:`${T("Ayah","الآية")} <b>${P.i+1}</b>/${l.length}`;
