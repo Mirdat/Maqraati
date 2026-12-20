@@ -1,4 +1,5 @@
 name: Align full-surah reciters (ayahs + words, v4)
+# v5: also finds where the reciter goes back and repeats words after a waqf (i'adah)
 on:
   workflow_dispatch:
   push:

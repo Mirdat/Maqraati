@@ -108,6 +108,62 @@ def rms_frames(x):
     hop = SR // 50; n = len(x) // hop
     return np.sqrt(np.mean(x[:n * hop].reshape(n, hop) ** 2, axis=1) + 1e-12) if n else np.zeros(1)
 
+QMIN = 15  # frames of quiet (0.3 s) that count as a pause (waqf) inside an ayah
+
+def voiced_chunks(rms, thr, f0, f1, qmin=QMIN):
+    """stretches of voice in frames [f0,f1) separated by pauses of at least qmin frames"""
+    f0 = max(0, int(f0)); f1 = min(len(rms), int(f1))
+    if f1 - f0 < 10: return []
+    v = rms[f0:f1] > thr; n = len(v); out = []; i = 0
+    while i < n:
+        if not v[i]: i += 1; continue
+        j = i; last = i
+        while j < n:
+            if v[j]: last = j; j += 1; continue
+            k = j
+            while k < n and not v[k]: k += 1
+            if k - j >= qmin or k >= n: break
+            j = k
+        out.append((f0 + i, f0 + last + 1)); i = max(j, last + 1)
+    return [c for c in out if c[1] - c[0] >= 8]
+
+def refine_repeats(em, rms, thr, W, f0, f1):
+    """Waqf inside an ayah: after a waqf hasan or kafi the reciter often goes back a few words (i'adah).
+    The ayah's audio is split at its pauses, each piece is matched to the words it reads, and if a piece
+    starts at a word already read, the ayah gets a list of (frame, word) events that goes back.
+    Returns (events, last frame) or None when nothing was repeated."""
+    ch = voiced_chunks(rms, thr, f0, f1)
+    if len(ch) < 2: return None
+    n = len(W); R = "".join(W)
+    if not R: return None
+    offs = np.cumsum([0] + [len(w) for w in W])
+    word_at = lambda c: int(min(n - 1, max(0, np.searchsorted(offs, c, side="right") - 1)))
+    spans, prev = [], -1
+    for c0, c1 in ch:
+        hyp, _ = greedy(em[c0:c1])
+        if len(hyp) < 3: continue
+        r = edlib.align(hyp, R, mode="HW", task="locations")
+        if r["editDistance"] < 0 or r["editDistance"] > .45 * len(hyp): continue
+        best = None
+        for s0, e0 in r["locations"]:  # equally good places: the one closest to, and not after, the next unread word
+            i, j = word_at(s0), word_at(e0)
+            key = (i <= prev + 1, i if i <= prev + 1 else -i)
+            if best is None or key > best[0]: best = (key, i, j)
+        _, i, j = best
+        if i > prev + 1: i = prev + 1                       # never skip words
+        if i <= prev and (len(hyp) < 5 or r["editDistance"] > .3 * len(hyp)): i = prev + 1  # a repeat must be heard clearly
+        if i > n - 1: continue
+        j = max(j, i); spans.append((c0, c1, i, j)); prev = max(prev, j)
+    if not spans or prev < n - 2: return None
+    if not any(sp[2] <= max(x[3] for x in spans[:k]) for k, sp in enumerate(spans) if k): return None
+    ev = []
+    for c0, c1, i, j in spans:
+        res = force(em, max(0, c0 - 4), min(em.shape[0], c1 + 4), W[i:j + 1])
+        if res is None: return None
+        ev += [(f, i + k) for k, f in enumerate(res[0])]
+    ev.sort()
+    return ev, spans[-1][1]
+
 def mp3_index(data):
     """byte offset of every MPEG-1 Layer III frame, and the sample rate"""
     pos = 0
@@ -246,6 +302,14 @@ def align_surah(x, s):
         else: st, en, sc = res
         starts.append(st); ends.append(en); scores.append(sc); prev = max(prev, st[-1] + 1)
     rms = rms_frames(x); nfr = len(rms); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
+    reps, rep_end = [None] * n, [None] * n
+    for a in range(n):
+        f1 = int(starts[a + 1][0]) - 8 if a + 1 < n else min(nfr, int(ends[a][-1]) + 600)
+        out = refine_repeats(em, rms, thr, W[a], int(starts[a][0]) - 5, f1)
+        if out:
+            ev, rep_end[a] = out; reps[a] = ev; first = {}
+            for f, k in ev: first.setdefault(k, f)
+            starts[a] = [first.get(k, starts[a][k]) for k in range(len(W[a]))]
     def voice_end(f, limit):
         f, limit, q = int(f), int(min(limit, nfr)), 0
         while f < limit:
@@ -257,12 +321,15 @@ def align_surah(x, s):
     for a in range(n):
         nxt = starts[a + 1][0] if a + 1 < n else nfr
         st = max(0.0, starts[a][0] / FPS - .22); en = voice_end(ends[a][-1], nxt - 8) + .12
+        if rep_end[a]: en = max(en, rep_end[a] / FPS + .12)
         if segs: st = max(st, segs[-1][1])
         en = min(dur, max(en, st + .3))
         if a + 1 < n: en = min(en, max(st + .3, nxt / FPS - .15))
         segs.append([round(st, 3), round(en, 3)]); wt.append([round(max(st, f / FPS + LEAD), 3) for f in starts[a]])
-    print(f"   aligned in {nchunks} piece(s)", flush=True)
-    return segs, wt, scores, 1 - r["editDistance"] / max(1, len(ref))
+    nrep = sum(1 for e in reps if e)
+    print(f"   aligned in {nchunks} piece(s); ayahs with a repeat after a waqf: {nrep}", flush=True)
+    rp = [[[round(max(segs[a][0], f / FPS + LEAD), 3), k] for f, k in reps[a]] if reps[a] else None for a in range(n)]
+    return segs, wt, scores, 1 - r["editDistance"] / max(1, len(ref)), (rp if nrep else None)
 
 def src_surah(rec, s):
     if rec == "usama": return f"https://media.way2quran.com/osama-muhammad-abu-zaid/hafs-an-asim/{s:03d}.mp3", True
@@ -288,8 +355,9 @@ def run_surah(rec, tag, surahs):
         try:
             url, ranges = src_surah(rec, s); data = get(url); x = decode(data)
             if first: describe(url, data); first = False
-            segs, wt, sc, sim = align_surah(x, s)
+            segs, wt, sc, sim, rp = align_surah(x, s)
             e = {"u": url, "segs": segs, "w": wt, "q": round(float(np.mean(sc)), 3), "sim": round(sim, 3), "dur": round(len(x) / SR, 2)}
+            if rp: e["r"] = rp
             if ranges:
                 offs, sr = mp3_index(data); fd = 1152 / sr; b = []
                 for st, en in segs:
@@ -309,6 +377,9 @@ def align_file(x, s, a):
     if a == 1 and s not in (1, 9) and hyp.startswith("بسم"): pre = BASMALA
     res = force(em, 0, em.shape[0], pre + W)
     if res is None: return None
+    rms = rms_frames(x); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
+    out = refine_repeats(em, rms, thr, W, 0, em.shape[0])
+    if out: return [[round(max(0.0, f / FPS + LEAD), 2), k] for f, k in out[0]]   # (time, word) events: goes back on a repeat
     return [round(max(0.0, f / FPS + LEAD), 2) for f in res[0][len(pre):]]
 
 def run_ayah(rec, tag, surahs):
@@ -337,7 +408,7 @@ def run_calib(rid, surahs):
     errs, bnd, ayah_errs = [], [], []
     for s in surahs:
         d = json.loads(get(f"https://api.qurancdn.com/api/qdc/audio/reciters/{rid}/audio_files?chapter={s}&segments=true"))["audio_files"][0]
-        t0 = time.time(); x = decode(get(d["audio_url"])); segs, wt, sc, sim = align_surah(x, s)
+        t0 = time.time(); x = decode(get(d["audio_url"])); segs, wt, sc, sim, rp = align_surah(x, s)
         e1 = []
         for v in d["verse_timings"]:
             a = int(v["verse_key"].split(":")[1]); ours = wt[a - 1]
@@ -350,6 +421,10 @@ def run_calib(rid, surahs):
             a = int(v["verse_key"].split(":")[1]); t0v, t1v = v["timestamp_from"] / 1000, v["timestamp_to"] / 1000
             w = align_file(x[int(t0v * SR):int(t1v * SR)], s, a)
             if not w: continue
+            if isinstance(w[0], list):
+                fst = {}
+                for t, k in w: fst.setdefault(k, t)
+                w = [fst.get(k, 0) for k in range(max(fst) + 1)]
             for seg in v.get("segments") or []:
                 if len(seg) >= 3 and 1 <= seg[0] <= len(w): e2.append(w[seg[0] - 1] + t0v - seg[1] / 1000)
         e2 = np.array(e2) if e2 else np.zeros(1); ayah_errs.extend(e2.tolist())
