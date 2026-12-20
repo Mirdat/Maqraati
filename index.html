@@ -102,6 +102,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 </style>
 <style>
 .sess .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.lp{position:relative;height:24px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin-bottom:12px}.lp i{position:absolute;top:0;bottom:0;inset-inline-start:0;width:0;background:linear-gradient(90deg,#b8923c,#d9bb74);transition:width .25s linear}.lp span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--pri);font-variant-numeric:tabular-nums}.lp.inf i{width:100%;opacity:.35}.lp.inf span{font-size:20px;line-height:1}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .chip b{color:var(--gold);font-weight:600}
 .sess .x{margin-inline-start:auto;width:42px;height:42px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center}
@@ -621,6 +622,7 @@ function useEl(p){const el=p.fixed?AV:AA;if(A!==el){A.pause();A=el}}
 const LIM={from:p=>[1,N(p.S.surah),1],to:p=>[1,N(p.S.surah),1],pf:()=>[1,604,1],pt:()=>[1,604,1],juz:()=>[1,30,1],repAll:()=>[0,999,1],repAyah:()=>[0,999,1],pause:()=>[0,10,.5]};
 const fmt=(k,v)=>(k==="repAll"||k==="repAyah")&&v===0?"∞":k==="pause"?v+"×":String(v);
 const stepHTML=(k,label)=>`<div class="step" data-k="${k}"><button aria-label="Less">−</button><input inputmode="decimal" aria-label="${label}"><button aria-label="More">+</button></div>`;
+setInterval(()=>{if(active&&active.P)active.prog()},300);
 class Player{
   constructor(key,el){this.k=key;this.el=el;this.fixed=key==="voice";this.P=null;this.build()}
   get S(){return C[this.k]}
@@ -670,6 +672,7 @@ class Player{
     </div>
     <div data-r="sess" class="sess hidden">
       <div class="top"><span class="chip" data-r="c1"></span><span class="chip" data-r="c2"></span><span class="chip" data-r="c3"></span><button class="x" data-r="close" aria-label="Close">✕</button></div>
+      <div class="lp" data-r="prog"><i></i><span></span></div>
       <div class="mushaf"><div class="in">
         <div class="meta"><span data-r="pinfo"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" data-r="sname"></span></div>
         <div class="verse" data-r="verse"></div>
@@ -792,11 +795,18 @@ class Player{
   toggle(){if(!this.P)return;if(this.P.gap){if(SIL.paused)SIL.play().catch(()=>{});else SIL.pause();this.icon(!SIL.paused);msState(!SIL.paused);if(SIL.paused)wakeSoon();else wake(this);return}if(!this.P.on||A.ended){this.P.ar=1;return this.play()}
     if(A.paused){A.play().catch(()=>{})}else{clearTimeout(this.P.t);A.pause()}}
   speed(d){this.S.speed=Math.min(2,Math.max(.5,Math.round((this.S.speed+d)*100)/100));if(active===this)A.playbackRate=this.S.speed;saveCfg();this.render()}
+  prog(){const P=this.P,el=this.$("prog");if(!P||!el)return;const S=this.S,inf=S.repAyah===0||S.repAll===0||(S.mode==="surah"&&S.next&&!this.fixed);
+    el.classList.toggle("inf",inf);const sp=el.lastElementChild;
+    if(inf){if(sp.textContent!=="∞")sp.textContent="∞";return}
+    let fr=0;if(P.gap)fr=1;else if(active===this&&P.on){const sg=this.seg;fr=sg?(A.currentTime-sg.st)/Math.max(.1,sg.en-sg.st):(A.duration?A.currentTime/A.duration:0)}
+    fr=Math.max(0,Math.min(1,fr||0));const L=P.list.length,R=S.repAyah,tot=L*R*S.repAll;
+    let done=(((P.all-1)*L+P.i)*R+(P.ar-1)+fr);if(!P.on&&P.i>=L-1&&P.all>=S.repAll&&P.ar>=R&&!P.gap&&A.ended)done=tot;
+    const pc=Math.max(0,Math.min(100,done/tot*100));el.firstElementChild.style.width=pc+"%";const t=Math.floor(pc)+"%";if(sp.textContent!==t)sp.textContent=t}
   chips(){const P=this.P,l=P.list,f=l[0],e=l[l.length-1];
     const cur=l[P.i];
     this.$("c1").innerHTML=cur&&cur.k?`${T("Build-up","تراكمي")} <b>1–${cur.k}</b>/${P.base} · ${T("ayah","آية")} ${cur.j}`:`${T("Ayah","الآية")} <b>${P.i+1}</b>/${l.length}`;
     this.$("c2").innerHTML=`${T("Each","تكرار")} <b>${P.ar}</b>/${this.S.repAyah||"∞"}`;
-    this.$("c3").innerHTML=`${T("Round","الدورة")} <b>${P.all}</b>/${this.S.repAll||"∞"}`}
+    this.$("c3").innerHTML=`${T("Round","الدورة")} <b>${P.all}</b>/${this.S.repAll||"∞"}`;this.prog()}
   show(){const P=this.P,{s,a}=P.list[P.i],S=this.S;this.chips();
     const pg=Q.p[s-1][a-1];
     this.$("pinfo").textContent=`${s}:${a} · ${T("Page","صفحة")} ${pg} · ${T("Juz","جزء")} ${Q.j[s-1][a-1]}`;
