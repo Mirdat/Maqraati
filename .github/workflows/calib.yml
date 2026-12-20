@@ -1,7 +1,6 @@
 name: Calibrate aligner against quran.com word timings
 on:
-  push:
-    paths: ["scripts/align2.py", ".github/workflows/calib.yml"]
+  workflow_dispatch:
 jobs:
   calib:
     runs-on: ubuntu-latest

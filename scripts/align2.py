@@ -128,6 +128,8 @@ def voiced_chunks(rms, thr, f0, f1, qmin=QMIN):
     return [c for c in out if c[1] - c[0] >= 8]
 
 REP_PEN = float(os.environ.get("REP_PEN", "10"))   # nats a repeat must win by over reading straight on
+REP_PEN1 = float(os.environ.get("REP_PEN1", "25"))  # ... when it starts again at the very word it stopped on (an echo, "amin" and
+                                                    # breath noises look like that; a real one-word i'adah is rare)
 GARB = float(os.environ.get("GARB", "-1.2"))        # log-prob per frame of a piece that reads none of this ayah's words
 REP_STATS = {"chunks": 0, "garbage": 0, "repeats": 0, "frame_scores": []}
 
@@ -178,8 +180,10 @@ def refine_repeats(em, rms, thr, W, f0, f1):
         for x in range(n, -1, -1):
             if best[x] >= m: m, am = best[x], x
             sufarg[x] = am
-        rep = np.array([suf[i + 1] if i + 1 <= n else NEG for i in starts]) - REP_PEN
-        repjp = np.array([sufarg[i + 1] - 1 if i + 1 <= n else -2 for i in starts])
+        same = best[starts + 1] - REP_PEN1                     # jp = i: starts again at the word it stopped on
+        rep = np.array([suf[i + 2] if i + 2 <= n else NEG for i in starts]) - REP_PEN   # jp > i: goes back further
+        repjp = np.array([sufarg[i + 2] - 1 if i + 2 <= n else -2 for i in starts])
+        rep, repjp = np.where(same > rep, same, rep), np.where(same > rep, starts, repjp)
         pred = np.maximum(cont, rep); predjp = np.where(cont >= rep, starts - 1, repjp)
         M = pred[:, None] + SC; nb = M.max(0); ap = M.argmax(0)
         g = best + GARB * F
@@ -381,7 +385,7 @@ def src_surah(rec, s):
     if rec == "bandar": return f"https://cdn.mp3quran.net/audio/bandar-baleela/r1/{s:03d}.mp3", True
     if rec == "husary_iza3a": return f"https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree_iza3a/{s:03d}.mp3", True
     if os.path.exists(f"data/{rec}_src.json"):   # tilawatalharamain.com mushafs (scripts/haramain_src.py)
-        u = json.load(open(f"data/{rec}_src.json"))[str(s)]["u"]; return u, u.lower().endswith(".mp3")
+        u = json.load(open(f"data/{rec}_src.json"))[str(s)]["u"]; return u, False   # CBR or m4a, and no CORS: no byte ranges
     raise SystemExit("unknown reciter " + rec)
 
 def describe(url, data):
@@ -528,7 +532,7 @@ def run_reptest(rid, surahs, per_surah=40):
                 if not ok and stats[(name, False)] <= 4: print(f"  {s}:{a} {name}: want {[q + 1 for q in want]} got {[q + 1 for q in got] if got else got}", flush=True)
                 if ok and shift and w and isinstance(w[0], list):   # timing of the words heard after the pause
                     t0p, src0 = shift
-                    second = w[[i for i in range(1, len(w)) if w[i][1] < w[i - 1][1]][0]:]
+                    second = w[[i for i in range(1, len(w)) if w[i][1] <= w[i - 1][1]][0]:]
                     for t, kk in second: terr.append(t - (t0p + ws[kk] - src0))
         print(f"surah {s}: " + ", ".join(f"{c}: {stats[(c, True)]}/{stats[(c, True)] + stats[(c, False)]}" for c in ("plain", "waqf", "back1", "back2", "back3", "twice")), flush=True)
     if terr: e = np.array(terr); print(f"word starts after the repeat: bias {np.median(e):+.3f}s |err| median {np.median(abs(e)):.3f} p90 {np.percentile(abs(e), 90):.3f}", flush=True)
