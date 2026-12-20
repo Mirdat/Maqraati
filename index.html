@@ -170,18 +170,18 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
   </section>
   <section id="t-tafsir" class="tab hidden">
     <div class="tabtitle"><h2><span class="L-en">Tafsir</span><span class="L-ar">التفسير</span></h2></div>
+    <div class="mushaf" id="tfMushaf"><div class="in">
+      <div class="meta"><span id="tfInfo"></span><span class="ar" id="tfName"></span></div>
+      <div class="verse" id="tfVerse"></div>
+    </div></div>
     <div class="card tfcard">
       <div class="tfrow">
         <button class="tfb" id="tfPrev" aria-label="Previous page"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
         <div class="sel tfsel"><select id="tfPage" aria-label="Page"></select></div>
         <button class="tfb" id="tfNext" aria-label="Next page"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
-      <div class="tfrow" style="margin-top:8px"><div class="sel"><select id="tfSurah" aria-label="Surah"></select></div><div class="sel" style="flex:.6"><select id="tfJuz" aria-label="Juz"></select></div></div>
+      <div class="tfrow" style="margin-top:6px"><div class="sel"><select id="tfSurah" aria-label="Surah"></select></div><div class="sel" style="flex:.6"><select id="tfJuz" aria-label="Juz"></select></div></div>
     </div>
-    <div class="mushaf" id="tfMushaf"><div class="in">
-      <div class="meta"><span id="tfInfo"></span><span class="ar" id="tfName"></span></div>
-      <div class="verse" id="tfVerse"></div>
-    </div></div>
     <p class="note tfhint"><span class="L-en">Tap the page to open its tafsir on YouTube. Swipe to turn pages.</span><span class="L-ar">اضغط على الصفحة لفتح تفسيرها في يوتيوب، واسحب لتقليب الصفحات.</span></p>
     <div id="tfVids"></div>
     <button class="btn wide" id="tfListen" style="margin-top:4px"><span class="L-en">🎧 Listen to this page</span><span class="L-ar">🎧 استمع إلى هذه الصفحة</span></button>
@@ -293,7 +293,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 .tabs button[aria-current=true] svg{padding:2px 10px!important;width:44px!important}
 .tfrow{display:flex;align-items:center;gap:8px}.tfrow .sel{flex:1;margin-top:0}
 .tfb{flex:none;width:50px;height:50px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--pri);display:grid;place-items:center;padding:0}.tfb:disabled{opacity:.35}html[dir=rtl] .tfb svg{transform:scaleX(-1)}
-.tfrow .tfsel{flex:1;margin-top:0}.tfsel select{font-weight:700;text-align:center;text-align-last:center}
+.tfcard{padding:8px;margin-top:10px}.tfcard .tfb{width:38px;height:38px;border-radius:11px}.tfcard .tfb svg{width:20px;height:20px}.tfcard .sel select{padding:4px 30px 4px 10px;min-height:0;height:38px;font-size:15px;border-radius:11px}.tfrow .tfsel{flex:1;margin-top:0}.tfsel select{font-weight:700;text-align:center;text-align-last:center}
 #tfMushaf{cursor:pointer;touch-action:pan-y}
 .vid{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:10px;margin-bottom:10px}
 .vid img{width:128px;aspect-ratio:16/9;border-radius:12px;object-fit:cover;background:var(--bg2);flex:none}
