@@ -41,12 +41,24 @@ def norm(t):
 def words(s, a): return [norm(w) for w in QPC[s - 1][a - 1]]
 BASMALA = [norm(w) for w in QPC[0][0]]
 
+def is_audio(b):
+    return b[:3] == b"ID3" or b[4:8] == b"ftyp" or (len(b) > 1 and b[0] == 0xFF and b[1] & 0xE0 == 0xE0) or b[:4] in (b"OggS", b"RIFF", b"fLaC")
+
 def get(url, tries=4):
+    audio = re.search(r"\.(mp3|m4a|aac|ogg)$", url.lower()) is not None
+    hdr = {"User-Agent": "Mozilla/5.0"}
+    if "smart-fingers" in url or "altilawat" in url: hdr["Referer"] = "https://tilawatalharamain.com/"; tries = max(tries, 8)
     for k in range(tries):
-        try: return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=300).read()
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=300) as r:
+                b = r.read(); ct = r.headers.get("Content-Type")
+            if audio and not is_audio(b):
+                raise ValueError(f"not audio: {len(b)} bytes, {ct}, starts {b[:60]!r}")
+            return b
         except Exception as e:
+            print(f"   download try {k + 1}: {e}", flush=True)
             if k == tries - 1: raise
-            time.sleep(3 * (k + 1))
+            time.sleep(min(120, 5 * 2 ** k))
 def decode(data):
     """decode from a file, not a pipe: m4a/mp4 files need to be seekable"""
     import tempfile
@@ -403,8 +415,10 @@ def describe(url, data):
 
 def run_surah(rec, tag, surahs):
     out = {}; os.makedirs("data/parts", exist_ok=True); first = True
+    done = json.load(open(f"data/{rec}.json")) if os.environ.get("SKIP_DONE") == "1" and os.path.exists(f"data/{rec}.json") else {}
     for s in surahs:
         t0 = time.time()
+        if str(s) in done: continue
         try:
             url, ranges = src_surah(rec, s); data = get(url); x = decode(data)
             if first: describe(url, data); first = False
