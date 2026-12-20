@@ -1,0 +1,29 @@
+name: Tafsir playlist (page -> YouTube video)
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/tafsir-list.yml"]
+permissions:
+  contents: write
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q -U yt-dlp
+      - run: |
+          yt-dlp --flat-playlist -J "https://www.youtube.com/playlist?list=PL_hepB7Fb6RtjZA0geTtAxJoA6lS2jhzJ" > /tmp/pl.json || true
+          python3 - <<'P'
+          import json
+          d = json.load(open("/tmp/pl.json"))
+          es = d.get("entries") or []
+          print("playlist:", d.get("title"), "| uploader:", d.get("uploader") or d.get("channel"), "| videos:", len(es))
+          for e in es[:12] + es[-6:]: print(e.get("id"), "|", e.get("title"), "|", e.get("duration"))
+          json.dump({"title": d.get("title"), "channel": d.get("uploader") or d.get("channel"), "entries": [{"id": e.get("id"), "title": e.get("title"), "duration": e.get("duration")} for e in es]},
+                    open("data/tafsir_raw.json", "w"), ensure_ascii=False, indent=0)
+          P
+      - run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add data/tafsir_raw.json
+          git diff --cached --quiet || (git commit -q -m "Tafsir playlist list (raw)" && git pull --rebase -q && git push -q)
