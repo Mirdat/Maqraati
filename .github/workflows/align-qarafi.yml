@@ -23,10 +23,7 @@ jobs:
       max-parallel: 4
       matrix:
         part:
-          - {rec: qarafi, tag: r0, surahs: "2"}
-          - {rec: qarafi, tag: r1, surahs: "7,60,65,73,84,95,105"}
-          - {rec: qarafi, tag: r2, surahs: "18,35,37,45,54,61,86,90"}
-          - {rec: qarafi, tag: r3, surahs: "19,40,41,47,50,62,76,82,104,106,108"}
+          - {rec: qarafi, tag: f1, surahs: "1"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

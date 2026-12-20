@@ -312,8 +312,10 @@ def place_v3(em, W):
         f0 = int(en[k - 1]) if B else f0
     return starts, ends, scores
 
-def align_surah(x, s):
-    n = len(QPC[s - 1]); W = [words(s, a) for a in range(1, n + 1)]
+def align_surah(x, s, first=1):
+    """first > 1: the recording leaves out the first ayahs (in the Haramain prayers the basmala, ayah 1 of al-Fatihah,
+    is said silently); those ayahs are not looked for, and get no timing"""
+    n = len(QPC[s - 1]) - first + 1; W = [words(s, a) for a in range(first, len(QPC[s - 1]) + 1)]
     em = emissions(x); T = em.shape[0]; dur = len(x) / SR
     hyp, hf = greedy(em)
     ref, own = [], []
@@ -391,6 +393,8 @@ def align_surah(x, s):
     rp = [[[round(max(segs[a][0], f / FPS + LEAD), 3), k] for f, k in reps[a]] if reps[a] else None for a in range(n)]
     return segs, wt, scores, 1 - r["editDistance"] / max(1, len(ref)), (rp if nrep else None)
 
+SILENT_BASMALA = {"qarafi"}   # recorded in the prayer at the Prophet's Mosque: the basmala of al-Fatihah is not heard
+
 def src_surah(rec, s):
     if rec == "usama": return f"https://media.way2quran.com/osama-muhammad-abu-zaid/hafs-an-asim/{s:03d}.mp3", True
     if rec == "yasser_saudi": return json.load(open("data/yasser_saudi.json"))[str(s)]["u"], False
@@ -422,13 +426,19 @@ def run_surah(rec, tag, surahs):
         try:
             url, ranges = src_surah(rec, s); data = get(url); x = decode(data)
             if first: describe(url, data); first = False
-            segs, wt, sc, sim, rp = align_surah(x, s)
+            first = 2 if s == 1 and rec in SILENT_BASMALA else 1
+            segs, wt, sc, sim, rp = align_surah(x, s, first)
+            if first > 1:
+                pad = [None] * (first - 1); segs, wt = pad + segs, pad + wt
+                if rp: rp = pad + rp
             e = {"u": url, "segs": segs, "w": wt, "q": round(float(np.mean(sc)), 3), "sim": round(sim, 3), "dur": round(len(x) / SR, 2)}
             if rp: e["r"] = rp
             offs = mp3_index(data)[0] if ranges else []
             if ranges and len(offs) > 100:
                 offs, sr = mp3_index(data); fd = 1152 / sr; b = []
-                for st, en in segs:
+                for g in segs:
+                    if g is None: b.append(None); continue
+                    st, en = g
                     k0 = max(0, int(st / fd) - 3); k1 = min(len(offs), int(np.ceil(en / fd)) + 2)
                     b.append([offs[k0], offs[k1] if k1 < len(offs) else len(data), round(k0 * fd, 4)])
                 e["b"] = b; e["frames"] = len(offs); e["dur"] = round(len(x) / SR, 2)
