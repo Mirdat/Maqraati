@@ -1,0 +1,30 @@
+name: Merge the aligner parts of another run
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "run whose part artifacts are merged"
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - run: rm -rf parts/src && python3 scripts/merge2.py surah
+      - run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Aligned ayahs and words (repeats v6): parts of run ${{ inputs.run_id }}"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 30 + 10)); done
