@@ -68,6 +68,7 @@ def emissions(x):
         lp = torch.log_softmax(model(proc(seg, sampling_rate=SR, return_tensors="pt").input_values).logits[0], -1)
         f0 = int(round(start / SR * FPS)); f1 = min(T, int(round(min(len(x), start + hop) / SR * FPS))); k0 = f0 - int(round(a / SR * FPS))
         take = lp[k0:k0 + (f1 - f0)]
+        if take.shape[0] == 0 and f1 > f0: take = lp[-1:]          # last sliver of audio shorter than one frame
         if take.shape[0] < f1 - f0: take = torch.cat([take, take[-1:].repeat(f1 - f0 - take.shape[0], 1)])
         out[f0:f1] = take; start += hop
     return out
@@ -288,7 +289,7 @@ def run_surah(rec, tag, surahs):
             url, ranges = src_surah(rec, s); data = get(url); x = decode(data)
             if first: describe(url, data); first = False
             segs, wt, sc, sim = align_surah(x, s)
-            e = {"u": url, "segs": segs, "w": wt, "q": round(float(np.mean(sc)), 3), "sim": round(sim, 3)}
+            e = {"u": url, "segs": segs, "w": wt, "q": round(float(np.mean(sc)), 3), "sim": round(sim, 3), "dur": round(len(x) / SR, 2)}
             if ranges:
                 offs, sr = mp3_index(data); fd = 1152 / sr; b = []
                 for st, en in segs:
