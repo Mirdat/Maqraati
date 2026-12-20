@@ -926,7 +926,7 @@ function tfInit(){if($("tfSurah").options.length)return;
   $("tfSurah").innerHTML=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${LANG==="ar"?x[0]:x[1]}</option>`).join("");
   $("tfJuz").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">${T("Juz","جزء")} ${i+1}</option>`).join("");
   /* choose the page from a list (no typing): "Page 50 · Ali 'Imran" */
-  $("tfPage").innerHTML=Array.from({length:604},(_,i)=>{const f=tfFirst(i+1);return `<option value="${i+1}">${T("Page","صفحة")} ${i+1} · ${sName(f.s)}</option>`}).join("");
+  $("tfPage").innerHTML=Array.from({length:604},(_,i)=>{const f=tfFirst(i+1);return `<option value="${i+1}">ص ${i+1} · ${sName(f.s)}</option>`}).join("");
   $("tfPrev").onclick=()=>tfGo(-1);$("tfNext").onclick=()=>tfGo(1);
   $("tfPage").onchange=()=>tfSet(+$("tfPage").value||1);
   $("tfSurah").onchange=()=>{const s=+$("tfSurah").value;tfSet(Q.p[s-1][0])};
@@ -942,7 +942,7 @@ function tfSet(p){C.ui=C.ui||{};C.ui.tf=Math.min(604,Math.max(1,p|0));saveCfg();
 async function renderTafsir(){tfInit();C.ui=C.ui||{};const p=Math.min(604,Math.max(1,C.ui.tf||1)),f=tfFirst(p);
   $("tfPage").value=p;$("tfSurah").value=f.s;$("tfJuz").value=Q.j[f.s-1][f.a-1];
   $("tfPrev").disabled=p<=1;$("tfNext").disabled=p>=604;
-  $("tfInfo").textContent=`${T("Page","صفحة")} ${p} · ${T("Juz","جزء")} ${Q.j[f.s-1][f.a-1]}`;$("tfName").textContent="سورة "+Q.s[f.s-1][0];
+  $("tfInfo").textContent=`ص ${p} · ${T("Juz","جزء")} ${Q.j[f.s-1][f.a-1]}`;$("tfName").textContent="سورة "+Q.s[f.s-1][0];
   renderPage($("tfVerse"),p,null);
   const d=await tfLoad();if((C.ui.tf||1)!==p)return;const box=$("tfVids");
   if(!d){box.innerHTML=`<p class="note">${T("Connect to the internet to load the tafsir videos.","اتصل بالإنترنت لتحميل مقاطع التفسير.")}</p>`;return}
