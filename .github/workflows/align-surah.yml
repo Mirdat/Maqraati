@@ -1,5 +1,5 @@
 name: Align full-surah reciters (ayahs + words, v4)
-# v5: also finds where the reciter goes back and repeats words after a waqf (i'adah)
+# v5: also finds where the reciter goes back and repeats words after a waqf (i'adah); then starts the word timings of the everyayah reciters
 on:
   workflow_dispatch:
   push:
@@ -12,6 +12,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: 16
       matrix:
         part:
           - {rec: usama, tag: p0, surahs: "2,35,37,47,50,62,65,76,84,86,95,105"}
@@ -80,3 +81,13 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -q -m "Aligned ayahs and words (v4): Usama Abu Zaid, Yasser Ad-Dosari (Saudi Center), Bandar Baleela, Al-Husari (Egyptian Radio)"
           for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 30 + 10)); done
+  next:
+    needs: merge
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: for g in 1 2 3 4; do gh workflow run align-ea$g.yml -R ${{ github.repository }} --ref main; done
