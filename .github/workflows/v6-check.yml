@@ -1,0 +1,38 @@
+name: Check repeat finder v6 (synthetic i'adah + real recitations)
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/v6-check.yml"]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - {name: synth-alafasy-2, cmd: "reptest 7 2 40"}
+          - {name: synth-alafasy-18-36, cmd: "reptest 7 18,36 20"}
+          - {name: synth-basit-2, cmd: "reptest 2 2 25"}
+          - {name: real-qarafi, cmd: "surah qarafi chk 1,67,36", src: "1"}
+          - {name: real-usama, cmd: "surah usama chk 67,36"}
+          - {name: real-husary, cmd: "surah husary_iza3a chk 67,36"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - if: matrix.job.src == '1'
+        run: python3 scripts/haramain_src.py qarafi 43 scripts/qarafi_pages.txt
+      - if: matrix.job.src == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: qarafi_src
+          path: data/qarafi_src.json
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-wav2vec2-ar
+      - run: python3 scripts/align2.py ${{ matrix.job.cmd }}

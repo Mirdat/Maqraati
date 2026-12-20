@@ -12,7 +12,7 @@ Words follow the Madinah mushaf (QPC) word division, the same words the app draw
   4. ayah start/end come from the first/last word and from where the voice actually stops.
 For VBR files without a seek table (way2quran) the byte range of each ayah is stored too, so the app
 can play every ayah as its own small file instead of seeking (Chrome seeks such files wrongly)."""
-import html, json, os, re, subprocess, sys, time, urllib.request, concurrent.futures as cf
+import collections, html, json, os, re, subprocess, sys, time, urllib.request, concurrent.futures as cf
 import numpy as np, torch, torchaudio, edlib
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
@@ -127,38 +127,82 @@ def voiced_chunks(rms, thr, f0, f1, qmin=QMIN):
         out.append((f0 + i, f0 + last + 1)); i = max(j, last + 1)
     return [c for c in out if c[1] - c[0] >= 8]
 
+REP_PEN = float(os.environ.get("REP_PEN", "10"))   # nats a repeat must win by over reading straight on
+GARB = float(os.environ.get("GARB", "-1.2"))        # log-prob per frame of a piece that reads none of this ayah's words
+REP_STATS = {"chunks": 0, "garbage": 0, "repeats": 0, "frame_scores": []}
+
+def span_scores(e, lab, allow2, off, starts):
+    """CTC Viterbi of the frames e (F x vocab, log-probs) against the ayah's letters, one row per start word.
+    V[p, s]: best log-prob of reading from word starts[p] up to CTC state s (even = blank, odd = letter)."""
+    F, S = e.shape[0], len(lab); E = e[:, lab]; P = len(starts); NEG = np.float32(-np.inf)
+    V = np.full((P, S), NEG, np.float32); rows = np.arange(P); s0 = 2 * off[starts]
+    V[rows, s0] = E[0, s0]; ok = s0 + 1 < S; V[rows[ok], s0[ok] + 1] = E[0, s0[ok] + 1]
+    b = np.empty_like(V); c = np.empty_like(V); mask2 = ~allow2
+    for t in range(1, F):
+        b[:, 0] = NEG; b[:, 1:] = V[:, :-1]
+        c[:, :2] = NEG; c[:, 2:] = V[:, :-2]; c[:, mask2] = NEG
+        np.maximum(V, b, out=V); np.maximum(V, c, out=V); V += E[t]
+    return V
+
 def refine_repeats(em, rms, thr, W, f0, f1):
-    """Waqf inside an ayah: after a waqf hasan or kafi the reciter often goes back a few words (i'adah).
-    The ayah's audio is split at its pauses, each piece is matched to the words it reads, and if a piece
-    starts at a word already read, the ayah gets a list of (frame, word) events that goes back.
-    Returns (events, last frame) or None when nothing was repeated."""
+    """Waqf inside an ayah: after a waqf hasan or kafi the reciter often goes back a few words (i'adah), or reads the
+    whole ayah again. The ayah's audio is split at its pauses (>= 0.3 s). Every piece is scored (CTC log-likelihood)
+    against every stretch of the ayah's words it could be reading; one dynamic programme over the pieces then picks
+    the reading that explains the audio best, where a piece either goes on from the next unread word, goes back
+    (a repeat, which must win by REP_PEN nats), or is not part of the ayah at all (a cough, "amin", a takbir).
+    Words are never skipped. Returns (events [(frame, word)], last frame) or None when nothing was repeated."""
     ch = voiced_chunks(rms, thr, f0, f1)
     if len(ch) < 2: return None
-    n = len(W); R = "".join(W)
-    if not R: return None
-    offs = np.cumsum([0] + [len(w) for w in W])
-    word_at = lambda c: int(min(n - 1, max(0, np.searchsorted(offs, c, side="right") - 1)))
-    spans, prev = [], -1
+    n = len(W); off = np.cumsum([0] + [len(w) for w in W]); L = int(off[-1])
+    if L == 0: return None
+    toks = [vocab[c] for w in W for c in w]
+    lab = np.full(2 * L + 1, BLANK, np.int64); lab[1::2] = toks
+    allow2 = np.zeros(2 * L + 1, bool)
+    for k in range(1, L): allow2[2 * k + 1] = toks[k] != toks[k - 1]
+    endk = off[1:]                                   # letters read when word j is finished
+    NEG = -np.inf; best = np.full(n + 1, NEG); best[0] = 0.0   # best[jp + 1]: last piece ended at word jp (-1: none yet)
+    backs = []; Tn = em.shape[0]
     for c0, c1 in ch:
-        hyp, _ = greedy(em[c0:c1])
-        if len(hyp) < 3: continue
-        r = edlib.align(hyp, R, mode="HW", task="locations")
-        if r["editDistance"] < 0 or r["editDistance"] > .45 * len(hyp): continue
-        best = None
-        for s0, e0 in r["locations"]:  # equally good places: the one closest to, and not after, the next unread word
-            i, j = word_at(s0), word_at(e0)
-            key = (i <= prev + 1, i if i <= prev + 1 else -i)
-            if best is None or key > best[0]: best = (key, i, j)
-        _, i, j = best
-        if i > prev + 1: i = prev + 1                       # never skip words
-        if i <= prev and (len(hyp) < 5 or r["editDistance"] > .3 * len(hyp)): i = prev + 1  # a repeat must be heard clearly
-        if i > n - 1: continue
-        j = max(j, i); spans.append((c0, c1, i, j)); prev = max(prev, j)
-    if not spans or prev < n - 2: return None
-    if not any(sp[2] <= max(x[3] for x in spans[:k]) for k, sp in enumerate(spans) if k): return None
+        a0, a1 = max(0, c0 - 4), min(Tn, c1 + 4); F = a1 - a0
+        e = em[a0:a1].numpy(); fin = np.nonzero(np.isfinite(best))[0]
+        starts = np.arange(0, min(n, int(fin.max()) + 1))     # a piece may start at most one word past the furthest read
+        V = span_scores(e, lab, allow2, off, starts)
+        SC = np.full((len(starts), n), NEG)
+        for p, i in enumerate(starts):
+            for j in range(i, n):
+                k = endk[j] - off[i]
+                if k < 1: continue
+                SC[p, j] = max(V[p, 2 * endk[j] - 1], V[p, 2 * endk[j]])
+        cont = best[starts]                                   # jp = i - 1
+        suf = np.maximum.accumulate(best[::-1])[::-1]; sufarg = np.zeros(n + 2, int); m = NEG; am = n
+        for x in range(n, -1, -1):
+            if best[x] >= m: m, am = best[x], x
+            sufarg[x] = am
+        rep = np.array([suf[i + 1] if i + 1 <= n else NEG for i in starts]) - REP_PEN
+        repjp = np.array([sufarg[i + 1] - 1 if i + 1 <= n else -2 for i in starts])
+        pred = np.maximum(cont, rep); predjp = np.where(cont >= rep, starts - 1, repjp)
+        M = pred[:, None] + SC; nb = M.max(0); ap = M.argmax(0)
+        g = best + GARB * F
+        newb = np.full(n + 1, NEG); bk = [None] * (n + 1)
+        newb[0] = g[0]; bk[0] = (-1, None)
+        for j in range(n):
+            if g[j + 1] >= nb[j]: newb[j + 1] = g[j + 1]; bk[j + 1] = (j, None)
+            else: newb[j + 1] = nb[j]; bk[j + 1] = (int(predjp[ap[j]]), int(starts[ap[j]]), float(SC[ap[j], j]) / F)
+        best = newb; backs.append(bk)
+    if not np.isfinite(best[n]): return None
+    spans = []; j = n - 1
+    for k in range(len(ch) - 1, -1, -1):
+        jp, i = backs[k][j + 1][:2]
+        if i is None: REP_STATS["garbage"] += 1
+        else: spans.append((ch[k][0], ch[k][1], i, j)); REP_STATS["frame_scores"].append(backs[k][j + 1][2])
+        j = jp
+    spans.reverse(); REP_STATS["chunks"] += len(ch)
+    if not spans or spans[0][2] != 0: return None
+    if not any(sp[2] <= spans[k - 1][3] for k, sp in enumerate(spans) if k): return None
+    REP_STATS["repeats"] += sum(1 for k, sp in enumerate(spans) if k and sp[2] <= spans[k - 1][3])
     ev = []
     for c0, c1, i, j in spans:
-        res = force(em, max(0, c0 - 4), min(em.shape[0], c1 + 4), W[i:j + 1])
+        res = force(em, max(0, c0 - 4), min(Tn, c1 + 4), W[i:j + 1])
         if res is None: return None
         ev += [(f, i + k) for k, f in enumerate(res[0])]
     ev.sort()
@@ -336,17 +380,22 @@ def src_surah(rec, s):
     if rec == "yasser_saudi": return json.load(open("data/yasser_saudi.json"))[str(s)]["u"], False
     if rec == "bandar": return f"https://cdn.mp3quran.net/audio/bandar-baleela/r1/{s:03d}.mp3", True
     if rec == "husary_iza3a": return f"https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree_iza3a/{s:03d}.mp3", True
+    if os.path.exists(f"data/{rec}_src.json"):   # tilawatalharamain.com mushafs (scripts/haramain_src.py)
+        u = json.load(open(f"data/{rec}_src.json"))[str(s)]["u"]; return u, u.lower().endswith(".mp3")
     raise SystemExit("unknown reciter " + rec)
 
 def describe(url, data):
-    """how the file is encoded and whether a browser may read it (CORS), printed once per job"""
-    offs, sr = mp3_index(data); sizes = {offs[i + 1] - offs[i] for i in range(min(len(offs) - 1, 3000))}
-    tag = [t.decode() for t in (b"Xing", b"Info", b"VBRI") if t in data[:20000]]
+    """how the file is encoded and whether a browser may read it (CORS, byte ranges), printed once per job"""
+    if url.lower().endswith(".mp3"):
+        offs, sr = mp3_index(data[:3_000_000]); sizes = {offs[i + 1] - offs[i] for i in range(min(len(offs) - 1, 3000))}
+        tag = [t.decode() for t in (b"Xing", b"Info", b"VBRI") if t in data[:20000]]
+        fmt = f"mp3 {'VBR' if len(sizes) > 3 else 'CBR'} ({len(sizes)} frame sizes), header {tag or 'none'}, sample rate {sr}"
+    else: fmt = url.rsplit(".", 1)[-1]
     try:
-        r = urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers={"Origin": "https://mirdat.github.io", "User-Agent": "Mozilla/5.0"}), timeout=30)
-        acao = r.headers.get("Access-Control-Allow-Origin")
+        r = urllib.request.urlopen(urllib.request.Request(url, headers={"Origin": "https://mirdat.github.io", "User-Agent": "Mozilla/5.0", "Range": "bytes=0-1"}), timeout=30)
+        acao = f"{r.headers.get('Access-Control-Allow-Origin')}, range request -> HTTP {r.status} {r.headers.get('Content-Range')}, expose {r.headers.get('Access-Control-Expose-Headers')}"
     except Exception as e: acao = f"? {e}"
-    print(f"format: {'VBR' if len(sizes) > 3 else 'CBR'} ({len(sizes)} frame sizes), header {tag or 'none'}, sample rate {sr}, CORS {acao}", flush=True)
+    print(f"format: {fmt}; CORS {acao}", flush=True)
 
 def run_surah(rec, tag, surahs):
     out = {}; os.makedirs("data/parts", exist_ok=True); first = True
@@ -358,13 +407,23 @@ def run_surah(rec, tag, surahs):
             segs, wt, sc, sim, rp = align_surah(x, s)
             e = {"u": url, "segs": segs, "w": wt, "q": round(float(np.mean(sc)), 3), "sim": round(sim, 3), "dur": round(len(x) / SR, 2)}
             if rp: e["r"] = rp
-            if ranges:
+            offs = mp3_index(data)[0] if ranges else []
+            if ranges and len(offs) > 100:
                 offs, sr = mp3_index(data); fd = 1152 / sr; b = []
                 for st, en in segs:
                     k0 = max(0, int(st / fd) - 3); k1 = min(len(offs), int(np.ceil(en / fd)) + 2)
                     b.append([offs[k0], offs[k1] if k1 < len(offs) else len(data), round(k0 * fd, 4)])
                 e["b"] = b; e["frames"] = len(offs); e["dur"] = round(len(x) / SR, 2)
             out[str(s)] = e
+            fs = REP_STATS["frame_scores"]
+            if fs: print(f"   repeats {REP_STATS['repeats']}, pieces {REP_STATS['chunks']}, not part of the ayah {REP_STATS['garbage']}; "
+                         f"log-prob per frame of the pieces read: p5 {np.percentile(fs, 5):.2f} median {np.median(fs):.2f}", flush=True)
+            for k in REP_STATS: REP_STATS[k] = [] if k == "frame_scores" else 0
+            if rp:
+                shown = 0
+                for a, r in enumerate(rp):
+                    if r and shown < 12:
+                        seq = [k for _, k in r]; print(f"     {s}:{a + 1} ({len(wt[a])} words) read as", " ".join(str(k + 1) for k in seq), flush=True); shown += 1
             low = [i + 1 for i, q in enumerate(sc) if q < .35]
             print(s, "ok q", e["q"], "sim", e["sim"], "low ayahs", low[:20], f"{time.time() - t0:.0f}s for {len(x) / SR:.0f}s audio", flush=True)
         except Exception as ex:
@@ -439,6 +498,42 @@ def run_calib(rid, surahs):
           f"p90 {np.percentile(abs(e), 90):.3f} p98 {np.percentile(abs(e), 98):.3f}; ayah start vs ref median {np.median(b):+.3f}s |p90| {np.percentile(abs(b), 90):.3f}s", flush=True)
     a2 = np.array(ayah_errs); print(f"ALL per-ayah-file words {len(a2)}: bias {np.median(a2):+.3f}s |err| median {np.median(abs(a2)):.3f} p90 {np.percentile(abs(a2), 90):.3f}", flush=True)
 
+def run_reptest(rid, surahs, per_surah=40):
+    """Synthetic check of the repeat finder on quran.com recordings with known word timings: every ayah of >= 5
+    words is cut and re-joined (with a pause) as: plain; a waqf without a repeat; an i'adah going back 1, 2 or 3
+    words; the whole ayah read twice. The finder must report exactly the words in the order they are heard."""
+    stats = collections.Counter(); terr = []
+    for s in surahs:
+        d = json.loads(get(f"https://api.qurancdn.com/api/qdc/audio/reciters/{rid}/audio_files?chapter={s}&segments=true"))["audio_files"][0]
+        x = decode(get(d["audio_url"])); done = 0
+        for v in d["verse_timings"]:
+            a = int(v["verse_key"].split(":")[1]); W = words(s, a); n = len(W)
+            seg = [g for g in (v.get("segments") or []) if len(g) >= 3]
+            if n < 5 or len(seg) != n or done >= per_surah: continue
+            done += 1; ws = [g[1] / 1000 for g in seg]; we = [g[2] / 1000 for g in seg]
+            a0, a1 = max(0, v["timestamp_from"] / 1000 - .15), v["timestamp_to"] / 1000 + .1
+            cut = lambda t0, t1: x[int(t0 * SR):int(t1 * SR)]
+            gap = lambda sec: np.zeros(int(sec * SR), np.float32)
+            k = n // 2; cases = [("plain", [cut(a0, a1)], list(range(n)), None),
+                                 ("waqf", [cut(a0, we[k]), gap(.7), cut(ws[k + 1], a1)], list(range(n)), None)]
+            for back in (1, 2, 3):
+                m = k - back + 1
+                if m < 0: continue
+                cases.append((f"back{back}", [cut(a0, we[k]), gap(.7), cut(ws[m], a1)], list(range(k + 1)) + list(range(m, n)), (we[k] - a0 + .7, ws[m])))
+            cases.append(("twice", [cut(a0, a1), gap(.8), cut(a0, a1)], list(range(n)) * 2, (a1 - a0 + .8, a0)))
+            for name, parts, want, shift in cases:
+                y = np.concatenate(parts); w = align_file(y, s, a)
+                got = [kk for _, kk in w] if w and isinstance(w[0], list) else (list(range(n)) if w else None)
+                ok = got == want; stats[(name, ok)] += 1
+                if not ok and stats[(name, False)] <= 4: print(f"  {s}:{a} {name}: want {[q + 1 for q in want]} got {[q + 1 for q in got] if got else got}", flush=True)
+                if ok and shift and w and isinstance(w[0], list):   # timing of the words heard after the pause
+                    t0p, src0 = shift
+                    second = w[[i for i in range(1, len(w)) if w[i][1] < w[i - 1][1]][0]:]
+                    for t, kk in second: terr.append(t - (t0p + ws[kk] - src0))
+        print(f"surah {s}: " + ", ".join(f"{c}: {stats[(c, True)]}/{stats[(c, True)] + stats[(c, False)]}" for c in ("plain", "waqf", "back1", "back2", "back3", "twice")), flush=True)
+    if terr: e = np.array(terr); print(f"word starts after the repeat: bias {np.median(e):+.3f}s |err| median {np.median(abs(e)):.3f} p90 {np.percentile(abs(e), 90):.3f}", flush=True)
+
 if MODE == "surah": run_surah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "ayah": run_ayah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
+elif MODE == "reptest": run_reptest(int(sys.argv[2]), [int(v) for v in sys.argv[3].split(",") if v], int(sys.argv[4]) if len(sys.argv) > 4 else 40)
 elif MODE == "calib": run_calib(int(sys.argv[2]), [int(v) for v in sys.argv[3].split(",") if v])
