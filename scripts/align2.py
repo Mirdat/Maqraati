@@ -639,9 +639,10 @@ def run_head(rec, tag, surahs):
 
 def run_hyp(rec, surahs):
     """print what the model hears in each file (letters, with the time every 2 s), to see what a recording holds"""
-    D = json.load(open(f"data/{rec}.json"))
+    D = json.load(open(f"data/{rec}.json")) if os.path.exists(f"data/{rec}.json") else {}
     for s in surahs:
-        x = decode(get(D[str(s)]["u"])); em = emissions(x); hyp, hf = greedy(em)
+        u = D[str(s)]["u"] if str(s) in D else src_surah(rec, s)[0]
+        x = decode(get(u)); em = emissions(x); hyp, hf = greedy(em)
         print(f"== {s}: {len(x) / SR:.1f}s; text: {''.join(''.join(w) for w in QPC[s - 1][0])[:60]}", flush=True)
         line, t0 = "", 0.0
         for c, f in zip(hyp, hf):

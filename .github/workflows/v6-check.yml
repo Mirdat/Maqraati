@@ -1,5 +1,5 @@
 name: Check repeat finder v6 (synthetic i'adah + real recitations)
-# run 4: what the model hears in Ahmad Talib's files
+# run 5: what the model hears in Ahmad Talib's files
 on:
   workflow_dispatch:
   push:
@@ -12,8 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         job:
-          - {name: hyp-talib-a, cmd: "hyp talib 16,23,9"}
-          - {name: hyp-talib-b, cmd: "hyp talib 27,24,14"}
+          - {name: hyp-talib-a, cmd: "hyp talib 16,23,9,33"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
