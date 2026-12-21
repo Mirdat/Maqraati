@@ -570,6 +570,57 @@ def run_head(rec, tag, surahs):
             print(s, "failed", repr(ex), flush=True)
     json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), ensure_ascii=False, separators=(",", ":"))
 
+def run_audit(rec, tag, surahs):
+    """What does each ayah of data/<rec>.json really sound like? For every segment [st, en] (exactly what the app
+    plays): the letters the model hears inside it against the ayah's text - letters of the ayah missing at its start
+    or end (cut), letters of something else at its start or end (a neighbour leaking in) - and whether the voice is
+    still sounding right at the cut (cut in the middle of a sound)."""
+    D = json.load(open(f"data/{rec}.json")); bad = []; tot = 0
+    for s in surahs:
+        e = D.get(str(s))
+        if not e: continue
+        try:
+            x = decode(get(e["u"])); em = emissions(x); hyp, hf = greedy(em)
+            rms = rms_frames(x); nfr = len(rms); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
+            hf = np.array(hf); segs = e["segs"]
+            for a, g in enumerate(segs):
+                if not g: continue
+                tot += 1; f0, f1 = int(g[0] * FPS), int(g[1] * FPS)
+                i0, i1 = np.searchsorted(hf, f0), np.searchsorted(hf, f1)
+                h = hyp[i0:i1]; ref = "".join(words(s, a + 1))
+                if not h: bad.append((s, a + 1, "nothing heard")); continue
+                r = edlib.align(ref, h, mode="NW", task="path"); ops = "".join(op * int(k) for k, op in re.findall(r"(\d+)([=XIDM])", r["cigar"]))
+                def edge(o):
+                    miss = extra = 0; run = 0
+                    for c in o:
+                        if c == "=":
+                            run += 1
+                            if run >= 3: break
+                        else:
+                            run = 0
+                            if c == "I": miss += 1
+                            elif c == "D": extra += 1
+                            else: miss += 1; extra += 1
+                    return miss, extra
+                sm, sx = edge(ops); em_, ex = edge(ops[::-1])
+                nx = segs[a + 1][0] if a + 1 < len(segs) and segs[a + 1] else nfr / FPS
+                pv = segs[a - 1][1] if a > 0 and segs[a - 1] else 0.0
+                k1 = int(g[1] * FPS); tail = rms[k1:min(nfr, k1 + 10)]; tail_on = len(tail) and np.mean(tail > thr) > .7 and nx - g[1] > .3
+                k0 = int(g[0] * FPS); head = rms[max(0, k0 - 10):k0]; head_on = len(head) and np.mean(head > thr) > .7 and g[0] - pv > .3
+                why = []
+                if sm >= 3: why.append(f"start: {sm} letters of the ayah not heard")
+                if sx >= 4: why.append(f"start: {sx} other letters")
+                if em_ >= 3: why.append(f"end: {em_} letters of the ayah not heard")
+                if ex >= 4: why.append(f"end: {ex} other letters")
+                if tail_on: why.append("ends while the voice is still sounding")
+                if head_on: why.append("starts in the middle of a sound")
+                if why: bad.append((s, a + 1, "; ".join(why)))
+            print(f"{s}: {sum(1 for b in bad if b[0] == s)} of {len(segs)} ayahs flagged", flush=True)
+        except Exception as ex2:
+            print(s, "failed", repr(ex2), flush=True)
+    print(f"\nflagged {len(bad)} of {tot} ayahs", flush=True)
+    for b in bad: print("  %d:%d %s" % b, flush=True)
+
 def align_file(x, s, a):
     """word starts (s) inside one ayah file; a basmala at the start of the file is recognised and skipped"""
     em = emissions(x); W = words(s, a); hyp, _ = greedy(em); pre = []
@@ -674,6 +725,7 @@ def run_reptest(rid, surahs, per_surah=40):
     if terr: e = np.array(terr); print(f"word starts after the repeat: bias {np.median(e):+.3f}s |err| median {np.median(abs(e)):.3f} p90 {np.percentile(abs(e), 90):.3f}", flush=True)
 
 if MODE == "surah": run_surah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
+elif MODE == "audit": run_audit(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "head": run_head(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "ayah": run_ayah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "reptest": run_reptest(int(sys.argv[2]), [int(v) for v in sys.argv[3].split(",") if v], int(sys.argv[4]) if len(sys.argv) > 4 else 40)
