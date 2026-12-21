@@ -21,7 +21,9 @@ class H(http.server.SimpleHTTPRequestHandler):
         while n > 0:
             b = src.read(min(65536, n))
             if not b: break
-            dst.write(b); n -= len(b)
+            try: dst.write(b)
+            except (ConnectionResetError, BrokenPipeError): break
+            n -= len(b)
         self._remain = None
     def end_headers(self):
         self.send_header("Access-Control-Allow-Origin", "*"); super().end_headers()

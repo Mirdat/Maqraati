@@ -71,7 +71,7 @@ window.measure = async (src, T, secs) => {
 open(os.path.join(WORK, "p.html"), "w").write(PAGE)
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"]); pg = b.new_page()
+    b = pw.chromium.launch(channel=os.environ.get("CH") or None, args=["--autoplay-policy=no-user-gesture-required"]); pg = b.new_page()
     pg.goto(f"http://localhost:{PORT}/p.html")
     for s in surahs:
         u = json.load(open(f"data/{rec}.json"))[str(s)]["u"]
@@ -83,26 +83,26 @@ with sync_playwright() as pw:
         errs = []
         for T in np.linspace(5, dur - 8, NT):
             T = round(float(T), 2)
-            r = pg.evaluate("([s,T])=>measure(s,T,2.2)", [f"http://localhost:{PORT}/{name}", T])
+            r = pg.evaluate("([s,T])=>measure(s,T,3.2)", [f"http://localhost:{PORT}/{name}", T])
             sr = r["sr"]; blocks = r["blocks"]; ct = r["ct"]
             if len(blocks) < 40: print(f"  T {T}: recorded too little ({len(blocks)} blocks)", flush=True); continue
-            k0 = 30; snip = np.concatenate([np.array(x, np.float32) for x in blocks[k0:k0 + 50]])   # ~1 s, from ~0.6 s in
-            snip = snip[::max(1, sr // R)][: R]
-            if np.sqrt(np.mean(snip ** 2)) < 1e-4: print(f"  T {T}: silence", flush=True); continue
+            k0 = 20; snip = np.concatenate([np.array(x, np.float32) for x in blocks[k0:k0 + 120]])   # ~2.5 s, from ~0.4 s in
+            hop = sr // 100; env = lambda x, h: np.log(np.maximum(1e-6, np.sqrt(np.mean(x[: len(x) // h * h].reshape(-1, h) ** 2, 1))))
+            se = env(snip, hop)
+            if np.mean(np.exp(se)) < 1e-4: print(f"  T {T}: silence", flush=True); continue
             c_at = ct[k0]                                     # element time when that block was handed to us
-            lo = max(0, int((c_at - 25) * R)); hi = min(len(ref), int((c_at + 25) * R) + len(snip))
-            w = ref[lo:hi]
-            if len(w) <= len(snip): continue
-            n = 1 << int(np.ceil(np.log2(len(w) + len(snip))))
-            cc = np.fft.irfft(np.fft.rfft(w, n) * np.conj(np.fft.rfft(snip, n)), n)[: len(w) - len(snip)]
-            e2 = np.convolve(w ** 2, np.ones(len(snip)), "valid")[: len(cc)]
-            cc = cc / np.sqrt(e2 * np.sum(snip ** 2) + 1e-9)
-            j = int(np.argmax(cc)); real = (lo + j) / R
+            lo = max(0, int((c_at - 30) * R)); hi = min(len(ref), int((c_at + 30) * R) + len(snip))
+            we = env(ref[lo:hi], R // 100)
+            if len(we) <= len(se): continue
+            a = (se - se.mean()) / (se.std() + 1e-9); L = len(a)
+            cc = np.array([np.dot(a, (we[k:k + L] - we[k:k + L].mean()) / (we[k:k + L].std() + 1e-9)) / L for k in range(len(we) - L)])
+            j = int(np.argmax(cc)); real = lo / R + j / 100
+            second = np.max(np.concatenate([cc[:max(0, j - 30)], cc[j + 30:]])) if len(cc) > 61 else 0
             off = real - c_at
             pred = None
             if m:
                 e, D = m; i = min(99, int(T / (D / 100))); pred = e[i]
             errs.append(off)
-            print(f"  T {T:8.2f}: real - element time {off:+.3f}s (match {cc[j]:.2f})" + (f"; model {pred:+.3f}s" if pred is not None else ""), flush=True)
+            print(f"  T {T:8.2f}: real - element time {off:+.3f}s (match {cc[j]:.2f}, next best {second:.2f})" + (f"; model {pred:+.3f}s" if pred is not None else ""), flush=True)
         if errs: print(f"  -> offsets: median {np.median(errs):+.3f}, min {min(errs):+.3f}, max {max(errs):+.3f}", flush=True)
     b.close()
