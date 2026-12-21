@@ -401,25 +401,65 @@ def place_v3(em, W):
         f0 = int(en[k - 1]) if B else f0
     return starts, ends, scores
 
-def recited_range(em, s):
-    """Which ayahs does the file hold? Some 'complete' collections are put together from prayers, and a surah's file
-    can start or stop in the middle of the surah. The first and last ~400 letters heard are looked up in the surah's
-    text. -> (first ayah, last ayah), 1-based"""
-    N = len(QPC[s - 1]); hyp, hf = greedy(em)
-    ref, own = [], []
+PRAYER_FILES = {"talib"}   # collections whose surah files may hold only parts of the surah
+
+def recited_pieces(em, s):
+    """Which ayahs does the file hold, and where? Some 'complete' collections are put together from prayers: a surah's
+    file can start or stop in the middle of the surah, skip a stretch (two prayers joined), or run on into the next
+    surah. What the model heard is cut into pieces of 120 letters and each is looked up in the surah's text (a piece of
+    another surah, even a similar story, differs in >= 47% of its letters; a piece of this one in <= 40%).
+    -> [(first ayah, last ayah, first frame, end frame), ...] in order"""
+    N = len(QPC[s - 1]); T = em.shape[0]; hyp, hf = greedy(em)
+    R, own, ast, aen = [], [], {}, {}
     for a in range(1, N + 1):
+        ast[a] = len(R)
         for w in words(s, a):
-            for ch in w: ref.append(ch); own.append(a)
-    R = "".join(ref)
-    if len(hyp) < 60 or len(R) < 60: return 1, N
-    k = min(len(hyp), 400); head, tail = hyp[:k], hyp[-k:]
-    rh = edlib.align(head, R, mode="HW", task="locations"); rt = edlib.align(tail, R, mode="HW", task="locations")
-    if rh["editDistance"] > .6 * k or rt["editDistance"] > .6 * k: return 1, N     # not heard well enough to tell
-    s0 = rh["locations"][0][0]; e0 = rt["locations"][-1][1]
-    a1 = own[min(len(own) - 1, s0 + 6)]; a2 = own[max(0, e0 - 6)]
-    if a1 <= 2 and s0 < 40: a1 = 1                      # an opening (isti'adha, basmala) can blur the very start
-    if a2 >= N - 1 and len(R) - e0 < 40: a2 = N
-    return (a1, a2) if a1 <= a2 else (1, N)
+            for ch in w: R.append(ch); own.append(a)
+        aen[a] = len(R) - 1
+    R = "".join(R); C = 120
+    if len(hyp) < 2 * C: return [(1, N, 0, T)]
+    ch = []; cuts = list(range(0, len(hyp), C))
+    if len(hyp) - cuts[-1] < C // 2: cuts.pop()          # a short remainder goes with the last piece
+    for n_, i in enumerate(cuts):
+        j = cuts[n_ + 1] if n_ + 1 < len(cuts) else len(hyp); r = edlib.align(hyp[i:j], R, mode="HW", task="locations")
+        ch.append((i, j - 1, r["editDistance"] / (j - i), r["locations"][0][0], r["locations"][0][1]))
+    pieces, cur = [], []
+    for k, c in enumerate(ch):
+        if cur:
+            p = ch[cur[-1]]; gap = k - cur[-1]
+            follows = p[4] - 300 <= c[3] <= p[4] + 250 + 150 * (gap - 1)
+            if follows and (c[2] <= .40 or (gap == 1 and c[2] <= .45)): cur.append(k); continue   # it carries on
+        if c[2] <= .40:
+            if cur: pieces.append(cur)
+            cur = [k]
+    if cur: pieces.append(cur)
+    if not pieces: return [(1, N, 0, T)]   # nothing heard clearly enough to tell: align the whole file as before
+    pieces = [p for p in pieces if len(p) > 1 or ch[p[0]][2] <= .30]
+    if not pieces: return [(1, N, 0, T)]
+    out = []
+    for n_, p in enumerate(pieces):
+        c0, c1 = ch[p[0]], ch[p[-1]]; s0, e0 = c0[3], c1[4]
+        a1 = own[min(len(own) - 1, s0 + 6)]; a2 = own[max(0, e0 - 6)]
+        i0 = max(0, c0[0] - max(0, s0 - ast[a1]) - 10); i1 = min(len(hyp) - 1, c1[1] + max(0, aen[a2] - e0) + 10)
+        f0 = max(0, hf[i0] - 50); f1 = min(T, hf[i1] + 100)
+        before = ch[:p[0]]; after = ch[p[-1] + 1:]
+        # pieces heard badly before the first part (or after the last) that still look like the surah's earlier (later) text
+        likely_b = before and sum(1 for c in before if c[2] <= .52 and c[3] < s0) >= .6 * len(before)
+        likely_a = after and sum(1 for c in after if c[2] <= .52 and c[3] > e0 - 100) >= .6 * len(after)
+        if n_ == 0 and ((p[0] <= 2 and s0 < 200) or likely_b): a1, f0 = 1, 0      # the file starts with the surah
+        if n_ == len(pieces) - 1 and ((p[-1] >= len(ch) - 3 and len(R) - e0 < 200) or likely_a): a2, f1 = N, T   # ... and ends with it
+        if out:
+            a1 = max(a1, out[-1][1] + 1); f0 = max(f0, out[-1][3])
+        if a1 <= a2 and f1 - f0 > 50: out.append((a1, a2, f0, f1))
+    if not out: return [(1, N, 0, T)]
+    if len(out) == 1 and out[0][:2] == (1, N): return [(1, N, 0, T)] if out[0][2] < 1500 and out[0][3] > T - 1500 else out
+    return out
+
+def shift_times(segs, wt, rp, o):
+    segs = [None if g is None else [round(g[0] + o, 2), round(g[1] + o, 2)] for g in segs]
+    wt = [None if w is None else [round(t + o, 2) for t in w] for w in wt]
+    if rp: rp = [r if not r else [[round(t + o, 2), k] for t, k in r] for r in rp]
+    return segs, wt, rp
 
 def align_surah(x, s, first=1, last=None, em=None):
     """first > 1: the recording leaves out the first ayahs (in the Haramain prayers the basmala, ayah 1 of al-Fatihah,
@@ -553,22 +593,30 @@ def run_surah(rec, tag, surahs):
         try:
             url, ranges = src_surah(rec, s); data = get(url); x = decode(data)
             if not described: describe(url, data); described = True
-            em = emissions(x); N = len(QPC[s - 1])
-            a1, a2 = recited_range(em, s)
-            if (a1, a2) != (1, N): print(f"   the file holds only ayahs {a1}-{a2} of {N}", flush=True)
-            first = max(a1, 2 if s == 1 and rec in SILENT_BASMALA else 1); last = a2
-            segs, wt, sc, sim, rp = align_surah(x, s, first, last, em)
-            if s == 1 and first == 1 and rec not in SILENT_BASMALA:
-                # recorded in prayer? then the basmala (ayah 1) is said silently: try without it, keep it only if it fits better
-                alt = align_surah(x, s, 2, last, em)
-                q1, q2 = float(np.mean(sc)), float(np.mean(alt[2]))
-                print(f"   al-Fatihah with the basmala heard: q {q1:.3f}; said silently: q {q2:.3f}", flush=True)
-                if q2 > q1 + .03: first = 2; segs, wt, sc, sim, rp = alt
-            if first > 1 or last < N:
-                pre, post = [None] * (first - 1), [None] * (N - last); segs, wt = pre + segs + post, pre + wt + post
-                if rp: rp = pre + rp + post
+            em = emissions(x); N = len(QPC[s - 1]); T = em.shape[0]
+            pieces = recited_pieces(em, s) if os.environ.get("PIECES", "1" if rec in PRAYER_FILES else "0") == "1" else [(1, N, 0, T)]
+            whole = pieces == [(1, N, 0, T)]
+            if not whole: print(f"   the file holds: " + ", ".join(f"ayahs {a1}-{a2} at {f0 / FPS:.0f}-{f1 / FPS:.0f}s" for a1, a2, f0, f1 in pieces)
+                                + f" (of {N} ayahs, {T / FPS:.0f}s)", flush=True)
+            segs, wt, rp, sc, sims = [None] * N, [None] * N, [None] * N, [], []; anyrp = False
+            for a1, a2, f0, f1 in pieces:
+                xp, ep = (x, em) if whole else (x[f0 * 320:f1 * 320], em[f0:f1])
+                first = max(a1, 2 if s == 1 and a1 == 1 and rec in SILENT_BASMALA else 1)
+                g, w, q, sim, r = align_surah(xp, s, first, a2, ep)
+                if s == 1 and first == 1 and rec not in SILENT_BASMALA:
+                    # recorded in prayer? then the basmala (ayah 1) is said silently: try without it, keep it only if it fits better
+                    alt = align_surah(xp, s, 2, a2, ep)
+                    q1, q2 = float(np.mean(q)), float(np.mean(alt[2]))
+                    print(f"   al-Fatihah with the basmala heard: q {q1:.3f}; said silently: q {q2:.3f}", flush=True)
+                    if q2 > q1 + .03: first = 2; g, w, q, sim, r = alt
+                if f0: g, w, r = shift_times(g, w, r, f0 / FPS)
+                segs[first - 1:a2], wt[first - 1:a2] = g, w
+                if r: rp[first - 1:a2] = r; anyrp = True
+                sc += list(q); sims.append((sim, len(g)))
+            sim = sum(a * b for a, b in sims) / max(1, sum(b for _, b in sims))
             e = {"u": url, "segs": segs, "w": wt, "q": round(float(np.mean(sc)), 3), "sim": round(sim, 3), "dur": round(len(x) / SR, 2)}
-            if rp: e["r"] = rp
+            if not whole: e["pc"] = [[round(f0 / FPS, 2), round(f1 / FPS, 2)] for _, _, f0, f1 in pieces]
+            if anyrp: e["r"] = [r or [] for r in rp]
             offs = mp3_index(data)[0] if ranges else []
             if ranges and len(offs) > 100:
                 offs, sr = mp3_index(data); fd = 1152 / sr; b = []

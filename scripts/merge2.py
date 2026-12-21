@@ -10,9 +10,16 @@ def check(s, e):
     idx = [i for i, g in enumerate(allsegs) if g]; segs = [allsegs[i] for i in idx]   # None: ayah not in the recording
     if not segs: return False, "no ayahs"
     if any(b[0] < a[0] for a, b in zip(segs, segs[1:])): return False, "order"
-    if segs[0][0] > min(60.0, max(30.0, .1 * dur)): return False, f"ayah 1 starts at {segs[0][0]:.0f}s of {dur:.0f}s"
-    if sum(b - a for a, b in segs) < .5 * (dur - segs[0][0]): return False, "ayahs cover too little of the recording"   # after the opening (isti'adha, basmala)
-    if segs[-1][1] < .6 * dur: return False, f"last ayah ends at {segs[-1][1]:.0f}s of {dur:.0f}s"
+    pc = e.get("pc")   # the file holds only parts of the surah: [[start, end], ...] of each part, in seconds
+    if pc:
+        span = sum(b - a for a, b in pc)
+        if segs[0][0] > pc[0][0] + 60: return False, f"first ayah starts at {segs[0][0]:.0f}s, its part at {pc[0][0]:.0f}s"
+        if sum(b - a for a, b in segs) < .5 * (span - (segs[0][0] - pc[0][0])): return False, "ayahs cover too little of the parts"
+        if segs[-1][1] < pc[-1][1] - max(60.0, .4 * (pc[-1][1] - pc[-1][0])): return False, "last ayah ends too early"
+    else:
+        if segs[0][0] > min(60.0, max(30.0, .1 * dur)): return False, f"ayah 1 starts at {segs[0][0]:.0f}s of {dur:.0f}s"
+        if sum(b - a for a, b in segs) < .5 * (dur - segs[0][0]): return False, "ayahs cover too little of the recording"   # after the opening (isti'adha, basmala)
+        if segs[-1][1] < .6 * dur: return False, f"last ayah ends at {segs[-1][1]:.0f}s of {dur:.0f}s"
     r = sorted((g[1] - g[0]) / letters(s, i + 1) for i, g in zip(idx, segs)); med = r[len(r) // 2]
     if not .1 <= med <= 1.2: return False, f"pace {med:.2f}s/letter"
     odd = sum(1 for x in r if x < med / 4 or x > med * 4)
