@@ -42,6 +42,7 @@ def toc_offsets(d):
     if not toc or not nfr: return None, "Xing without TOC"
     base = offs[1]; size = nby or (len(d) - base); dur = nfr * 1152 / sr; audio = offs[1:]
     e = [round(int(np.searchsorted(audio, toc[j] * size // 256 + base)) * 1152 / sr - j * dur / 100, 3) for j in range(100)]
+    e = [e[0]] + [round(x - 0.04, 3) for x in e[1:]]   # measured in Chrome: it lands ~40 ms before this model's frame
     return (e, round(dur / 100, 5)), "TOC"
 
 for s in surahs:
