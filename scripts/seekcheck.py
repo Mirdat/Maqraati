@@ -55,6 +55,12 @@ def decode(path):
     return np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(R), "-f", "f32le", "-"], capture_output=True).stdout, np.float32)
 
 PAGE = """<html><body><audio id=a preload=auto></audio><script>
+function tocSeek(seg,R){const E=seg&&!String(seg.u).startsWith("blob:")&&seg.toc,D=seg&&seg.td;if(!E||!D)return{t:R,o:0};
+  for(let i=0;i<E.length;i++){const t=R-E[i];if(t>=D*i-1e-6&&(t<D*(i+1)-.03||i===E.length-1))return{t:Math.max(0,t),o:E[i]}}
+  let b=0;for(let i=0;i<E.length;i++)if(D*i+E[i]<=R)b=i;   /* R can't be reached directly: start just before it, silent */
+  return{t:Math.max(0,Math.min(D*(b+1)-.06,R-E[b])),o:E[b],hold:R}}
+
+window.measureR = async (src, R, secs, seg) => { const k = tocSeek(seg, R); const r = await measure(src, k.t, secs); r.o = k.o; r.t = k.t; r.hold = k.hold || 0; return r; };
 window.measure = async (src, T, secs) => {
   const a = document.getElementById('a');
   if (!window.ctx) { window.ctx = new AudioContext(); const s = ctx.createMediaElementSource(a); window.sp = ctx.createScriptProcessor(1024, 1, 1); s.connect(sp); sp.connect(ctx.destination); }
@@ -81,9 +87,15 @@ with sync_playwright() as pw:
         m, why = (None, "m4a") if ext == ".m4a" else model(d, *frames(d))
         print(f"\n== {rec} surah {s} ({ext}, {dur:.1f}s): model {why}", flush=True)
         errs = []
-        for T in np.linspace(5, dur - 8, NT):
-            T = round(float(T), 2)
-            r = pg.evaluate("([s,T])=>measure(s,T,3.2)", [f"http://localhost:{PORT}/{name}", T])
+        ent = json.load(open(f"data/{rec}.json"))[str(s)]
+        VER = os.environ.get("VERIFY") == "1" and ent.get("toc")
+        if VER:   # seek the way the app does, to ayah starts, and check the sound lands where the app thinks
+            st = [g[0] for g in ent["segs"] if g]; pick = np.linspace(0, len(st) - 1, min(NT, len(st))).astype(int)
+            targets = [st[k] for k in pick]; print("  verifying the app's seek (tocSeek) at ayah starts", flush=True)
+        else: targets = [round(float(T), 2) for T in np.linspace(5, dur - 8, NT)]
+        for T in targets:
+            if VER: r = pg.evaluate("([s,T,g])=>measureR(s,T,3.2,g)", [f"http://localhost:{PORT}/{name}", T, {"u": name, "toc": ent["toc"], "td": ent["td"]}])
+            else: r = pg.evaluate("([s,T])=>measure(s,T,3.2)", [f"http://localhost:{PORT}/{name}", T])
             sr = r["sr"]; blocks = r["blocks"]; ct = r["ct"]
             if len(blocks) < 40: print(f"  T {T}: recorded too little ({len(blocks)} blocks)", flush=True); continue
             k0 = 20; snip = np.concatenate([np.array(x, np.float32) for x in blocks[k0:k0 + 120]])   # ~2.5 s, from ~0.4 s in
@@ -98,10 +110,11 @@ with sync_playwright() as pw:
             cc = np.array([np.dot(a, (we[k:k + L] - we[k:k + L].mean()) / (we[k:k + L].std() + 1e-9)) / L for k in range(len(we) - L)])
             j = int(np.argmax(cc)); real = lo / R + j / 100
             second = np.max(np.concatenate([cc[:max(0, j - 30)], cc[j + 30:]])) if len(cc) > 61 else 0
-            off = real - c_at
+            off = real - c_at - (r.get("o") or 0)
             pred = None
-            if m:
+            if m and not VER:
                 e, D = m; i = min(99, int(T / (D / 100))); pred = e[i]
+            if VER and r.get("hold"): pred = None; print("   (this one starts early and waits for the ayah)", flush=True)
             errs.append(off)
             print(f"  T {T:8.2f}: real - element time {off:+.3f}s (match {cc[j]:.2f}, next best {second:.2f})" + (f"; model {pred:+.3f}s" if pred is not None else ""), flush=True)
         if errs: print(f"  -> offsets: median {np.median(errs):+.3f}, min {min(errs):+.3f}, max {max(errs):+.3f}", flush=True)

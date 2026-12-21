@@ -514,8 +514,18 @@ function splitSurah(s,an,si){
   let best=null;starts.forEach((st,k)=>{const r=run(st);if(!best||r.cost<best.cost)best={...r,si:k}});return{...best,opts:starts.length};
 }
 let segT=null,segT2=null;
-async function loadAt(el,u,st){if(el.getAttribute("src")!==u){el.src=u;await new Promise(r=>{el.addEventListener("loadedmetadata",r,{once:true});el.addEventListener("error",r,{once:true})})}try{el.currentTime=st}catch(e){}}
-function watchSeg(el,en,cb,which){const id=setInterval(()=>{if(!el.paused&&el.currentTime>=en){clearInterval(id);el.pause();cb()}},30);if(which===2){clearInterval(segT2);segT2=id}else{clearInterval(segT);segT=id}}
+/* Chrome seeks in a VBR MP3 by the file's table of contents and can land seconds away from the time asked for,
+   while it reports the time asked for. seg.toc says where it really lands (scripts/toc.py): seek so the sound starts
+   at R, and keep el._o = real time - reported time for the highlight and the ayah's end. */
+function tocSeek(seg,R){const E=seg&&!String(seg.u).startsWith("blob:")&&seg.toc,D=seg&&seg.td;if(!E||!D)return{t:R,o:0};
+  for(let i=0;i<E.length;i++){const t=R-E[i];if(t>=D*i-1e-6&&(t<D*(i+1)-.03||i===E.length-1))return{t:Math.max(0,t),o:E[i]}}
+  let b=0;for(let i=0;i<E.length;i++)if(D*i+E[i]<=R)b=i;   /* R can't be reached directly: start just before it, silent */
+  return{t:Math.max(0,Math.min(D*(b+1)-.06,R-E[b])),o:E[b],hold:R}}
+function pos(el){return el.currentTime+(el._o||0)}
+function seekSeg(el,seg,R){const k=tocSeek(seg,R);el._o=k.o;el._hold=k.hold||0;el.muted=!!k.hold;try{el.currentTime=k.t}catch(e){}
+  if(k.hold){const h=k.hold,id=setInterval(()=>{if(el._hold!==h){clearInterval(id);return}if(pos(el)>=h-.03){clearInterval(id);el._hold=0;el.muted=false}},15)}}
+async function loadAt(el,u,st,seg){if(el.getAttribute("src")!==u){el.src=u;await new Promise(r=>{el.addEventListener("loadedmetadata",r,{once:true});el.addEventListener("error",r,{once:true})})}seekSeg(el,seg,st)}
+function watchSeg(el,en,cb,which){const id=setInterval(()=>{if(!el.paused&&pos(el)>=en){clearInterval(id);el.pause();cb()}},30);if(which===2){clearInterval(segT2);segT2=id}else{clearInterval(segT);segT=id}}
 
 /* ---------- Madinah mushaf 1441H (KFGQPC QCF4) ---------- */
 const FONT_BASE="https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0/fonts-woff2/";
@@ -587,7 +597,7 @@ async function srcOf(r,s,a){
   if(r.type==="json"){if(!jsonMem[r.data]||jsonMem[r.data].bad&&Date.now()-jsonMem[r.data].bad>3e5){const m={};m.p=fetch(r.data+"?v="+Math.floor(Date.now()/36e5)).then(x=>x.ok?x.json():null).catch(()=>null).then(d=>{if(!d)m.bad=Date.now();return d});jsonMem[r.data]=m}
     const d=await jsonMem[r.data].p;
     if(!d){if(r.alt)return srcOf(r.alt,s,a);if(Date.now()-(srcOf.prepT||0)>8000){srcOf.prepT=Date.now();toast(navigator.onLine?T("This reciter is still being prepared — try again later","هذا القارئ ما زال قيد التجهيز — حاول لاحقًا"):T("No internet — download this reciter in ☰ → Offline first","لا يوجد إنترنت — حمّل هذا القارئ أولًا من ☰ ← بدون إنترنت"))}return null}
-    const e=d[s];if(!e)return r.alt?srcOf(r.alt,s,a):null;const g=e.segs[a-1];return g?{u:e.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,r:e.r?e.r[a-1]:null,b:e.b?e.b[a-1]:null}:null}
+    const e=d[s];if(!e)return r.alt?srcOf(r.alt,s,a):null;const g=e.segs[a-1];return g?{u:e.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,r:e.r?e.r[a-1]:null,b:e.b?e.b[a-1]:null,toc:e.toc||null,td:e.td||0}:null}
   if(r.type==="mp3q"){const t=await mqTiming(r.read,s);if(!t){toast(T("Couldn't load this reciter's ayah timings — check the internet","تعذّر تحميل توقيت الآيات لهذا القارئ — تحقق من الإنترنت"));return null}const x=t[a];return x?{u:`${r.folder}${pad(s)}.mp3`,st:x[0],en:x[1]}:null}
   if(r.type==="surah")return Store.seg(r.id,s,a);
   if(r.type==="url")return r.pattern.replace(/\{sss\}/g,pad(s)).replace(/\{aaa\}/g,pad(a)).replace(/\{s\}/g,s).replace(/\{a\}/g,a);
@@ -619,7 +629,7 @@ const silentCache={},SIL=new Audio();
 function silentUrl(sec){const k=Math.max(1,Math.round(sec*10));if(silentCache[k])return silentCache[k];const SR=8000,n=Math.round(k/10*SR),b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,"data");v.setUint32(40,n,true);
   for(let i=0;i<n;i++)v.setUint8(44+i,128);return silentCache[k]=URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
-function setSrc(u){if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}if(u&&u.startsWith("blob:"))objUrl=u;A.src=u}
+function setSrc(u){if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}if(u&&u.startsWith("blob:"))objUrl=u;A._o=0;A._hold=0;A.muted=false;A.src=u}
 function useEl(p){const el=p.fixed?AV:AA;if(A!==el){A.pause();A=el}}
 
 /* ---------- player ---------- */
@@ -772,7 +782,7 @@ class Player{
     if(!u){if(++P.miss>=P.list.length){toast(T("No audio found for this range","لا يوجد صوت لهذا المقطع"));return this.stop(false)}return this.advance()}
     clearInterval(segT);this.wt=null;this.wr=null;this.hlKey=null;
     if(typeof u==="object"&&u.b){const bu=await rangeSeg(u);if(this.P!==P)return;if(bu)u=bu}
-    if(typeof u==="object"){this.seg=u;await loadAt(A,u.u,u.st);if(this.P!==P)return}
+    if(typeof u==="object"){this.seg=u;await loadAt(A,u.u,u.st,u);if(this.P!==P)return}
     else{this.seg=null;setSrc(u);wordTimes(r,s,a).then(w=>{const c=P.list[P.i];if(this.P===P&&c&&c.s===s&&c.a===a){if(w&&Array.isArray(w[0])){this.wr=w;this.wt=null}else{this.wt=w;this.wr=null}this.hlKey=null}})}
     A.playbackRate=this.S.speed;
     try{await A.play()}catch(e){this.icon(false)}
@@ -788,7 +798,7 @@ class Player{
     srcOf(r,nx.s,nx.a).then(u=>{if(u&&typeof u==="object"&&u.b)rangeBlob(u.u,u.b[0],u.b[1])}).catch(()=>{})}
   gapDone(){const P=this.P;if(!P||!P.gap)return;P.gap=false;this.after()}
   after(){const P=this.P;if(!P)return;if(this.S.repAyah===0||P.ar<this.S.repAyah){P.ar++;this.chips();
-      if(this.dirty)return this.play();A.currentTime=this.seg?this.seg.st:0;A.play().catch(()=>{});if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());return}P.ar=1;this.advance()}
+      if(this.dirty)return this.play();if(this.seg)seekSeg(A,this.seg,this.seg.st);else{A._o=0;A.currentTime=0}A.play().catch(()=>{});if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());return}P.ar=1;this.advance()}
   advance(){const P=this.P;P.i++;
     if(P.i>=P.list.length){const last=P.list[P.list.length-1].s;
       if(this.S.mode==="surah"&&this.S.next&&last<114&&!this.fixed){const ns=last+1;P.list=Array.from({length:N(ns)},(_,i)=>({s:ns,a:i+1}));P.base=P.list.length;P.list=this.buildUp(P.list);P.i=0}
@@ -802,7 +812,7 @@ class Player{
   prog(){const P=this.P,el=this.$("prog");if(!P||!el)return;const S=this.S,inf=S.repAyah===0||S.repAll===0||(S.mode==="surah"&&S.next&&!this.fixed);
     el.classList.toggle("inf",inf);const sp=el.lastElementChild;
     if(inf){if(sp.textContent!=="∞")sp.textContent="∞";return}
-    let fr=0;if(P.gap)fr=1;else if(active===this&&P.on){const sg=this.seg;fr=sg?(A.currentTime-sg.st)/Math.max(.1,sg.en-sg.st):(A.duration?A.currentTime/A.duration:0)}
+    let fr=0;if(P.gap)fr=1;else if(active===this&&P.on){const sg=this.seg;fr=sg?(pos(A)-sg.st)/Math.max(.1,sg.en-sg.st):(A.duration?A.currentTime/A.duration:0)}
     fr=Math.max(0,Math.min(1,fr||0));const L=P.list.length,R=S.repAyah,tot=L*R*S.repAll;
     let done=(((P.all-1)*L+P.i)*R+(P.ar-1)+fr);if(!P.on&&P.i>=L-1&&P.all>=S.repAll&&P.ar>=R&&!P.gap&&A.ended)done=tot;
     const pc=Math.max(0,Math.min(100,done/tot*100));el.firstElementChild.style.width=pc+"%"}
@@ -820,7 +830,7 @@ class Player{
     this.$("tr").classList.toggle("hidden",!S.tr||LANG==="ar");
     this.$("tr").innerHTML=`<b>${a}.</b> ${esc(Q.e[s-1][a-1])}`;
   }
-  progress(){if(!this.P||this.P.gap)return;const arc=this.$("arc");const st=this.seg?this.seg.st:0,du=this.seg?this.seg.en-this.seg.st:(A.duration||0);const f=du?Math.min(1,Math.max(0,(A.currentTime-st)/du)):0;arc.setAttribute("stroke-dashoffset",295.3*(1-f));this.hlWord(f,du)}
+  progress(){if(!this.P||this.P.gap)return;const arc=this.$("arc");const st=this.seg?this.seg.st:0,du=this.seg?this.seg.en-this.seg.st:(A.duration||0);const f=du?Math.min(1,Math.max(0,(pos(A)-st)/du)):0;arc.setAttribute("stroke-dashoffset",295.3*(1-f));this.hlWord(f,du)}
   /* highlight the word being recited: real word times when known, otherwise words share the ayah's time by length */
   hlWord(f,du){const P=this.P;if(!P)return;const{s,a}=P.list[P.i]||{};if(!s)return;const box=this.$("verse");
     const wt=(this.seg&&this.seg.w)||this.wt||null,ev=(this.seg&&this.seg.r)||this.wr||null;
@@ -834,7 +844,7 @@ class Player{
       const tot=w.reduce((x,y)=>x+y,0);let c=0;this.hl={els,cum:w.map(x=>(c+=x)/tot),cur:-1,wt:wt&&wt.length?wt:null,ev:ev&&ev.length?ev:null,nw:ev?Math.max(...ev.map(e=>e[1]))+1:(wt?wt.length:0)}}
     const H=this.hl;if(!H||!H.els.length)return;
     let i;
-    if(H.ev||H.wt){const t=A.currentTime+HL_LEAD;let k;
+    if(H.ev||H.wt){const t=pos(A)+HL_LEAD;let k;
       if(H.ev){let j=0;while(j+1<H.ev.length&&H.ev[j+1][0]<=t)j++;k=H.ev[j][1]}   /* the reciter may go back and repeat words after a waqf */
       else{k=0;while(k+1<H.wt.length&&H.wt[k+1]<=t)k++}
       const nw=H.wt?H.wt.length:H.nw;i=nw===H.els.length?k:Math.min(H.els.length-1,Math.round(k*(H.els.length-1)/Math.max(1,nw-1)))}
@@ -853,7 +863,7 @@ EL.addEventListener("playing",e=>{if(e.target===A&&active&&active.P)active.P.mis
 EL.addEventListener("ended",e=>{if(e.target!==A||!active||!active.P)return;if(active.P.gap)return;if(!(active.seg&&active.P.t))active.ended()});
 EL.addEventListener("play",e=>{if(e.target===A&&active){active.icon(true);msState(true);wake(active)}});
 EL.addEventListener("pause",e=>{if(e.target===A&&active){active.icon(false);if(!(active.P&&active.P.gap)){msState(false);wakeSoon()}}});
-EL.addEventListener("timeupdate",e=>{if(e.target!==A||!active)return;if(active.P&&active.P.gap)return;active.progress();if(active.seg&&active.P&&active.P.on&&!A.paused&&A.currentTime>=active.seg.en){A.pause();active.ended()}});
+EL.addEventListener("timeupdate",e=>{if(e.target!==A||!active)return;if(active.P&&active.P.gap)return;active.progress();if(active.seg&&active.P&&active.P.on&&!A.paused&&pos(A)>=active.seg.en){A.pause();active.ended()}});
 EL.addEventListener("error",e=>{if(e.target!==A)return;if(!active||!active.P||!A.getAttribute("src"))return;const P=active.P;const{s,a}=P.list[P.i];toast(navigator.onLine?T(`Couldn't load audio for ${s}:${a}`,`تعذّر تحميل صوت ${s}:${a}`):T(`No internet — ${s}:${a} isn't downloaded. Download it in ☰ → Offline.`,`لا يوجد إنترنت — ${s}:${a} غير محمَّل. حمّله من ☰ ← بدون إنترنت.`));if(++P.miss<3)active.advance();else active.stop(false)});
 });
 function msState(pl){try{if("mediaSession"in navigator)navigator.mediaSession.playbackState=pl?"playing":"paused"}catch(e){}}
@@ -1008,7 +1018,7 @@ $("impGo").onclick=async()=>{
 };
 $("moreIn").onchange=async()=>{const f=[...$("moreIn").files];$("moreIn").value="";if(moreFor&&f.length)await importFiles(moreFor,f);moreFor=null};
 const fill=p=>p.replace(/\{sss\}/g,"001").replace(/\{aaa\}/g,"001").replace(/\{s\}/g,1).replace(/\{a\}/g,1);
-$("urlTest").onclick=()=>{const p=$("urlPat").value.trim();if(!p)return toast(T("Paste a link first","الصق رابطًا أولًا"));A2.src=fill(p);A2.play().then(()=>toast(T("Works ✓","يعمل ✓")),()=>toast(T("Couldn't play that link","تعذّر تشغيل الرابط")))};
+$("urlTest").onclick=()=>{const p=$("urlPat").value.trim();if(!p)return toast(T("Paste a link first","الصق رابطًا أولًا"));A2._o=0;A2._hold=0;A2.muted=false;A2.src=fill(p);A2.play().then(()=>toast(T("Works ✓","يعمل ✓")),()=>toast(T("Couldn't play that link","تعذّر تشغيل الرابط")))};
 $("urlAdd").onclick=()=>{const n=$("urlName").value.trim(),p=$("urlPat").value.trim();
   if(!n||!p)return toast(T("Fill in the name and link","اكتب الاسم والرابط"));if(!/\{s{1,3}\}/.test(p)||!/\{a{1,3}\}/.test(p))return toast(T("The link needs {sss} and {aaa}","يجب أن يحتوي الرابط على {sss} و{aaa}"));
   const id="u"+Date.now().toString(36);C.custom.push({id,name:n,type:"url",pattern:p});C.listen.reciter=id;saveCfg();
@@ -1068,7 +1078,7 @@ function recInit(){
   $("surahProg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;const s=+b.dataset.s;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged();tab("record")};
   $("pFilter").onclick=e=>{const b=e.target.closest("[data-f]");if(b){pf=b.dataset.f;renderProgress()}};
   $("rPick").onclick=()=>$("pickIn").click();
-  $("rMine").onclick=async()=>{const u=await Store.url("me",C.rec.s,C.rec.a);if(!u)return;if(active)active.stop(false);A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")))};
+  $("rMine").onclick=async()=>{const u=await Store.url("me",C.rec.s,C.rec.a);if(!u)return;if(active)active.stop(false);A2._o=0;A2._hold=0;A2.muted=false;A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")))};
   $("rRef").onclick=async()=>{const r=reciters().find(x=>x.id===C.listen.reciter)||reciters()[0];if(!r)return toast(T("Add a reciter in the menu to compare","أضف قارئًا من القائمة للمقارنة"));const u=await srcOf(r,C.rec.s,C.rec.a);if(!u)return toast(T(`${r.name} has no file for this ayah`,`لا يوجد ملف لهذه الآية عند ${r.name}`));if(active)active.stop(false);refPlay(u)};
   $("rDel").onclick=async()=>{const b=$("rDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("Tap again to delete","اضغط مرة أخرى للحذف");return}b.dataset.sure="";b.textContent=T("Delete","حذف");await Store.del("me",C.rec.s,C.rec.a);IDB.del(`meo:${C.rec.s}:${C.rec.a}`);fxDrop(C.rec.s,C.rec.a);toast(T("Recording deleted","حُذف التسجيل"));recShow()};
   $("rChips").onclick=e=>{const b=e.target.closest("button");if(b){C.rec.s=+b.dataset.s;C.rec.a=+b.dataset.a;saveCfg();recShow()}};
@@ -1076,8 +1086,8 @@ function recInit(){
 }
 let refT=null;
 async function refPlay(u){clearTimeout(refT);clearInterval(segT2);A2.onended=null;
-  if(typeof u==="object"){await loadAt(A2,u.u,u.st);A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")));watchSeg(A2,u.en,()=>{},2);return}
-  A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")))}
+  if(typeof u==="object"){await loadAt(A2,u.u,u.st,u);A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")));watchSeg(A2,u.en,()=>{},2);return}
+  A2._o=0;A2._hold=0;A2.muted=false;A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")))}
 function recList(){const S=C.rec;
   if(S.mode==="surah"){const l=[];for(let a=S.from;a<=S.to;a++)l.push({s:S.surah,a});return l}
   if(S.mode==="juz")return JUZ[S.juz].slice();

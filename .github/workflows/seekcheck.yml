@@ -5,6 +5,7 @@ on:
       rec: {required: true}
       surahs: {required: true}
       n: {required: false, default: "24"}
+      verify: {required: false, default: "0"}
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -16,4 +17,4 @@ jobs:
           python-version: "3.11"
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install -q playwright numpy && python -m playwright install --with-deps chromium
-      - run: CH=chrome python3 scripts/seekcheck.py ${{ inputs.rec }} "${{ inputs.surahs }}" ${{ inputs.n }}
+      - run: CH=chrome VERIFY=${{ inputs.verify }} python3 scripts/seekcheck.py ${{ inputs.rec }} "${{ inputs.surahs }}" ${{ inputs.n }}
