@@ -1,0 +1,108 @@
+"""Where does Chrome really start playing after it is told to seek in an MP3?
+For each file: decode it with ffmpeg (the timeline the ayah timings use), play it in Chromium from a local server
+(with byte ranges), seek to many times T, record what comes out, find that sound in the decoded audio, and print
+the real position minus T. Next to it, what a model of FFmpeg's fast MP3 seek (Xing table of contents, used by
+Chrome for VBR files) predicts.   python3 scripts/seekcheck.py <rec> <surahs> [targets per file]"""
+import json, os, subprocess, sys, tempfile, time, urllib.request, threading
+import numpy as np
+from playwright.sync_api import sync_playwright
+
+rec, surahs = sys.argv[1], [int(x) for x in sys.argv[2].split(",")]
+NT = int(sys.argv[3]) if len(sys.argv) > 3 else 24
+R = 8000
+WORK = tempfile.mkdtemp(); PORT = 8799
+subprocess.Popen([sys.executable, "scripts/rangeserver.py", WORK, str(PORT)])
+time.sleep(1)
+
+BR1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]; SRS = [44100, 48000, 32000]
+def frames(d):
+    pos = 0
+    if d[:3] == b"ID3": pos = 10 + ((d[6] & 127) << 21 | (d[7] & 127) << 14 | (d[8] & 127) << 7 | (d[9] & 127)) + (10 if d[5] & 16 else 0)
+    def hdr(p):
+        if p + 4 > len(d): return None
+        h = int.from_bytes(d[p:p + 4], "big")
+        if (h >> 21) & 0x7FF != 0x7FF or (h >> 19) & 3 != 3 or (h >> 17) & 3 != 1: return None
+        bi, si = (h >> 12) & 15, (h >> 10) & 3
+        if bi in (0, 15) or si == 3: return None
+        return 144 * BR1[bi] * 1000 // SRS[si] + ((h >> 9) & 1), SRS[si]
+    offs = []; sr = 44100
+    while pos < len(d):
+        r = hdr(pos)
+        if r and (pos + r[0] >= len(d) or hdr(pos + r[0])): offs.append(pos); sr = r[1]; pos += r[0]
+        else: pos += 1
+    return offs, sr
+
+def model(d, offs, sr):
+    """FFmpeg mp3dec with AVFMT_FLAG_FAST_SEEK (Chrome): VBR + Xing TOC -> jump to TOC entry i <= T; the timeline
+    restarts at i * duration / 100, the sound at the first frame after the entry's byte offset."""
+    x = offs[0]; k = d[x:x + 200]; i = k.find(b"Xing")
+    if i < 0: return None, "no Xing (CBR Info or none)"
+    flags = int.from_bytes(k[i + 4:i + 8], "big"); p = i + 8; nfr = nby = None; toc = None
+    if flags & 1: nfr = int.from_bytes(k[p:p + 4], "big"); p += 4
+    if flags & 2: nby = int.from_bytes(k[p:p + 4], "big"); p += 4
+    if flags & 4: toc = list(k[p:p + 100])
+    if not toc or not nfr: return None, "Xing without TOC"
+    flen = offs[1] - offs[0]; base = x + flen; size = nby or (len(d) - base)
+    dur = nfr * 1152 / sr; audio = offs[1:]
+    e = []
+    for j in range(100):
+        pos = toc[j] * size // 256 + base
+        n = int(np.searchsorted(audio, pos))   # first frame at or after the byte offset
+        e.append(n * 1152 / sr - j * dur / 100)
+    return (e, dur), "TOC"
+
+def decode(path):
+    return np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(R), "-f", "f32le", "-"], capture_output=True).stdout, np.float32)
+
+PAGE = """<html><body><audio id=a preload=auto></audio><script>
+window.measure = async (src, T, secs) => {
+  const a = document.getElementById('a');
+  if (!window.ctx) { window.ctx = new AudioContext(); const s = ctx.createMediaElementSource(a); window.sp = ctx.createScriptProcessor(1024, 1, 1); s.connect(sp); sp.connect(ctx.destination); }
+  if (a.getAttribute('src') !== src) { a.src = src; await new Promise(r => a.addEventListener('loadedmetadata', r, {once: true})); }
+  a.pause(); a.currentTime = T; await new Promise(r => a.addEventListener('seeked', r, {once: true}));
+  const out = []; const ct = [];
+  sp.onaudioprocess = ev => { const b = ev.inputBuffer.getChannelData(0); out.push(Array.from(b)); ct.push(a.currentTime); };
+  await ctx.resume(); await a.play();
+  await new Promise(r => setTimeout(r, secs * 1000));
+  a.pause(); sp.onaudioprocess = null;
+  return {sr: ctx.sampleRate, blocks: out, ct};
+};
+</script></body></html>"""
+open(os.path.join(WORK, "p.html"), "w").write(PAGE)
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"]); pg = b.new_page()
+    pg.goto(f"http://localhost:{PORT}/p.html")
+    for s in surahs:
+        u = json.load(open(f"data/{rec}.json"))[str(s)]["u"]
+        d = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=600).read()
+        ext = ".m4a" if d[4:8] == b"ftyp" else ".mp3"; name = f"f{s}{ext}"; open(os.path.join(WORK, name), "wb").write(d)
+        ref = decode(os.path.join(WORK, name)); dur = len(ref) / R
+        m, why = (None, "m4a") if ext == ".m4a" else model(d, *frames(d))
+        print(f"\n== {rec} surah {s} ({ext}, {dur:.1f}s): model {why}", flush=True)
+        errs = []
+        for T in np.linspace(5, dur - 8, NT):
+            T = round(float(T), 2)
+            r = pg.evaluate("([s,T])=>measure(s,T,2.2)", [f"http://localhost:{PORT}/{name}", T])
+            sr = r["sr"]; blocks = r["blocks"]; ct = r["ct"]
+            if len(blocks) < 40: print(f"  T {T}: recorded too little ({len(blocks)} blocks)", flush=True); continue
+            k0 = 30; snip = np.concatenate([np.array(x, np.float32) for x in blocks[k0:k0 + 50]])   # ~1 s, from ~0.6 s in
+            snip = snip[::max(1, sr // R)][: R]
+            if np.sqrt(np.mean(snip ** 2)) < 1e-4: print(f"  T {T}: silence", flush=True); continue
+            c_at = ct[k0]                                     # element time when that block was handed to us
+            lo = max(0, int((c_at - 25) * R)); hi = min(len(ref), int((c_at + 25) * R) + len(snip))
+            w = ref[lo:hi]
+            if len(w) <= len(snip): continue
+            n = 1 << int(np.ceil(np.log2(len(w) + len(snip))))
+            cc = np.fft.irfft(np.fft.rfft(w, n) * np.conj(np.fft.rfft(snip, n)), n)[: len(w) - len(snip)]
+            e2 = np.convolve(w ** 2, np.ones(len(snip)), "valid")[: len(cc)]
+            cc = cc / np.sqrt(e2 * np.sum(snip ** 2) + 1e-9)
+            j = int(np.argmax(cc)); real = (lo + j) / R
+            off = real - c_at
+            pred = None
+            if m:
+                e, D = m; i = min(99, int(T / (D / 100))); pred = e[i]
+            errs.append(off)
+            print(f"  T {T:8.2f}: real - element time {off:+.3f}s (match {cc[j]:.2f})" + (f"; model {pred:+.3f}s" if pred is not None else ""), flush=True)
+        if errs: print(f"  -> offsets: median {np.median(errs):+.3f}, min {min(errs):+.3f}, max {max(errs):+.3f}", flush=True)
+    b.close()
