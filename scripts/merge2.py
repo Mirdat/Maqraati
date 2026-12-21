@@ -11,7 +11,7 @@ def check(s, e):
     if not segs: return False, "no ayahs"
     if any(b[0] < a[0] for a, b in zip(segs, segs[1:])): return False, "order"
     if segs[0][0] > min(60.0, max(30.0, .1 * dur)): return False, f"ayah 1 starts at {segs[0][0]:.0f}s of {dur:.0f}s"
-    if sum(b - a for a, b in segs) < .5 * dur: return False, "ayahs cover too little of the recording"
+    if sum(b - a for a, b in segs) < .5 * (dur - segs[0][0]): return False, "ayahs cover too little of the recording"   # after the opening (isti'adha, basmala)
     if segs[-1][1] < .6 * dur: return False, f"last ayah ends at {segs[-1][1]:.0f}s of {dur:.0f}s"
     r = sorted((g[1] - g[0]) / letters(s, i + 1) for i, g in zip(idx, segs)); med = r[len(r) // 2]
     if not .1 <= med <= 1.2: return False, f"pace {med:.2f}s/letter"
