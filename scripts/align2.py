@@ -497,6 +497,7 @@ def align_surah(x, s, first=1):
 SILENT_BASMALA = {"qarafi"}   # recorded in the prayer at the Prophet's Mosque: the basmala of al-Fatihah is not heard
 
 def src_surah(rec, s):
+    if rec == "talib": return f"https://media.way2quran.com/ahmed-bin-talib-hamid/hafs-an-asim/{s:03d}.mp3", True   # way2quran, 320 kbps
     if rec == "usama": return f"https://media.way2quran.com/osama-muhammad-abu-zaid/hafs-an-asim/{s:03d}.mp3", True
     if rec == "yasser_saudi": return json.load(open("data/yasser_saudi.json"))[str(s)]["u"], False
     if rec == "bandar": return f"https://cdn.mp3quran.net/audio/bandar-baleela/r1/{s:03d}.mp3", True
