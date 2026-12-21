@@ -3,7 +3,7 @@
    - Mushaf fonts: cached after first use (or downloaded all at once from the app).
    - Reciter audio downloaded for offline: kept in AUDIO cache under the original URL
      and served with byte ranges so the player can seek inside a surah file. */
-const V = "maqrati-v8", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio";
+const V = "maqrati-v9", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio";
 const SHELL = ["./", "./index.html", "./quran.json", "./mushaf.json", "./manifest.json", "./icon-192.png", "./icon-512.png",
   "./data/yasser_saudi.json", "./data/usama.json", "./data/bandar.json", "./data/husary_iza3a.json", "./data/qarafi.json", "./data/badr.json", "./data/mustafa.json", "./data/tafsir.json"];
 
@@ -20,7 +20,9 @@ function timeout(p, ms) { return Promise.race([p, new Promise((_, r) => setTimeo
 async function appFile(req) {
   const key = new URL(req.url); key.search = "";
   try {
-    const res = await timeout(fetch(req), req.mode === "navigate" ? 4000 : 8000);
+    /* the page itself is always checked with the server (no stale copy from the HTTP cache), so updates arrive at once */
+    const nav = req.mode === "navigate" || key.pathname.endsWith("/index.html") || key.pathname.endsWith("/");
+    const res = await timeout(nav ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }) : fetch(req), nav ? 4000 : 8000);
     if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(key.href, c)); }
     return res;
   } catch (e) {

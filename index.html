@@ -394,6 +394,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
     <div class="row" style="margin-top:4px"><button class="btn ghost" id="urlTest"><span class="L-en">Test 1:1</span><span class="L-ar">تجربة 1:1</span></button><button class="btn" id="urlAdd"><span class="L-en">Add</span><span class="L-ar">إضافة</span></button></div>
   </div>
   <p id="storeNote"></p>
+  <p class="note" id="appVer" style="text-align:center;opacity:.6"></p>
 </aside></div>
 <div class="toast hidden" id="toast"></div>
 <audio id="aud" preload="auto"></audio>
@@ -412,6 +413,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
+const APP_V="2026-12-21.3";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -523,7 +525,10 @@ function tocSeek(seg,R){const E=seg&&!String(seg.u).startsWith("blob:")&&seg.toc
   return{t:Math.max(0,Math.min(D*(b+1)-.06,R-E[b])),o:E[b],hold:R}}
 function pos(el){return el.currentTime+(el._o||0)}
 function seekSeg(el,seg,R){const k=tocSeek(seg,R);el._o=k.o;el._hold=k.hold||0;el.muted=!!k.hold;try{el.currentTime=k.t}catch(e){}
-  if(k.hold){const h=k.hold,id=setInterval(()=>{if(el._hold!==h){clearInterval(id);return}if(pos(el)>=h-.03){clearInterval(id);el._hold=0;el.muted=false}},15)}}
+  if(k.hold){const h=k.hold,spd=()=>el===A&&active?active.S.speed:1,id=setInterval(()=>{if(el._hold!==h){clearInterval(id);return}
+    /* silent, and fast while far from the ayah's start; normal speed for the last 0.5 s, so the sound opens on time */
+    const p=pos(el);if(p>=h-.03){clearInterval(id);el._hold=0;el.muted=false;el.playbackRate=spd()}
+    else{const r=p<h-.5?6:spd();if(el.playbackRate!==r)el.playbackRate=r}},15)}}
 async function loadAt(el,u,st,seg){if(el.getAttribute("src")!==u){el.src=u;await new Promise(r=>{el.addEventListener("loadedmetadata",r,{once:true});el.addEventListener("error",r,{once:true})})}seekSeg(el,seg,st)}
 function watchSeg(el,en,cb,which){const id=setInterval(()=>{if(!el.paused&&pos(el)>=en){clearInterval(id);el.pause();cb()}},30);if(which===2){clearInterval(segT2);segT2=id}else{clearInterval(segT);segT=id}}
 
@@ -782,9 +787,11 @@ class Player{
     if(!u){if(++P.miss>=P.list.length){toast(T("No audio found for this range","لا يوجد صوت لهذا المقطع"));return this.stop(false)}return this.advance()}
     clearInterval(segT);this.wt=null;this.wr=null;this.hlKey=null;
     if(typeof u==="object"&&u.b){const bu=await rangeSeg(u);if(this.P!==P)return;if(bu)u=bu}
-    if(typeof u==="object"){this.seg=u;await loadAt(A,u.u,u.st,u);if(this.P!==P)return}
+    if(typeof u==="object"){this.seg=u;const p=pos(A);
+      /* the next ayah starts where the last one stopped (same file): carry on from here, so there is no seek and no gap */
+      if(!(A.getAttribute("src")===u.u&&A.readyState>=2&&!A._hold&&p>=u.st-1.2&&p<=u.st+.2)){await loadAt(A,u.u,u.st,u);if(this.P!==P)return}}
     else{this.seg=null;setSrc(u);wordTimes(r,s,a).then(w=>{const c=P.list[P.i];if(this.P===P&&c&&c.s===s&&c.a===a){if(w&&Array.isArray(w[0])){this.wr=w;this.wt=null}else{this.wt=w;this.wr=null}this.hlKey=null}})}
-    A.playbackRate=this.S.speed;
+    if(!A._hold)A.playbackRate=this.S.speed;
     try{await A.play()}catch(e){this.icon(false)}
     if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());
     media(this,s,a);this.prefetch();wake(this);armBack();
@@ -1271,6 +1278,14 @@ function applyHash(){const h=location.hash.slice(1);if(!h)return false;const q=n
   if(!document.querySelector("#t-record").classList.contains("hidden"))recShow();
   if(!IN_ART&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
   if(!IN_ART&&(location.protocol==="https:"||location.hostname==="localhost")&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  /* a newer version of the app on the server: load it as soon as nothing is playing (an app left open keeps old code) */
+  $("appVer").textContent=T("Version ","الإصدار ")+APP_V;
+  const upd=async()=>{if(IN_ART||document.hidden||!/^https?:/.test(location.protocol))return;
+    try{const t=await(await fetch("./index.html?u="+Date.now(),{cache:"no-store"})).text();const m=/const APP_V="([^"]+)"/.exec(t);
+      if(!m||m[1]===APP_V)return;const k="maqrati-upd";let last={};try{last=JSON.parse(localStorage.getItem(k)||"{}")}catch(e){}
+      if(last.v===m[1]&&Date.now()-last.t<6e5)return;
+      if(active&&active.P&&!A.paused)return;try{localStorage.setItem(k,JSON.stringify({v:m[1],t:Date.now()}))}catch(e){}location.reload()}catch(e){}};
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)upd()});setTimeout(upd,4000);setInterval(upd,15*60*1000);
 })();
 }
 </script>
