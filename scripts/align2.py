@@ -299,8 +299,8 @@ def preamble_fix(em, s, first, W, f_next, K):
     return starts, ends, name
 
 def opening_anchor(em, W, kmin=1, maxa=15):
-    """The first ayah (index >= kmin) whose start the model heard plainly - 12 letters around its first letter
-    match the text exactly - and the frame where it was heard: a sure end for the opening. -> (ayah, frame) or None"""
+    """The first ayah (index >= kmin) whose start the model heard plainly - its first letter, and 10 of the 12 letters
+    around it, match the text exactly - and the frame where it was heard: a sure end for the opening. -> (ayah, frame) or None"""
     hyp, hf = greedy(em)
     Wm = W[:min(len(W), kmin + maxa)]; ref, ast = [], []
     for wl in Wm:
@@ -317,7 +317,7 @@ def opening_anchor(em, W, kmin=1, maxa=15):
             elif op == "D": ti += 1
     for a in range(kmin, len(Wm)):
         c0 = ast[a]
-        if c0 >= 6 and c0 + 6 <= len(ref) and exact[c0 - 6:c0 + 6].all() and hframe[c0] is not None: return a, int(hframe[c0])
+        if c0 >= 6 and c0 + 6 <= len(ref) and exact[c0] and exact[c0 - 6:c0 + 6].sum() >= 10 and hframe[c0] is not None: return a, int(hframe[c0])
     return None
 
 def opening_options(s):
