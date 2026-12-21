@@ -476,6 +476,12 @@ def run_surah(rec, tag, surahs):
             if not described: describe(url, data); described = True
             first = 2 if s == 1 and rec in SILENT_BASMALA else 1
             segs, wt, sc, sim, rp = align_surah(x, s, first)
+            if s == 1 and first == 1 and rec not in SILENT_BASMALA:
+                # recorded in prayer? then the basmala (ayah 1) is said silently: try without it, keep it only if it fits better
+                alt = align_surah(x, s, 2)
+                q1, q2 = float(np.mean(sc)), float(np.mean(alt[2]))
+                print(f"   al-Fatihah with the basmala heard: q {q1:.3f}; said silently: q {q2:.3f}", flush=True)
+                if q2 > q1 + .03: first = 2; segs, wt, sc, sim, rp = alt
             if first > 1:
                 pad = [None] * (first - 1); segs, wt = pad + segs, pad + wt
                 if rp: rp = pad + rp
