@@ -1,0 +1,62 @@
+name: Re-align the opening of each surah (isti'adha / basmala)
+on:
+  workflow_dispatch:
+    inputs:
+      rec: {required: true}
+      surahs: {required: false, default: ""}
+      commit: {required: false, default: "0"}
+permissions:
+  contents: write
+jobs:
+  head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        part: ["1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
+               "30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57",
+               "58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86",
+               "87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-wav2vec2-ar
+      - run: |
+          S="${{ inputs.surahs }}"; P="${{ matrix.part }}"
+          if [ -n "$S" ]; then L=$(python3 -c "import sys;a=set(sys.argv[1].split(','));print(','.join(x for x in sys.argv[2].split(',') if x in a))" "$S" "$P"); else L="$P"; fi
+          if [ -n "$L" ]; then python3 scripts/align2.py head ${{ inputs.rec }} h$(echo $P | cut -d, -f1) "$L"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ inputs.rec }}-head-${{ strategy.job-index }}
+          path: data/parts/
+          if-no-files-found: ignore
+  merge:
+    needs: head
+    if: always() && inputs.commit == '1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          pattern: ${{ inputs.rec }}-head-*
+      - run: python3 scripts/merge2.py surah
+      - run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Surah openings re-aligned (isti'adha/basmala): ${{ inputs.rec }}"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 30 + 10)); done

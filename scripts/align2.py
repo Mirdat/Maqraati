@@ -59,12 +59,13 @@ def get(url, tries=4):
             print(f"   download try {k + 1}: {e}", flush=True)
             if k == tries - 1: raise
             time.sleep(min(120, 5 * 2 ** k))
-def decode(data):
-    """decode from a file, not a pipe: m4a/mp4 files need to be seekable"""
+def decode(data, secs=None):
+    """decode from a file, not a pipe: m4a/mp4 files need to be seekable (secs: only the first secs seconds)"""
     import tempfile
     with tempfile.NamedTemporaryFile(suffix=".audio") as f:
         f.write(data); f.flush()
-        x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f.name, "-map", "0:a:0", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+        lim = ["-t", f"{secs:.2f}"] if secs else []
+        x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f.name, "-map", "0:a:0"] + lim + ["-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
                                          capture_output=True, check=True).stdout, np.float32).copy()
     if len(x) < SR // 2: raise ValueError("decoded audio is empty")
     return x
@@ -249,6 +250,47 @@ def mp3_index(data):
 ALG = os.environ.get("ALG", "v4")
 MAXCELLS = float(os.environ.get("MAXCELLS", "1.6e9"))  # frames x CTC states that one forced alignment may use (1 byte each)
 
+def force2(em, f0, f1, wl):
+    """like force, but -> starts, ends, total log-likelihood of the path (comparable between texts on the same frames)"""
+    idx = [i for i, w in enumerate(wl) if w]; toks = [vocab[c] for i in idx for c in wl[i]]; own = [i for i in idx for _ in wl[i]]
+    if not toks: return None
+    rep = sum(1 for i in range(1, len(toks)) if toks[i] == toks[i - 1])
+    if f1 - f0 < len(toks) + rep + 1: return None
+    ali, sc = torchaudio.functional.forced_align(em[f0:f1].unsqueeze(0), torch.tensor([toks], dtype=torch.int32), blank=BLANK)
+    spans = torchaudio.functional.merge_tokens(ali[0], sc[0].exp(), blank=BLANK)
+    if len(spans) != len(toks): return None
+    st, en = [None] * len(wl), [None] * len(wl)
+    for sp, wi in zip(spans, own):
+        if st[wi] is None: st[wi] = f0 + sp.start
+        en[wi] = f0 + sp.end
+    for i in range(len(wl)):
+        if st[i] is None:
+            p = next((j for j in range(i - 1, -1, -1) if en[j] is not None), None)
+            st[i] = en[p] if p is not None else f0; en[i] = st[i]
+    return st, en, float(sc[0].sum())
+
+ISTIADHA = [norm(w) for w in "أعوذ بالله من الشيطان الرجيم".split()]
+
+def preamble_fix(em, s, first, W, f_next, K):
+    """A surah's file often opens with the isti'adha and the basmala, which are not in the ayah text: aligned without
+    them, the first ayah takes their sound (and its own reading can be left out). The first K ayahs are aligned again
+    in frames [0, f_next) - f_next is where ayah K+1 starts - with each possible opening (none, basmala, isti'adha,
+    both), and the opening that explains the sound best is kept. -> starts, ends of the K ayahs, opening used"""
+    body = [w for a in range(K) for w in W[a]]
+    if s == 1: opts = [("none", []), ("isti'adha", ISTIADHA)]           # its basmala is ayah 1 (or, in prayer, silent)
+    elif s == 9: opts = [("none", []), ("isti'adha", ISTIADHA)]
+    else: opts = [("none", []), ("basmala", BASMALA), ("isti'adha + basmala", ISTIADHA + BASMALA), ("isti'adha", ISTIADHA)]
+    best = None
+    for name, pre in opts:
+        r = force2(em, 0, f_next, pre + body)
+        if r and (best is None or r[2] > best[3]): best = (name, len(pre), r, r[2])
+    if not best: return None
+    name, k, (st, en, ll), _ = best
+    starts, ends = [], []; i = k
+    for a in range(K):
+        starts.append(st[i:i + len(W[a])]); ends.append(en[i:i + len(W[a])]); i += len(W[a])
+    return starts, ends, name
+
 def place_v4(em, W, anchors):
     """Every word of the surah is force-aligned in one pass, so all letters must appear in order: a refrain
     (Ar-Rahman, Al-Mursalat) or a phrase that repeats (Al-Fatihah) cannot be put in the wrong place.
@@ -363,6 +405,11 @@ def align_surah(x, s, first=1):
             st = [rs[a] + (re_[a] - rs[a]) * c[i] / c[-1] for i in range(len(ln))]; en = st[1:] + [re_[a]]; sc = 0.0
         else: st, en, sc = res
         starts.append(st); ends.append(en); scores.append(sc); prev = max(prev, st[-1] + 1)
+    K = min(2, n - 1) if n > 1 else 1
+    pf = preamble_fix(em, s, first, W, int(starts[K][0]) - 3 if K < n else T, K)
+    if pf:
+        for a in range(K): starts[a], ends[a] = pf[0][a], pf[1][a]
+        print(f"   opening of the file: {pf[2]}", flush=True)
     rms = rms_frames(x); nfr = len(rms); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
     reps, rep_end = [None] * n, [None] * n
     for a in range(n):
@@ -419,14 +466,14 @@ def describe(url, data):
     print(f"format: {fmt}; CORS {acao}", flush=True)
 
 def run_surah(rec, tag, surahs):
-    out = {}; os.makedirs("data/parts", exist_ok=True); first = True
+    out = {}; os.makedirs("data/parts", exist_ok=True); described = False
     done = json.load(open(f"data/{rec}.json")) if os.environ.get("SKIP_DONE") == "1" and os.path.exists(f"data/{rec}.json") else {}
     for s in surahs:
         t0 = time.time()
         if str(s) in done: continue
         try:
             url, ranges = src_surah(rec, s); data = get(url); x = decode(data)
-            if first: describe(url, data); first = False
+            if not described: describe(url, data); described = True
             first = 2 if s == 1 and rec in SILENT_BASMALA else 1
             segs, wt, sc, sim, rp = align_surah(x, s, first)
             if first > 1:
@@ -458,6 +505,70 @@ def run_surah(rec, tag, surahs):
         except Exception as ex:
             import traceback; traceback.print_exc(); print(s, "failed", ex, flush=True)
         json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), separators=(",", ":"))
+
+def run_head(rec, tag, surahs):
+    """Re-do only the opening of surahs already aligned (data/<rec>.json): the first ayahs, with the isti'adha and
+    basmala looked for (preamble_fix). Only the start of each file is decoded and listened to."""
+    D = json.load(open(f"data/{rec}.json")); out = {}; os.makedirs("data/parts", exist_ok=True)
+    for s in surahs:
+        e = D.get(str(s))
+        if not e: continue
+        t0 = time.time()
+        try:
+            first = 2 if s == 1 and rec in SILENT_BASMALA else 1; off = first - 1
+            W = [words(s, a) for a in range(first, len(QPC[s - 1]) + 1)]; n = len(W)
+            K = min(2, n - 1) if n > 1 else 1
+            data = get(e["u"])
+            if K < n:
+                nxt_t = e["w"][off + K][0] - LEAD                      # where ayah K+1's first word was heard
+                x = decode(data, nxt_t + 8)
+            else: x = decode(data)
+            em = emissions(x); T = em.shape[0]
+            f_next = min(T, int(round(nxt_t * FPS))) if K < n else T
+            pf = preamble_fix(em, s, first, W, f_next - 3 if K < n else T, K)
+            if not pf: print(s, "opening: no alignment", flush=True); continue
+            starts, ends, name = pf
+            rms = rms_frames(x); nfr = len(rms); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
+            def voice_end(f, limit):
+                f, limit, q = int(f), int(min(limit, nfr)), 0
+                while f < limit:
+                    q = q + 1 if rms[f] < thr else 0
+                    if q >= 8: return (f - q + 1) / FPS
+                    f += 1
+                return limit / FPS
+            old = [e["segs"][off + a] for a in range(K)]
+            r_all = e.get("r") or [None] * len(e["segs"])
+            for a in range(K):
+                nxt = starts[a + 1][0] if a + 1 < K else (f_next if K < n else nfr)
+                rr = refine_repeats(em, rms, thr, W[a], int(starts[a][0]) - 5, int(nxt) - 8 if a + 1 < K or K < n else min(nfr, int(ends[a][-1]) + 600))
+                rep_end = None
+                if rr:
+                    ev, rep_end = rr; fst = {}
+                    for f, k in ev: fst.setdefault(k, f)
+                    starts[a] = [fst.get(k, starts[a][k]) for k in range(len(W[a]))]
+                st = max(0.0, starts[a][0] / FPS - .22); en = voice_end(ends[a][-1], nxt - 8) + .12
+                if rep_end: en = max(en, rep_end / FPS + .12)
+                if a > 0: st = max(st, e["segs"][off + a - 1][1])
+                en = max(en, st + .3)
+                if a + 1 < K or K < n: en = min(en, max(st + .3, nxt / FPS - .15))
+                if a + 1 == K and K < n: en = min(en, max(st + .3, e["segs"][off + K][0]))
+                e["segs"][off + a] = [round(st, 3), round(en, 3)]
+                e["w"][off + a] = [round(max(st, f / FPS + LEAD), 3) for f in starts[a]]
+                r_all[off + a] = [[round(max(st, f / FPS + LEAD), 3), k] for f, k in rr[0]] if rr else None
+            if any(r_all): e["r"] = r_all
+            else: e.pop("r", None)
+            if e.get("b"):
+                offs, sr = mp3_index(data); fd = 1152 / sr
+                for a in range(K):
+                    st, en = e["segs"][off + a]; k0 = max(0, int(st / fd) - 3); k1 = min(len(offs), int(np.ceil(en / fd)) + 2)
+                    e["b"][off + a] = [offs[k0], offs[k1] if k1 < len(offs) else len(data), round(k0 * fd, 4)]
+            out[str(s)] = e
+            new = [e["segs"][off + a] for a in range(K)]
+            ch = " CHANGED" if any(abs(o[0] - nw[0]) > .3 or abs(o[1] - nw[1]) > .3 for o, nw in zip(old, new)) else ""
+            print(f"{s} opening: {name}; ayahs 1-{K}: {old} -> {new}{ch} ({time.time() - t0:.0f}s)", flush=True)
+        except Exception as ex:
+            print(s, "failed", repr(ex), flush=True)
+    json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), ensure_ascii=False, separators=(",", ":"))
 
 def align_file(x, s, a):
     """word starts (s) inside one ayah file; a basmala at the start of the file is recognised and skipped"""
@@ -563,6 +674,7 @@ def run_reptest(rid, surahs, per_surah=40):
     if terr: e = np.array(terr); print(f"word starts after the repeat: bias {np.median(e):+.3f}s |err| median {np.median(abs(e)):.3f} p90 {np.percentile(abs(e), 90):.3f}", flush=True)
 
 if MODE == "surah": run_surah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
+elif MODE == "head": run_head(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "ayah": run_ayah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "reptest": run_reptest(int(sys.argv[2]), [int(v) for v in sys.argv[3].split(",") if v], int(sys.argv[4]) if len(sys.argv) > 4 else 40)
 elif MODE == "calib": run_calib(int(sys.argv[2]), [int(v) for v in sys.argv[3].split(",") if v])
