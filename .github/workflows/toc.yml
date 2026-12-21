@@ -1,0 +1,23 @@
+name: Seek table for Chrome (VBR MP3 table of contents)
+on:
+  workflow_dispatch:
+    inputs:
+      rec: {required: true}
+      surahs: {required: false, default: ""}
+permissions:
+  contents: write
+jobs:
+  toc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy
+      - run: python3 scripts/toc.py ${{ inputs.rec }} "${{ inputs.surahs }}"
+      - run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Seek table for Chrome: ${{ inputs.rec }}"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 30 + 10)); done
