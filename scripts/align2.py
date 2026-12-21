@@ -47,7 +47,7 @@ def is_audio(b):
 def get(url, tries=4):
     audio = re.search(r"\.(mp3|m4a|aac|ogg)$", url.lower()) is not None
     hdr = {"User-Agent": "Mozilla/5.0"}
-    if "smart-fingers" in url or "altilawat" in url: hdr["Referer"] = "https://tilawatalharamain.com/"; tries = max(tries, 8)
+    if "smart-fingers" in url or "altilawat" in url or "tilawatalharamain" in url: hdr["Referer"] = "https://tilawatalharamain.com/"; tries = max(tries, 8)
     for k in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=300) as r:

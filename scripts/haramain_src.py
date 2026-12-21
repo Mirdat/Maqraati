@@ -43,7 +43,7 @@ def votes_in(text):
 
 def audio_of(page):
     urls = re.findall(r"https?://[^\s\"'<>]+?\.(?:mp3|m4a|aac|ogg)\b", html.unescape(page))
-    urls = [u for u in urls if "smart-fingers" in u or "altilawat" in u] or urls
+    urls = [u for u in urls if "smart-fingers" in u or "altilawat" in u or "/uploads/" in u] or urls
     return collections.Counter(urls).most_common(1)[0][0] if urls else None
 
 ids, trusted = [], set()
