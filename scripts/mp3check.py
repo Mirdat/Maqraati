@@ -44,10 +44,12 @@ for s in surahs:
     print(f"frames {n} (header says {info}), duration by frames {t:.2f}s; formats (sr, kbps, samples, mode): {dict(fmts)}", flush=True)
     big = [j for j in junk if j[1] > 0]
     print(f"junk between frames: {len(big)} places, {sum(j[1] for j in big)} bytes; first ones (time s, bytes, starts): {big[:12]}", flush=True)
-    for k in range(len(d)):
-        k = d.find(b"ID3", k + 1 if k else 1)
+    k = 1
+    while True:
+        k = d.find(b"ID3", k)
         if k < 0 or k > len(d) - 10: break
         if d[k + 3] in (2, 3, 4) and d[k + 4] == 0: print(f"   another ID3 tag at byte {k}", flush=True)
+        k += 3
     with tempfile.NamedTemporaryFile(suffix=".mp3") as tf:
         tf.write(d); tf.flush()
         pr = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration,bit_rate:stream=codec_name,sample_rate,duration,start_time", "-of", "compact", tf.name], capture_output=True, text=True).stdout.strip()
