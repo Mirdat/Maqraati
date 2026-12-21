@@ -1,0 +1,13 @@
+name: Check MP3 files for seeking problems
+on:
+  workflow_dispatch:
+    inputs:
+      rec: {required: true}
+      surahs: {required: true}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: python3 scripts/mp3check.py ${{ inputs.rec }} "${{ inputs.surahs }}"
