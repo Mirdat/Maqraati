@@ -420,6 +420,8 @@ ONLINE.push({id:"qarafi",name:T("Abdullah Al-Qarafi · Madinah","عبدالله 
 ONLINE.push({id:"badr",name:T("Badr Al-Turki · Murattal","بدر التركي — المصحف المرتل"),type:"json",data:"data/badr.json",src:"haramain",where:["Murattal mushaf","المصحف المرتل"],builtin:1});
 ONLINE.push({id:"husary_iza3a",name:T("Al-Husari · Egyptian Radio","محمود الحصري (إذاعة)"),type:"json",data:"data/husary_iza3a.json",src:"quranicaudio.com",builtin:1});
 ONLINE.push({id:"mq_217",name:T("Bandar Baleela","بندر بليلة"),type:"json",data:"data/bandar.json",src:"mp3quran.net",builtin:1,alt:{type:"mp3q",read:217,folder:"https://cdn.mp3quran.net/audio/bandar-baleela/r1/"}});
+/* everyayah.com has only surahs 1, 2 and 46-114 of Mustafa Ismail: use his full murattal from mp3quran (moshaf 125), split by ayah here */
+ONLINE[ONLINE.findIndex(r=>r.id==="ea_Mustafa_Ismail_48kbps")]={id:"ea_Mustafa_Ismail_48kbps",name:T("Mustafa Ismail","مصطفى إسماعيل"),type:"json",data:"data/mustafa.json",src:"mp3quran.net",builtin:1};
 /* word-by-word timings found by listening to each reciter (scripts/align2.py) */
 ONLINE.forEach(r=>{if(r.type==="url")r.words=`data/w/${r.id}.json`});
 /* ayahs that start with the ۞ (rub' al-hizb) glyph in the Madinah mushaf: it is not a word */
