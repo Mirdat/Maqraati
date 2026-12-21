@@ -38,7 +38,14 @@ def norm(t):
         if ch in vocab and ch not in (" ", "|"): out.append(ch)
         elif MAP.get(ch) in vocab: out.append(MAP[ch])
     return "".join(out)
-def words(s, a): return [norm(w) for w in QPC[s - 1][a - 1]]
+# the opening letters (al-huruf al-muqatta'at) are read by their names: alif lam mim ... - align them as heard
+SPELL = {"الم": "الف لام ميم", "المص": "الف لام ميم صاد", "الر": "الف لام را", "المر": "الف لام ميم را",
+         "كهيعص": "كاف ها يا عين صاد", "طه": "طا ها", "طسم": "طا سين ميم", "طس": "طا سين", "يس": "يا سين", "ص": "صاد",
+         "حم": "حا ميم", "عسق": "عين سين قاف", "ق": "قاف", "ن": "نون"}
+def words(s, a):
+    w = [norm(x) for x in QPC[s - 1][a - 1]]
+    if (a == 1 or (s == 42 and a == 2)) and w and w[0] in SPELL: w[0] = norm(SPELL[w[0]].replace(" ", ""))
+    return w
 BASMALA = [norm(w) for w in QPC[0][0]]
 
 def is_audio(b):
@@ -291,6 +298,44 @@ def preamble_fix(em, s, first, W, f_next, K):
         starts.append(st[i:i + len(W[a])]); ends.append(en[i:i + len(W[a])]); i += len(W[a])
     return starts, ends, name
 
+def opening_anchor(em, W, kmin=1, maxa=15):
+    """The first ayah (index >= kmin) whose start the model heard plainly - 12 letters around its first letter
+    match the text exactly - and the frame where it was heard: a sure end for the opening. -> (ayah, frame) or None"""
+    hyp, hf = greedy(em)
+    Wm = W[:min(len(W), kmin + maxa)]; ref, ast = [], []
+    for wl in Wm:
+        ast.append(len(ref))
+        for w in wl: ref.extend(w)
+    if len(ref) < 12 or not hyp: return None
+    r = edlib.align("".join(ref), hyp, mode="HW", task="path")
+    exact = np.zeros(len(ref), bool); hframe = [None] * len(ref); qi = 0; ti = r["locations"][0][0]
+    for num, op in re.findall(r"(\d+)([=XIDM])", r["cigar"]):
+        for _ in range(int(num)):
+            if op == "=": exact[qi] = True; hframe[qi] = hf[ti]; qi += 1; ti += 1
+            elif op in "XM": qi += 1; ti += 1
+            elif op == "I": qi += 1
+            elif op == "D": ti += 1
+    for a in range(kmin, len(Wm)):
+        c0 = ast[a]
+        if c0 >= 6 and c0 + 6 <= len(ref) and exact[c0 - 6:c0 + 6].all() and hframe[c0] is not None: return a, int(hframe[c0])
+    return None
+
+def opening_options(s):
+    if s in (1, 9): return [("none", []), ("isti'adha", ISTIADHA)]   # al-Fatihah: its basmala is ayah 1; at-Tawbah: none
+    return [("none", []), ("basmala", BASMALA), ("isti'adha + basmala", ISTIADHA + BASMALA), ("isti'adha", ISTIADHA)]
+
+def choose_opening(em, s, W):
+    """Which opening (isti'adha, basmala, both, none) is heard before ayah 1: each is aligned, with the ayahs up to the
+    first plainly heard ayah start (opening_anchor), in the frames before that start; the best explanation wins.
+    -> (name, words, (ayah A, frame of its start), alignment of the opening + ayahs before A) or None"""
+    anc = opening_anchor(em, W, 1)
+    if not anc: return None
+    A, fa = anc; body = [w for a in range(A) for w in W[a]]; best = None
+    for name, pre in opening_options(s):
+        r = force2(em, 0, max(1, fa - 2), pre + body)
+        if r and (best is None or r[2] > best[3][2]): best = (name, pre, anc, r)
+    return best
+
 def place_v4(em, W, anchors):
     """Every word of the surah is force-aligned in one pass, so all letters must appear in order: a refrain
     (Ar-Rahman, Al-Mursalat) or a phrase that repeats (Al-Fatihah) cannot be put in the wrong place.
@@ -375,7 +420,7 @@ def align_surah(x, s, first=1):
     rf = np.interp(np.arange(len(ref)), known, [rf[i] for i in known])
     rs = [T] * n; re_ = [0] * n
     for i, a in enumerate(own): rs[a] = min(rs[a], rf[i]); re_[a] = max(re_[a], rf[i])
-    starts, ends, scores = [], [], []; prev = 0; nchunks = 1
+    starts, ends, scores = [], [], []; prev = 0; nchunks = 1; op = None
     if ALG == "v4":
         # anchors: first letter of a word inside a run of >= 12 letters matched exactly, at the frame where it was heard
         exact = np.zeros(len(ref), bool); qi = 0; ti = r["locations"][0][0]; hframe = [None] * len(ref)
@@ -392,7 +437,13 @@ def align_surah(x, s, first=1):
         for wi, c0 in enumerate(wstart):
             if c0 >= 6 and c0 + 6 <= len(ref) and exact[c0 - 6:c0 + 6].all() and hframe[c0] is not None:
                 if not anchors or hframe[c0] > anchors[-1][1] + 50: anchors.append((wi, int(hframe[c0])))
-        starts, ends, scores, nchunks = place_v4(em, W, anchors)
+        op = choose_opening(em, s, W)
+        pre = op[1] if op else []
+        if pre:   # the opening is aligned with the surah, as an ayah of its own in front, then dropped
+            starts, ends, scores, nchunks = place_v4(em, [pre] + W, [(wi + len(pre), f) for wi, f in anchors])
+            starts, ends, scores = starts[1:], ends[1:], scores[1:]
+        else: starts, ends, scores, nchunks = place_v4(em, W, anchors)
+        if op: print(f"   opening of the file: {op[0]} (sure start: ayah {op[2][0] + first})", flush=True)
     elif ALG == "v3": starts, ends, scores = place_v3(em, W)
     for a in (range(n) if ALG == "v2" else []):
         lim = int(rs[a + 1]) + 30 if a + 1 < n else T
@@ -405,11 +456,12 @@ def align_surah(x, s, first=1):
             st = [rs[a] + (re_[a] - rs[a]) * c[i] / c[-1] for i in range(len(ln))]; en = st[1:] + [re_[a]]; sc = 0.0
         else: st, en, sc = res
         starts.append(st); ends.append(en); scores.append(sc); prev = max(prev, st[-1] + 1)
-    K = min(2, n - 1) if n > 1 else 1
-    pf = preamble_fix(em, s, first, W, int(starts[K][0]) - 3 if K < n else T, K)
-    if pf:
-        for a in range(K): starts[a], ends[a] = pf[0][a], pf[1][a]
-        print(f"   opening of the file: {pf[2]}", flush=True)
+    if ALG != "v4" or not op:   # no ayah start heard plainly near the beginning: the older check after placing
+        K = min(2, n - 1) if n > 1 else 1
+        pf = preamble_fix(em, s, first, W, int(starts[K][0]) - 3 if K < n else T, K)
+        if pf:
+            for a in range(K): starts[a], ends[a] = pf[0][a], pf[1][a]
+            print(f"   opening of the file: {pf[2]} (checked after placing)", flush=True)
     rms = rms_frames(x); nfr = len(rms); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
     reps, rep_end = [None] * n, [None] * n
     for a in range(n):
@@ -513,27 +565,25 @@ def run_surah(rec, tag, surahs):
         json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), separators=(",", ":"))
 
 def run_head(rec, tag, surahs):
-    """Re-do only the opening of surahs already aligned (data/<rec>.json): the first ayahs, with the isti'adha and
-    basmala looked for (preamble_fix). Only the start of each file is decoded and listened to."""
-    D = json.load(open(f"data/{rec}.json")); out = {}; os.makedirs("data/parts", exist_ok=True)
+    """Re-do only the opening of surahs already aligned (data/<rec>.json): the isti'adha / basmala is found and
+    aligned with the ayahs up to the first ayah start heard plainly (choose_opening); those ayahs are cut again.
+    Only the start of each file is decoded and listened to."""
+    D = json.load(open(f"data/{rec}.json")); out = {}; os.makedirs("data/parts", exist_ok=True); flags = []
     for s in surahs:
         e = D.get(str(s))
         if not e: continue
         t0 = time.time()
         try:
-            first = 2 if s == 1 and rec in SILENT_BASMALA else 1; off = first - 1
+            first = 2 if e["segs"][0] is None else 1; off = first - 1
             W = [words(s, a) for a in range(first, len(QPC[s - 1]) + 1)]; n = len(W)
-            K = min(2, n - 1) if n > 1 else 1
-            data = get(e["u"])
-            if K < n:
-                nxt_t = e["w"][off + K][0] - LEAD                      # where ayah K+1's first word was heard
-                x = decode(data, nxt_t + 8)
-            else: x = decode(data)
-            em = emissions(x); T = em.shape[0]
-            f_next = min(T, int(round(nxt_t * FPS))) if K < n else T
-            pf = preamble_fix(em, s, first, W, f_next - 3 if K < n else T, K)
-            if not pf: print(s, "opening: no alignment", flush=True); continue
-            starts, ends, name = pf
+            data = get(e["u"]); la = min(n - 1, 16)
+            tl = e["w"][off + la][0] + 10 if la > 0 else 120
+            x = decode(data, min(max(90.0, tl), 420.0)); em = emissions(x); T = em.shape[0]
+            op = choose_opening(em, s, W)
+            if not op: print(s, "opening: no ayah start heard plainly - left as it is", flush=True); continue
+            name, pre, (A, fa), (st, en, ll) = op
+            starts, ends = [], []; i = len(pre)
+            for a in range(A): starts.append(st[i:i + len(W[a])]); ends.append(en[i:i + len(W[a])]); i += len(W[a])
             rms = rms_frames(x); nfr = len(rms); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
             def voice_end(f, limit):
                 f, limit, q = int(f), int(min(limit, nfr)), 0
@@ -542,90 +592,44 @@ def run_head(rec, tag, surahs):
                     if q >= 8: return (f - q + 1) / FPS
                     f += 1
                 return limit / FPS
-            old = [e["segs"][off + a] for a in range(K)]
+            old = [e["segs"][off + a] for a in range(A + 1)]
+            # ayah A starts where it was heard plainly; if the old timings put it elsewhere, move its start there
+            sA = max(0.0, fa / FPS + LEAD - .1)
+            if abs(e["segs"][off + A][0] - sA) > .6:
+                flags.append((s, A + first)); e["segs"][off + A][0] = round(sA, 3)
+                e["w"][off + A][0] = round(max(sA, fa / FPS + LEAD), 3)
             r_all = e.get("r") or [None] * len(e["segs"])
-            for a in range(K):
-                nxt = starts[a + 1][0] if a + 1 < K else (f_next if K < n else nfr)
-                rr = refine_repeats(em, rms, thr, W[a], int(starts[a][0]) - 5, int(nxt) - 8 if a + 1 < K or K < n else min(nfr, int(ends[a][-1]) + 600))
+            for a in range(A):
+                nxt = starts[a + 1][0] if a + 1 < A else fa
+                rr = refine_repeats(em, rms, thr, W[a], int(starts[a][0]) - 5, int(nxt) - 8)
                 rep_end = None
                 if rr:
                     ev, rep_end = rr; fst = {}
                     for f, k in ev: fst.setdefault(k, f)
                     starts[a] = [fst.get(k, starts[a][k]) for k in range(len(W[a]))]
-                st = max(0.0, starts[a][0] / FPS - .22); en = voice_end(ends[a][-1], nxt - 8) + .12
-                if rep_end: en = max(en, rep_end / FPS + .12)
-                if a > 0: st = max(st, e["segs"][off + a - 1][1])
-                en = max(en, st + .3)
-                if a + 1 < K or K < n: en = min(en, max(st + .3, nxt / FPS - .15))
-                if a + 1 == K and K < n: en = min(en, max(st + .3, e["segs"][off + K][0]))
-                e["segs"][off + a] = [round(st, 3), round(en, 3)]
-                e["w"][off + a] = [round(max(st, f / FPS + LEAD), 3) for f in starts[a]]
-                r_all[off + a] = [[round(max(st, f / FPS + LEAD), 3), k] for f, k in rr[0]] if rr else None
+                st_ = max(0.0, starts[a][0] / FPS - .22); en_ = voice_end(ends[a][-1], nxt - 8) + .12
+                if rep_end: en_ = max(en_, rep_end / FPS + .12)
+                if a > 0: st_ = max(st_, e["segs"][off + a - 1][1])
+                en_ = max(en_, st_ + .3); en_ = min(en_, max(st_ + .3, nxt / FPS - .15))
+                if a + 1 == A: en_ = min(en_, max(st_ + .3, e["segs"][off + A][0]))
+                e["segs"][off + a] = [round(st_, 3), round(en_, 3)]
+                e["w"][off + a] = [round(max(st_, f / FPS + LEAD), 3) for f in starts[a]]
+                r_all[off + a] = [[round(max(st_, f / FPS + LEAD), 3), k] for f, k in rr[0]] if rr else None
             if any(r_all): e["r"] = r_all
             else: e.pop("r", None)
             if e.get("b"):
                 offs, sr = mp3_index(data); fd = 1152 / sr
-                for a in range(K):
-                    st, en = e["segs"][off + a]; k0 = max(0, int(st / fd) - 3); k1 = min(len(offs), int(np.ceil(en / fd)) + 2)
+                for a in range(A + 1):
+                    g0, g1 = e["segs"][off + a]; k0 = max(0, int(g0 / fd) - 3); k1 = min(len(offs), int(np.ceil(g1 / fd)) + 2)
                     e["b"][off + a] = [offs[k0], offs[k1] if k1 < len(offs) else len(data), round(k0 * fd, 4)]
             out[str(s)] = e
-            new = [e["segs"][off + a] for a in range(K)]
+            new = [e["segs"][off + a] for a in range(A + 1)]
             ch = " CHANGED" if any(abs(o[0] - nw[0]) > .3 or abs(o[1] - nw[1]) > .3 for o, nw in zip(old, new)) else ""
-            print(f"{s} opening: {name}; ayahs 1-{K}: {old} -> {new}{ch} ({time.time() - t0:.0f}s)", flush=True)
+            print(f"{s} opening: {name}; ayah {A + first} heard plainly at {fa / FPS:.2f}s; ayahs 1-{A + first}: {old} -> {new}{ch} ({time.time() - t0:.0f}s)", flush=True)
         except Exception as ex:
             print(s, "failed", repr(ex), flush=True)
+    if flags: print("ayah starts moved to where they were heard plainly (the old timings after them may need a full re-run):", flags, flush=True)
     json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), ensure_ascii=False, separators=(",", ":"))
-
-def run_audit(rec, tag, surahs):
-    """What does each ayah of data/<rec>.json really sound like? For every segment [st, en] (exactly what the app
-    plays): the letters the model hears inside it against the ayah's text - letters of the ayah missing at its start
-    or end (cut), letters of something else at its start or end (a neighbour leaking in) - and whether the voice is
-    still sounding right at the cut (cut in the middle of a sound)."""
-    D = json.load(open(f"data/{rec}.json")); bad = []; tot = 0
-    for s in surahs:
-        e = D.get(str(s))
-        if not e: continue
-        try:
-            x = decode(get(e["u"])); em = emissions(x); hyp, hf = greedy(em)
-            rms = rms_frames(x); nfr = len(rms); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
-            hf = np.array(hf); segs = e["segs"]
-            for a, g in enumerate(segs):
-                if not g: continue
-                tot += 1; f0, f1 = int(g[0] * FPS), int(g[1] * FPS)
-                i0, i1 = np.searchsorted(hf, f0), np.searchsorted(hf, f1)
-                h = hyp[i0:i1]; ref = "".join(words(s, a + 1))
-                if not h: bad.append((s, a + 1, "nothing heard")); continue
-                r = edlib.align(ref, h, mode="NW", task="path"); ops = "".join(op * int(k) for k, op in re.findall(r"(\d+)([=XIDM])", r["cigar"]))
-                def edge(o):
-                    miss = extra = 0; run = 0
-                    for c in o:
-                        if c == "=":
-                            run += 1
-                            if run >= 3: break
-                        else:
-                            run = 0
-                            if c == "I": miss += 1
-                            elif c == "D": extra += 1
-                            else: miss += 1; extra += 1
-                    return miss, extra
-                sm, sx = edge(ops); em_, ex = edge(ops[::-1])
-                nx = segs[a + 1][0] if a + 1 < len(segs) and segs[a + 1] else nfr / FPS
-                pv = segs[a - 1][1] if a > 0 and segs[a - 1] else 0.0
-                k1 = int(g[1] * FPS); tail = rms[k1:min(nfr, k1 + 10)]; tail_on = len(tail) and np.mean(tail > thr) > .7 and nx - g[1] > .3
-                k0 = int(g[0] * FPS); head = rms[max(0, k0 - 10):k0]; head_on = len(head) and np.mean(head > thr) > .7 and g[0] - pv > .3
-                why = []
-                if sm >= 3: why.append(f"start: {sm} letters of the ayah not heard")
-                if sx >= 4: why.append(f"start: {sx} other letters")
-                if em_ >= 3: why.append(f"end: {em_} letters of the ayah not heard")
-                if ex >= 4: why.append(f"end: {ex} other letters")
-                if tail_on: why.append("ends while the voice is still sounding")
-                if head_on: why.append("starts in the middle of a sound")
-                if why: bad.append((s, a + 1, "; ".join(why)))
-            print(f"{s}: {sum(1 for b in bad if b[0] == s)} of {len(segs)} ayahs flagged", flush=True)
-        except Exception as ex2:
-            print(s, "failed", repr(ex2), flush=True)
-    print(f"\nflagged {len(bad)} of {tot} ayahs", flush=True)
-    for b in bad: print("  %d:%d %s" % b, flush=True)
 
 def align_file(x, s, a):
     """word starts (s) inside one ayah file; a basmala at the start of the file is recognised and skipped"""
