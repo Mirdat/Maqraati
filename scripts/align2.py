@@ -401,11 +401,32 @@ def place_v3(em, W):
         f0 = int(en[k - 1]) if B else f0
     return starts, ends, scores
 
-def align_surah(x, s, first=1):
+def recited_range(em, s):
+    """Which ayahs does the file hold? Some 'complete' collections are put together from prayers, and a surah's file
+    can start or stop in the middle of the surah. The first and last ~400 letters heard are looked up in the surah's
+    text. -> (first ayah, last ayah), 1-based"""
+    N = len(QPC[s - 1]); hyp, hf = greedy(em)
+    ref, own = [], []
+    for a in range(1, N + 1):
+        for w in words(s, a):
+            for ch in w: ref.append(ch); own.append(a)
+    R = "".join(ref)
+    if len(hyp) < 60 or len(R) < 60: return 1, N
+    k = min(len(hyp), 400); head, tail = hyp[:k], hyp[-k:]
+    rh = edlib.align(head, R, mode="HW", task="locations"); rt = edlib.align(tail, R, mode="HW", task="locations")
+    if rh["editDistance"] > .6 * k or rt["editDistance"] > .6 * k: return 1, N     # not heard well enough to tell
+    s0 = rh["locations"][0][0]; e0 = rt["locations"][-1][1]
+    a1 = own[min(len(own) - 1, s0 + 6)]; a2 = own[max(0, e0 - 6)]
+    if a1 <= 2 and s0 < 40: a1 = 1                      # an opening (isti'adha, basmala) can blur the very start
+    if a2 >= N - 1 and len(R) - e0 < 40: a2 = N
+    return (a1, a2) if a1 <= a2 else (1, N)
+
+def align_surah(x, s, first=1, last=None, em=None):
     """first > 1: the recording leaves out the first ayahs (in the Haramain prayers the basmala, ayah 1 of al-Fatihah,
-    is said silently); those ayahs are not looked for, and get no timing"""
-    n = len(QPC[s - 1]) - first + 1; W = [words(s, a) for a in range(first, len(QPC[s - 1]) + 1)]
-    em = emissions(x); T = em.shape[0]; dur = len(x) / SR
+    is said silently); last < number of ayahs: it stops before the end. Ayahs outside get no timing."""
+    last = last or len(QPC[s - 1])
+    n = last - first + 1; W = [words(s, a) for a in range(first, last + 1)]
+    em = emissions(x) if em is None else em; T = em.shape[0]; dur = len(x) / SR
     hyp, hf = greedy(em)
     ref, own = [], []
     for a, wl in enumerate(W):
@@ -530,17 +551,20 @@ def run_surah(rec, tag, surahs):
         try:
             url, ranges = src_surah(rec, s); data = get(url); x = decode(data)
             if not described: describe(url, data); described = True
-            first = 2 if s == 1 and rec in SILENT_BASMALA else 1
-            segs, wt, sc, sim, rp = align_surah(x, s, first)
+            em = emissions(x); N = len(QPC[s - 1])
+            a1, a2 = recited_range(em, s)
+            if (a1, a2) != (1, N): print(f"   the file holds only ayahs {a1}-{a2} of {N}", flush=True)
+            first = max(a1, 2 if s == 1 and rec in SILENT_BASMALA else 1); last = a2
+            segs, wt, sc, sim, rp = align_surah(x, s, first, last, em)
             if s == 1 and first == 1 and rec not in SILENT_BASMALA:
                 # recorded in prayer? then the basmala (ayah 1) is said silently: try without it, keep it only if it fits better
-                alt = align_surah(x, s, 2)
+                alt = align_surah(x, s, 2, last, em)
                 q1, q2 = float(np.mean(sc)), float(np.mean(alt[2]))
                 print(f"   al-Fatihah with the basmala heard: q {q1:.3f}; said silently: q {q2:.3f}", flush=True)
                 if q2 > q1 + .03: first = 2; segs, wt, sc, sim, rp = alt
-            if first > 1:
-                pad = [None] * (first - 1); segs, wt = pad + segs, pad + wt
-                if rp: rp = pad + rp
+            if first > 1 or last < N:
+                pre, post = [None] * (first - 1), [None] * (N - last); segs, wt = pre + segs + post, pre + wt + post
+                if rp: rp = pre + rp + post
             e = {"u": url, "segs": segs, "w": wt, "q": round(float(np.mean(sc)), 3), "sim": round(sim, 3), "dur": round(len(x) / SR, 2)}
             if rp: e["r"] = rp
             offs = mp3_index(data)[0] if ranges else []
@@ -578,6 +602,8 @@ def run_head(rec, tag, surahs):
         if not e: continue
         t0 = time.time()
         try:
+            if any(g is None for g in e["segs"][1:]) or (e["segs"][0] is None and s != 1):
+                print(s, "opening: the file holds only part of the surah - left as it is", flush=True); continue
             first = 2 if e["segs"][0] is None else 1; off = first - 1
             W = [words(s, a) for a in range(first, len(QPC[s - 1]) + 1)]; n = len(W)
             data = get(e["u"]); la = min(n - 1, 16)
