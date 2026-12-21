@@ -60,6 +60,10 @@ function tocSeek(seg,R){const E=seg&&!String(seg.u).startsWith("blob:")&&seg.toc
   let b=0;for(let i=0;i<E.length;i++)if(D*i+E[i]<=R)b=i;   /* R can't be reached directly: start just before it, silent */
   return{t:Math.max(0,Math.min(D*(b+1)-.06,R-E[b])),o:E[b],hold:R}}
 
+window.measureB = async (url, b0, b1, st, secs) => {
+  const r = await fetch(url, {headers: {Range: `bytes=${b0}-${b1 - 1}`}}); let b = await r.blob(); const status = r.status;
+  if (status === 200) b = b.slice(b0, b1);
+  const u = URL.createObjectURL(new Blob([b], {type: "audio/mpeg"})); const out = await measure(u, st, secs); out.status = status; out.size = b.size; return out; };
 window.measureR = async (src, R, secs, seg) => { const k = tocSeek(seg, R); const r = await measure(src, k.t, secs); r.o = k.o; r.t = k.t; r.hold = k.hold || 0; return r; };
 window.measure = async (src, T, secs) => {
   const a = document.getElementById('a');
@@ -89,6 +93,24 @@ with sync_playwright() as pw:
         errs = []
         ent = json.load(open(f"data/{rec}.json"))[str(s)]
         VER = os.environ.get("VERIFY") == "1" and ent.get("toc")
+        VB = os.environ.get("VERIFY") == "2" and ent.get("b")
+        if VB:   # the app's byte-range way: each ayah fetched from the real server (CORS, redirects) and played alone
+            idx = np.linspace(0, len(ent["segs"]) - 1, min(NT, len(ent["segs"]))).astype(int); print("  verifying byte-range ayahs from", ent["u"], flush=True)
+            for a in idx:
+                b0, b1, t0 = ent["b"][a]; st = ent["segs"][a][0]
+                r = pg.evaluate("([u,b0,b1,st])=>measureB(u,b0,b1,st,3.2)", [ent["u"], b0, b1, max(0, st - t0)])
+                sr = r["sr"]; blocks = r["blocks"]; ct = r["ct"]
+                if len(blocks) < 60: print(f"  ayah {a + 1}: recorded too little (HTTP {r.get('status')})", flush=True); continue
+                k0 = 20; snip = np.concatenate([np.array(x, np.float32) for x in blocks[k0:k0 + 120]])
+                hop = sr // 100; env = lambda x, h: np.log(np.maximum(1e-6, np.sqrt(np.mean(x[: len(x) // h * h].reshape(-1, h) ** 2, 1))))
+                se = env(snip, hop); c_at = t0 + ct[k0]
+                lo = max(0, int((c_at - 20) * R)); hi = min(len(ref), int((c_at + 20) * R) + len(snip)); we = env(ref[lo:hi], R // 100)
+                if len(we) <= len(se): continue
+                a_ = (se - se.mean()) / (se.std() + 1e-9); L = len(a_)
+                cc = np.array([np.dot(a_, (we[k:k + L] - we[k:k + L].mean()) / (we[k:k + L].std() + 1e-9)) / L for k in range(len(we) - L)])
+                j = int(np.argmax(cc)); real = lo / R + j / 100
+                print(f"  ayah {a + 1}: HTTP {r.get('status')}, {r.get('size')} bytes; real - expected {real - c_at:+.3f}s (match {cc[j]:.2f})", flush=True)
+            continue
         if VER:   # seek the way the app does, to ayah starts, and check the sound lands where the app thinks
             st = [g[0] for g in ent["segs"] if g]; pick = np.linspace(0, len(st) - 1, min(NT, len(st))).astype(int)
             targets = [st[k] for k in pick]; print("  verifying the app's seek (tocSeek) at ayah starts", flush=True)
