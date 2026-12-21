@@ -400,6 +400,7 @@ def src_surah(rec, s):
     if rec == "yasser_saudi": return json.load(open("data/yasser_saudi.json"))[str(s)]["u"], False
     if rec == "bandar": return f"https://cdn.mp3quran.net/audio/bandar-baleela/r1/{s:03d}.mp3", True
     if rec == "husary_iza3a": return f"https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree_iza3a/{s:03d}.mp3", True
+    if rec == "mustafa": return f"https://cdn.mp3quran.net/audio/mustafa-ismail/r1/{s:03d}.mp3", True   # mp3quran moshaf 125, murattal, all 114
     if os.path.exists(f"data/{rec}_src.json"):   # tilawatalharamain.com mushafs (scripts/haramain_src.py)
         u = json.load(open(f"data/{rec}_src.json"))[str(s)]["u"]; return u, False   # CBR or m4a, and no CORS: no byte ranges
     raise SystemExit("unknown reciter " + rec)

@@ -1,9 +1,9 @@
-name: Align a Tilawat Al-Haramain mushaf (ayahs, words, repeats)
+name: Align one full-surah reciter (ayahs, words, repeats)
 on:
   workflow_dispatch:
     inputs:
       rec: {description: "reciter id (scripts/<rec>_pages.txt)", required: true}
-      coll: {description: "collection id on tilawatalharamain.com", required: true}
+      coll: {description: "collection id on tilawatalharamain.com (Haramain mushafs only)", required: false, default: "0"}
 permissions:
   contents: write
 jobs:
@@ -11,7 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/haramain_src.py ${{ inputs.rec }} ${{ inputs.coll }} scripts/${{ inputs.rec }}_pages.txt
+      - run: |
+          if [ -f scripts/${{ inputs.rec }}_pages.txt ]; then python3 scripts/haramain_src.py ${{ inputs.rec }} ${{ inputs.coll }} scripts/${{ inputs.rec }}_pages.txt; else echo '{}' > data/none_src.json; fi
       - uses: actions/upload-artifact@v4
         with:
           name: src
@@ -72,5 +73,5 @@ jobs:
           git config user.email "noreply@anthropic.com"
           git add data
           git diff --cached --quiet && exit 0
-          git commit -q -m "Aligned ayahs and words (repeats v6): ${{ inputs.rec }} (Tilawat Al-Haramain)"
+          git commit -q -m "Aligned ayahs and words (repeats v6): ${{ inputs.rec }}"
           for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 30 + 10)); done
