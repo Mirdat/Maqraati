@@ -324,15 +324,17 @@ def opening_options(s):
     if s in (1, 9): return [("none", []), ("isti'adha", ISTIADHA)]   # al-Fatihah: its basmala is ayah 1; at-Tawbah: none
     return [("none", []), ("basmala", BASMALA), ("isti'adha + basmala", ISTIADHA + BASMALA), ("isti'adha", ISTIADHA)]
 
-def choose_opening(em, s, W):
+def choose_opening(em, s, W, whole=True):
     """Which opening (isti'adha, basmala, both, none) is heard before ayah 1: each is aligned, with the ayahs up to the
     first plainly heard ayah start (opening_anchor), in the frames before that start; the best explanation wins.
     -> (name, words, (ayah A, frame of its start), alignment of the opening + ayahs before A) or None"""
     anc = opening_anchor(em, W, 1)
-    if not anc: return None
+    if not anc:
+        if whole and em.shape[0] <= 240 * FPS: anc = (len(W), em.shape[0])   # a short surah: test against all of it
+        else: return None
     A, fa = anc; body = [w for a in range(A) for w in W[a]]; best = None
     for name, pre in opening_options(s):
-        r = force2(em, 0, max(1, fa - 2), pre + body)
+        r = force2(em, 0, max(1, fa - 2) if A < len(W) else fa, pre + body)
         if r and (best is None or r[2] > best[3][2]): best = (name, pre, anc, r)
     return best
 
@@ -578,8 +580,8 @@ def run_head(rec, tag, surahs):
             W = [words(s, a) for a in range(first, len(QPC[s - 1]) + 1)]; n = len(W)
             data = get(e["u"]); la = min(n - 1, 16)
             tl = e["w"][off + la][0] + 10 if la > 0 else 120
-            x = decode(data, min(max(90.0, tl), 420.0)); em = emissions(x); T = em.shape[0]
-            op = choose_opening(em, s, W)
+            lim = min(max(90.0, tl), 420.0); x = decode(data, lim); em = emissions(x); T = em.shape[0]
+            op = choose_opening(em, s, W, whole=len(x) / SR < lim - 1)
             if not op: print(s, "opening: no ayah start heard plainly - left as it is", flush=True); continue
             name, pre, (A, fa), (st, en, ll) = op
             starts, ends = [], []; i = len(pre)
@@ -592,16 +594,16 @@ def run_head(rec, tag, surahs):
                     if q >= 8: return (f - q + 1) / FPS
                     f += 1
                 return limit / FPS
-            old = [e["segs"][off + a] for a in range(A + 1)]
+            old = [e["segs"][off + a] for a in range(min(A + 1, n))]
             # ayah A starts where it was heard plainly; if the old timings put it elsewhere, move its start there
             sA = max(0.0, fa / FPS + LEAD - .1)
-            if abs(e["segs"][off + A][0] - sA) > .6:
+            if A < n and abs(e["segs"][off + A][0] - sA) > .6:
                 flags.append((s, A + first)); e["segs"][off + A][0] = round(sA, 3)
                 e["w"][off + A][0] = round(max(sA, fa / FPS + LEAD), 3)
             r_all = e.get("r") or [None] * len(e["segs"])
             for a in range(A):
-                nxt = starts[a + 1][0] if a + 1 < A else fa
-                rr = refine_repeats(em, rms, thr, W[a], int(starts[a][0]) - 5, int(nxt) - 8)
+                nxt = starts[a + 1][0] if a + 1 < A else (fa if A < n else nfr)
+                rr = refine_repeats(em, rms, thr, W[a], int(starts[a][0]) - 5, int(nxt) - 8 if a + 1 < A or A < n else min(nfr, int(ends[a][-1]) + 600))
                 rep_end = None
                 if rr:
                     ev, rep_end = rr; fst = {}
@@ -610,8 +612,10 @@ def run_head(rec, tag, surahs):
                 st_ = max(0.0, starts[a][0] / FPS - .22); en_ = voice_end(ends[a][-1], nxt - 8) + .12
                 if rep_end: en_ = max(en_, rep_end / FPS + .12)
                 if a > 0: st_ = max(st_, e["segs"][off + a - 1][1])
-                en_ = max(en_, st_ + .3); en_ = min(en_, max(st_ + .3, nxt / FPS - .15))
-                if a + 1 == A: en_ = min(en_, max(st_ + .3, e["segs"][off + A][0]))
+                en_ = max(en_, st_ + .3)
+                if a + 1 < A or A < n: en_ = min(en_, max(st_ + .3, nxt / FPS - .15))
+                if a + 1 == A and A < n: en_ = min(en_, max(st_ + .3, e["segs"][off + A][0]))
+                en_ = min(en_, len(x) / SR)
                 e["segs"][off + a] = [round(st_, 3), round(en_, 3)]
                 e["w"][off + a] = [round(max(st_, f / FPS + LEAD), 3) for f in starts[a]]
                 r_all[off + a] = [[round(max(st_, f / FPS + LEAD), 3), k] for f, k in rr[0]] if rr else None
@@ -619,13 +623,13 @@ def run_head(rec, tag, surahs):
             else: e.pop("r", None)
             if e.get("b"):
                 offs, sr = mp3_index(data); fd = 1152 / sr
-                for a in range(A + 1):
+                for a in range(min(A + 1, n)):
                     g0, g1 = e["segs"][off + a]; k0 = max(0, int(g0 / fd) - 3); k1 = min(len(offs), int(np.ceil(g1 / fd)) + 2)
                     e["b"][off + a] = [offs[k0], offs[k1] if k1 < len(offs) else len(data), round(k0 * fd, 4)]
             out[str(s)] = e
-            new = [e["segs"][off + a] for a in range(A + 1)]
+            new = [e["segs"][off + a] for a in range(min(A + 1, n))]
             ch = " CHANGED" if any(abs(o[0] - nw[0]) > .3 or abs(o[1] - nw[1]) > .3 for o, nw in zip(old, new)) else ""
-            print(f"{s} opening: {name}; ayah {A + first} heard plainly at {fa / FPS:.2f}s; ayahs 1-{A + first}: {old} -> {new}{ch} ({time.time() - t0:.0f}s)", flush=True)
+            print(f"{s} opening: {name}; " + (f"ayah {A + first} heard plainly at {fa / FPS:.2f}s" if A < n else "whole surah tested") + f"; ayahs 1-{min(A + 1, n) + off}: {old} -> {new}{ch} ({time.time() - t0:.0f}s)", flush=True)
         except Exception as ex:
             print(s, "failed", repr(ex), flush=True)
     if flags: print("ayah starts moved to where they were heard plainly (the old timings after them may need a full re-run):", flags, flush=True)
