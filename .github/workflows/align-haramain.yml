@@ -4,6 +4,7 @@ on:
     inputs:
       rec: {description: "reciter id (scripts/<rec>_pages.txt)", required: true}
       coll: {description: "collection id on tilawatalharamain.com (Haramain mushafs only)", required: false, default: "0"}
+      only: {description: "align only these surahs again (comma list); empty: the ones not done yet", required: false, default: ""}
 permissions:
   contents: write
 jobs:
@@ -49,7 +50,7 @@ jobs:
         with:
           name: src
           path: data
-      - run: SKIP_DONE=1 python3 scripts/align2.py surah ${{ inputs.rec }} ${{ matrix.part.tag }} "${{ matrix.part.surahs }}"
+      - run: ONLY="${{ inputs.only }}" SKIP_DONE=1 python3 scripts/align2.py surah ${{ inputs.rec }} ${{ matrix.part.tag }} "${{ matrix.part.surahs }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

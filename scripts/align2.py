@@ -545,9 +545,11 @@ def describe(url, data):
 def run_surah(rec, tag, surahs):
     out = {}; os.makedirs("data/parts", exist_ok=True); described = False
     done = json.load(open(f"data/{rec}.json")) if os.environ.get("SKIP_DONE") == "1" and os.path.exists(f"data/{rec}.json") else {}
+    only = {int(v) for v in os.environ.get("ONLY", "").split(",") if v.strip()}   # align these again, even if done
     for s in surahs:
         t0 = time.time()
-        if str(s) in done: continue
+        if only and s not in only: continue
+        if str(s) in done and s not in only: continue
         try:
             url, ranges = src_surah(rec, s); data = get(url); x = decode(data)
             if not described: describe(url, data); described = True
