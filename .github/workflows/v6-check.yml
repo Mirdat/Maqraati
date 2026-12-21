@@ -1,5 +1,5 @@
 name: Check repeat finder v6 (synthetic i'adah + real recitations)
-# run 2: a stronger margin for starting again at the same word
+# run 3: what the model hears in a recording
 on:
   workflow_dispatch:
   push:
@@ -12,11 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         job:
-          - {name: synth-alafasy-2, cmd: "reptest 7 2 40"}
-          - {name: synth-alafasy-18-36, cmd: "reptest 7 18,36 20"}
-          - {name: synth-basit-2, cmd: "reptest 2 2 25"}
-          - {name: real-qarafi, cmd: "surah qarafi chk 1,67,36", src: "1"}
-          - {name: real-qarafi-2, cmd: "surah qarafi chk 55,18", src: "1"}
+          - {name: hyp-juhani, cmd: "hyp juhani 114,103"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

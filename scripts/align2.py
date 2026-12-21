@@ -631,6 +631,18 @@ def run_head(rec, tag, surahs):
     if flags: print("ayah starts moved to where they were heard plainly (the old timings after them may need a full re-run):", flags, flush=True)
     json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), ensure_ascii=False, separators=(",", ":"))
 
+def run_hyp(rec, surahs):
+    """print what the model hears in each file (letters, with the time every 2 s), to see what a recording holds"""
+    D = json.load(open(f"data/{rec}.json"))
+    for s in surahs:
+        x = decode(get(D[str(s)]["u"])); em = emissions(x); hyp, hf = greedy(em)
+        print(f"== {s}: {len(x) / SR:.1f}s; text: {''.join(''.join(w) for w in QPC[s - 1][0])[:60]}", flush=True)
+        line, t0 = "", 0.0
+        for c, f in zip(hyp, hf):
+            if f / FPS - t0 >= 2: print(f"  {t0:6.1f} {line}", flush=True); line, t0 = "", f / FPS
+            line += c
+        print(f"  {t0:6.1f} {line}", flush=True)
+
 def align_file(x, s, a):
     """word starts (s) inside one ayah file; a basmala at the start of the file is recognised and skipped"""
     em = emissions(x); W = words(s, a); hyp, _ = greedy(em); pre = []
@@ -736,6 +748,7 @@ def run_reptest(rid, surahs, per_surah=40):
 
 if MODE == "surah": run_surah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "audit": run_audit(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
+elif MODE == "hyp": run_hyp(sys.argv[2], [int(v) for v in sys.argv[3].split(",") if v])
 elif MODE == "head": run_head(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "ayah": run_ayah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "reptest": run_reptest(int(sys.argv[2]), [int(v) for v in sys.argv[3].split(",") if v], int(sys.argv[4]) if len(sys.argv) > 4 else 40)
