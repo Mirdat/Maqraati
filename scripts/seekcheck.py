@@ -88,10 +88,10 @@ with sync_playwright() as pw:
         e0 = json.load(open(f"data/{rec}.json"))[str(s)]
         if "fs" not in e0: todo.append((s, e0)); continue
         for k, F in enumerate(e0["fs"]): todo.append((s, dict(F, segs=[g for g, f_ in zip(e0["segs"], e0["f"]) if f_ == k and g], plain=True)))
-    for s, ent in todo:
+    for no, (s, ent) in enumerate(todo):
         u = ent["u"]
         d = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=600).read()
-        ext = ".m4a" if d[4:8] == b"ftyp" else ".mp3"; name = f"f{s}{ext}"; open(os.path.join(WORK, name), "wb").write(d)
+        ext = ".m4a" if d[4:8] == b"ftyp" else ".mp3"; name = f"f{s}_{no}{ext}"; open(os.path.join(WORK, name), "wb").write(d)
         ref = decode(os.path.join(WORK, name)); dur = len(ref) / R
         m, why = (None, "m4a") if ext == ".m4a" else model(d, *frames(d))
         print(f"\n== {rec} surah {s} ({ext}, {dur:.1f}s): model {why}", flush=True)
