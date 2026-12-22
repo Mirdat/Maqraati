@@ -166,7 +166,7 @@ def span_scores(e, lab, allow2, off, starts):
         np.maximum(V, b, out=V); np.maximum(V, c, out=V); V += E[t]
     return V
 
-def refine_repeats(em, rms, thr, W, f0, f1, skip=(), always=False):
+def refine_repeats(em, rms, thr, W, f0, f1, skip=(), always=False, garb=None):
     """Waqf inside an ayah: after a waqf hasan or kafi the reciter often goes back a few words (i'adah), or reads the
     whole ayah again. The ayah's audio is split at its pauses (>= 0.3 s). Every piece is scored (CTC log-likelihood)
     against every stretch of the ayah's words it could be reading; one dynamic programme over the pieces then picks
@@ -206,7 +206,7 @@ def refine_repeats(em, rms, thr, W, f0, f1, skip=(), always=False):
         rep, repjp = np.where(same > rep, same, rep), np.where(same > rep, starts, repjp)
         pred = np.maximum(cont, rep); predjp = np.where(cont >= rep, starts - 1, repjp)
         M = pred[:, None] + SC; nb = M.max(0); ap = M.argmax(0)
-        g = best + GARB * F
+        g = best + (GARB if garb is None else garb) * F
         newb = np.full(n + 1, NEG); bk = [None] * (n + 1)
         newb[0] = g[0]; bk[0] = (-1, None)
         for j in range(n):
@@ -1012,13 +1012,13 @@ def run_check(rec, tag, nums):
             if lo: f0 = max(f0, int(cur[ays[lo - 1]][0][1] * FPS) - 3)
             skip = [(a - 25, b + 25) for a, b, _ in fat if b > f0 and a < f1]; res_ = []
             cross = [i for i, sa in enumerate(sub) if i and sa[1] == 1 and sa[0] not in (1, 9)]
-            for basm in ([True, False] if cross else [False]):
+            for basm, garb in [(b_, g_) for b_ in ([True, False] if cross else [False]) for g_ in (-1.2, -1.8, -2.6)]:   # in an echoing recording even true readings score low: then less may be called 'no part of the ayah'
                 W, own = [], []
                 for i, sa in enumerate(sub):
                     if basm and i in cross: W += BASMALA; own += [(-1, 0)] * len(BASMALA)
                     w = words(*sa); W += w; own += [(i, j) for j in range(len(w))]
                 if len(W) > 260 or f1 - f0 > 300 * FPS: continue
-                res = refine_repeats(em, rms, thr, W, f0, f1, skip, True)
+                res = refine_repeats(em, rms, thr, W, f0, f1, skip, True, garb)
                 if not res:
                     if key in WATCH and any(sa in WATCH[key] for sa in sub): print("      nothing laid:", sub, f0, f1, voiced_chunks(rms, thr, f0, f1), flush=True)
                     continue
@@ -1054,7 +1054,7 @@ def run_check(rec, tag, nums):
                     back = any(evs[k_][1] <= evs[k_ - 1][1] for k_ in range(1, len(evs)))
                     new[sa] = ([round(st, 2), round(en, 2)], [fst[k_] for k_ in range(len(fst))], evs if back else []); prev_end = round(en, 2)
                 if any(spelled(sa) and (abs(new[sa][0][0] - cur[sa][0][0]) > .4 or abs(new[sa][0][1] - cur[sa][0][1]) > .4) for sa in sub): continue
-                if key in WATCH and any(sa in WATCH[key] for sa in sub): print("      try", [(sa, new[sa][0], "r" * bool(new[sa][2]), cost(sa, new[sa])) for sa in sub], flush=True)
+                if key in WATCH and any(sa in WATCH[key] for sa in sub): print("      try", garb, [(sa, new[sa][0], "r" * bool(new[sa][2]), cost(sa, new[sa])) for sa in sub], flush=True)
                 res_.append((new, basm))
             return res_
         nfix = 0; tried = set(); looked = set()
