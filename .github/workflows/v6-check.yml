@@ -1,5 +1,5 @@
 name: Check repeat finder v6 (synthetic i'adah + real recitations)
-# run 8: does cleaning Muhammad Ayyub's older recordings help the model
+# run 9: what is heard in the odd-length ayahs of the juz mushaf
 on:
   workflow_dispatch:
   push:
@@ -12,8 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         job:
-          - {name: enh-a, src: '2', cmd: "enh ayyub 51"}
-          - {name: enh-b, src: '2', cmd: "enh ayyub 53,1,61"}
+          - {name: la, src: '0', cmd: "listen yasser_juz 71:20,75:23,75:24,75:21,6:19,37:182"}
+          - {name: lb, src: '0', cmd: "listen yasser_juz 13:29,52:49,56:16,56:94,56:96,27:9"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

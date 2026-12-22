@@ -917,11 +917,25 @@ def run_reptest(rid, surahs, per_surah=40):
         print(f"surah {s}: " + ", ".join(f"{c}: {stats[(c, True)]}/{stats[(c, True)] + stats[(c, False)]}" for c in ("plain", "waqf", "back1", "back2", "back3", "twice")), flush=True)
     if terr: e = np.array(terr); print(f"word starts after the repeat: bias {np.median(e):+.3f}s |err| median {np.median(abs(e)):.3f} p90 {np.percentile(abs(e), 90):.3f}", flush=True)
 
+def run_listen(rec, list_):
+    """what the model hears in and around chosen ayahs of a finished mushaf (letters every 1 s, quiet stretches marked), next to the word times in use"""
+    D = json.load(open(f"data/{rec}.json")); got = {}
+    for sa in list_.split(","):
+        s, a = map(int, sa.split(":")); e = D[str(s)]; F = e["fs"][e["f"][a - 1]] if "fs" in e else e; u = F["u"]
+        if u not in got: got.clear(); got[u] = decode(get(u))
+        x = got[u]; g = e["segs"][a - 1]; t0, t1 = max(0, g[0] - 6), min(len(x) / SR, g[1] + 6); xp = x[int(t0 * SR):int(t1 * SR)]
+        em = emissions(xp); hyp, hf = greedy(em); rms = rms_frames(xp); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
+        print(f"== {s}:{a} at {g[0]}-{g[1]}  " + " ".join(f"{w}@{t}" for w, t in zip(words(s, a), e["w"][a - 1])) + f"  r {[(t, k + 1) for t, k in ((e.get('r') or [[]] * 300)[a - 1] or [])]}", flush=True)
+        for k in range(int(t1 - t0) + 1):
+            q = rms[k * FPS:(k + 1) * FPS]
+            print(f"  {t0 + k:7.1f} {'in ' if g[0] <= t0 + k < g[1] else '   '} quiet {np.mean(q < thr) if len(q) else 0:.1f}  " + "".join(c for c, f in zip(hyp, hf) if k <= f / FPS < k + 1), flush=True)
+
 if MODE == "surah": run_surah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "juz": run_juz(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "audit": run_audit(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "enh": run_enh(sys.argv[2], [int(v) for v in sys.argv[3].split(",") if v])
 elif MODE == "hyp": run_hyp(sys.argv[2], [int(v) for v in sys.argv[3].split(",") if v])
+elif MODE == "listen": run_listen(sys.argv[2], sys.argv[3])
 elif MODE == "head": run_head(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "ayah": run_ayah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "reptest": run_reptest(int(sys.argv[2]), [int(v) for v in sys.argv[3].split(",") if v], int(sys.argv[4]) if len(sys.argv) > 4 else 40)
