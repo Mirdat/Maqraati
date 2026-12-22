@@ -166,14 +166,14 @@ def span_scores(e, lab, allow2, off, starts):
         np.maximum(V, b, out=V); np.maximum(V, c, out=V); V += E[t]
     return V
 
-def refine_repeats(em, rms, thr, W, f0, f1, skip=(), always=False, garb=None):
+def refine_repeats(em, rms, thr, W, f0, f1, skip=(), always=False, garb=None, qmin=QMIN):
     """Waqf inside an ayah: after a waqf hasan or kafi the reciter often goes back a few words (i'adah), or reads the
     whole ayah again. The ayah's audio is split at its pauses (>= 0.3 s). Every piece is scored (CTC log-likelihood)
     against every stretch of the ayah's words it could be reading; one dynamic programme over the pieces then picks
     the reading that explains the audio best, where a piece either goes on from the next unread word, goes back
     (a repeat, which must win by REP_PEN nats), or is not part of the ayah at all (a cough, "amin", a takbir).
     Words are never skipped. Returns (events [(frame, word)], last frame) or None when nothing was repeated."""
-    ch = [c for c in voiced_chunks(rms, thr, f0, f1) if not any(a <= (c[0] + c[1]) / 2 <= b for a, b in skip)]
+    ch = [c for c in voiced_chunks(rms, thr, f0, f1, qmin) if not any(a <= (c[0] + c[1]) / 2 <= b for a, b in skip)]
     if len(ch) < (1 if always else 2): return None
     n = len(W); off = np.cumsum([0] + [len(w) for w in W]); L = int(off[-1])
     if L == 0: return None
@@ -990,12 +990,13 @@ def run_check(rec, tag, nums):
         thin = lambda z: re.sub(r"(.)\1+", r"\1", re.sub(r"[مغ]{3,}", "", z))   # long echoes come out as rows of one letter
         spelled = lambda sa: (sa[1] == 1 or sa == (42, 2)) and norm(QPC[sa[0] - 1][sa[1] - 1][0]) in SPELL and len(QPC[sa[0] - 1][sa[1] - 1]) == 1   # alif lam mim ... alone: long drawn, heard badly
         def cost(sa, c):
-            g, w, r = c; H = thin(heard(g[0] - .06, g[1] + .1)); X = thin(text(sa, r)); return ed(H, X), len(X), len(H)
+            g, w, r = c[:3]; H = thin(heard(g[0] - .06, g[1] + .1)); X = thin(text(sa, r)); return ed(H, X), len(X), len(H)
         def between(k, C):   # letters heard after ayah k's cut and before the next one, that are no basmala, Fatihah or amin
-            g1 = C[ays[k]][0][1]; g2 = C[ays[k + 1]][0][0] if k + 1 < len(ays) else min(dur, g1 + 6)
+            g1 = C[ays[k]][0][1]; X0 = C[ays[k]][3] if len(C[ays[k]]) > 3 else ''; g2 = C[ays[k + 1]][0][0] if k + 1 < len(ays) else min(dur, g1 + 6)
             if any(a / FPS < g2 + 2 and b / FPS > g1 - 2 for a, b, _ in fat): return 0
             H = thin(heard(g1 + .1, g2 - .06)); best = len(H)
             for X in (["".join(BASMALA)] if k + 1 < len(ays) and ays[k + 1][1] == 1 else []) + ["امين", "اللهاكبر"]: best = min(best, max(0, ed(H, X) - int(.35 * len(X))))
+            if X0: best = min(best, max(0, ed(H, thin(X0)) - int(.35 * len(X0))))   # the first of two readings of several ayahs: left out
             return best
         C0 = [cost(sa, cur[sa]) for sa in ays]; rate = [d / max(1, n) for d, n, _ in C0]; every += rate; med = float(np.median(rate))
         def odd():
@@ -1012,13 +1013,14 @@ def run_check(rec, tag, nums):
             if lo: f0 = max(f0, int(cur[ays[lo - 1]][0][1] * FPS) - 3)
             skip = [(a - 25, b + 25) for a, b, _ in fat if b > f0 and a < f1]; res_ = []
             cross = [i for i, sa in enumerate(sub) if i and sa[1] == 1 and sa[0] not in (1, 9)]
-            for basm, garb in [(b_, g_) for b_ in ([True, False] if cross else [False]) for g_ in (-1.2, -1.8, -2.6)]:   # in an echoing recording even true readings score low: then less may be called 'no part of the ayah'
+            # in an echoing recording even true readings score low (less may be called 'no part of the ayah'), and its pauses are not silent
+            for basm, garb, loud, qm in [(b_, g_, l_, q_) for b_ in ([True, False] if cross else [False]) for g_ in (-1.2, -2.2) for l_, q_ in ((1, QMIN), (3, 9))]:
                 W, own = [], []
                 for i, sa in enumerate(sub):
                     if basm and i in cross: W += BASMALA; own += [(-1, 0)] * len(BASMALA)
                     w = words(*sa); W += w; own += [(i, j) for j in range(len(w))]
-                if len(W) > 260 or f1 - f0 > 300 * FPS: continue
-                res = refine_repeats(em, rms, thr, W, f0, f1, skip, True, garb)
+                if len(W) > 150 or f1 - f0 > 170 * FPS: continue
+                res = refine_repeats(em, rms, thr * loud, W, f0, f1, skip, True, garb, qm)
                 if not res:
                     if key in WATCH and any(sa in WATCH[key] for sa in sub): print("      nothing laid:", sub, f0, f1, voiced_chunks(rms, thr, f0, f1), flush=True)
                     continue
@@ -1052,9 +1054,10 @@ def run_check(rec, tag, nums):
                     en = min(dur, max(en, st + .3)); evs = [[round(max(st, x[0] / FPS + LEAD), 2), x[3]] for x in r]; fst = {}
                     for t_, k_ in evs: fst.setdefault(k_, t_)
                     back = any(evs[k_][1] <= evs[k_ - 1][1] for k_ in range(1, len(evs)))
-                    new[sa] = ([round(st, 2), round(en, 2)], [fst[k_] for k_ in range(len(fst))], evs if back else []); prev_end = round(en, 2)
+                    new[sa] = ([round(st, 2), round(en, 2)], [fst[k_] for k_ in range(len(fst))], evs if back else [],
+                               "".join(words(*sub[x[2]])[x[3]] for x in E_ if x[2] >= 0 and x[0] > r[-1][0] and (i + 1 >= len(sub) or x[0] < pick[i + 1][0][0]))); prev_end = round(en, 2)
                 if any(spelled(sa) and (abs(new[sa][0][0] - cur[sa][0][0]) > .4 or abs(new[sa][0][1] - cur[sa][0][1]) > .4) for sa in sub): continue
-                if key in WATCH and any(sa in WATCH[key] for sa in sub): print("      try", garb, [(sa, new[sa][0], "r" * bool(new[sa][2]), cost(sa, new[sa])) for sa in sub], flush=True)
+                if key in WATCH and any(sa in WATCH[key] for sa in sub): print("      try", garb, loud, [(sa, new[sa][0], "r" * bool(new[sa][2]), cost(sa, new[sa])) for sa in sub], flush=True)
                 res_.append((new, basm))
             return res_
         nfix = 0; tried = set(); looked = set()
@@ -1062,7 +1065,7 @@ def run_check(rec, tag, nums):
             changed = False
             for k in odd():
                 looked.add(k); best = None
-                for lo, hi_ in ((k - 1, k + 1), (k, k + 1), (k - 1, k), (k, k), (k - 1, k + 2), (k - 2, k + 1)):
+                for lo, hi_ in ((k, k), (k - 1, k), (k, k + 1), (k - 1, k + 1), (k - 1, k + 2), (k - 2, k + 1), (k, k + 3)):
                     lo, hi_ = max(0, lo), min(len(ays) - 1, hi_); key_ = (lo, hi_, tuple(tuple(cur[ays[i]][0]) for i in range(max(0, lo - 1), min(len(ays), hi_ + 2))))
                     if key_ in tried: continue
                     tried.add(key_); L_, H_ = max(0, lo - 1), min(len(ays) - 1, hi_ + 1)
@@ -1071,12 +1074,12 @@ def run_check(rec, tag, nums):
                     for new, basm in lay(lo, hi_):
                         c = tot(new)
                         if best is None or c - old < best[0]: best = (c - old, new, basm, lo, hi_, old)
-                if best and best[0] <= -4:
+                if best and best[0] <= -5:
                     nfix += 1; changed = True; ch = []
                     for sa in ays[best[3]:best[4] + 1]:
                         o, nw = cur[sa], best[1][sa]
                         if abs(o[0][0] - nw[0][0]) > .25 or abs(o[0][1] - nw[0][1]) > .25 or len(o[2]) != len(nw[2]):
-                            out.setdefault(str(sa[0]), {})[str(sa[1])] = nw; ch.append(f"{sa[0]}:{sa[1]} {o[0]}{'r' if o[2] else ''} -> {nw[0]}{'r' if nw[2] else ''}")
+                            out.setdefault(str(sa[0]), {})[str(sa[1])] = nw[:3]; ch.append(f"{sa[0]}:{sa[1]} {o[0]}{'r' if o[2] else ''} -> {nw[0]}{'r' if nw[2] else ''}")
                             cur[sa] = nw
                     print(f"   fixed ({best[5]} -> {best[5] + best[0]} letters off{', basmala between' if best[2] else ''}): " + "; ".join(ch), flush=True)
             if not changed: break
@@ -1086,7 +1089,7 @@ def run_check(rec, tag, nums):
             if d - med * n >= 7 + .12 * n or b >= 4: still.append((sa, d, n, h, b))
         print(f"{key}: {len(ays)} ayahs {ays[0]}-{ays[-1]}, letters off {med:.2f} (median), looked at again {len(looked)}, fixed {nfix}, still odd {[(f'{sa[0]}:{sa[1]}', d, n, h, b) for sa, d, n, h, b in still]} ({time.time() - t0:.0f}s)", flush=True)
         for sa, d, n, h, b in still[:25]:
-            g = cur[sa][0]; print(f"      {sa[0]}:{sa[1]} {g} text {text(sa, cur[sa][2])[:300]} | heard {heard(g[0] - .06, g[1] + .1)[:400]} | then {heard(g[1] + .1, g[1] + 4)[:30]}", flush=True)
+            g = cur[sa][0]; print(f"      {sa[0]}:{sa[1]} {g} text {text(sa, cur[sa][2])[:300]} | heard {heard(g[0] - .06, g[1] + .1)[:400]} | before {heard(g[0] - 5, g[0])} | then {heard(g[1] + .1, g[1] + 4)[:30]}", flush=True)
         json.dump(out, open(f"data/parts/{rec}__fix_{tag}.json", "w"), separators=(",", ":"))
     if every: print(f"ALL {len(every)} ayahs: share of letters off, median {np.median(every):.2f} p90 {np.percentile(every, 90):.2f} p99 {np.percentile(every, 99):.2f}", flush=True)
     json.dump(out, open(f"data/parts/{rec}__fix_{tag}.json", "w"), separators=(",", ":"))
