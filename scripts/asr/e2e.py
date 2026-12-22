@@ -11,6 +11,7 @@ with sync_playwright() as p:
     c = b.new_context(**p.devices["Pixel 7"], service_workers="block"); er = []
     c.route("**/localhost:8795/", lambda r: r.fulfill(body=H, content_type="text/html"))
     c.route(re.compile(r"raw\.githubusercontent\.com.*model\.onnx\.0\d"), lambda r: r.fulfill(path=f"{model}/{r.request.url.rsplit('/', 1)[1]}", headers={"Access-Control-Allow-Origin": "*"}))
+    c.route("**/asr/worker.js", lambda r: r.fulfill(body="self.DBG=1;" + open(f"{app}/asr/worker.js", encoding="utf-8").read(), content_type="text/javascript"))
     g = c.new_page(); g.on("pageerror", lambda e: er.append(str(e))); g.on("console", lambda m: er.append(m.text) if m.type == "error" and "ERR_" not in m.text and "Failed to load" not in m.text else None)
     g.goto("http://localhost:8795/"); g.wait_for_timeout(1500); g.get_by_role("button", name="العربية").last.click(); g.wait_for_timeout(1200)
     g.evaluate("__g('tab(\"record\")')"); g.wait_for_timeout(600)

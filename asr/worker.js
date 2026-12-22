@@ -35,7 +35,7 @@ const PRE={ist:"أَعُوذُ بِٱللَّهِ مِنَ ٱلشَّيۡطَٰ�
 function check(lp,T,x,text,s,a){const W=ASR.words(text),opts=[[]];
   if(a===1||T>75){const I=ASR.words(PRE.ist),B=ASR.words(PRE.bas);opts.push(I);if(a===1&&s!==1&&s!==9)opts.push(B,I.concat(B))}   /* the reader may open with these */
   let best=null;for(const p of opts){const r=ASR.align(lp,T,p.concat(W));r.np=p.length;r.tot=r.score*T-(p.length?4:0);if(!best||r.tot>best.tot)best=r}
-  return ASR.judge(best,ASR.energy(x),T,W.length)}
+  const j=ASR.judge(best,ASR.energy(x),T,W.length);j.heard=ASR.str(ASR.greedy(lp,0,T)).trim();if(self.DBG)j.dbg={T,fills:best.fills,R:best.R.slice(0,12).map(q=>[q.w,q.a,q.b])};return j}
 onmessage=async e=>{const m=e.data;try{
   if(m.t==="has"){const c=await caches.open(CACHE);let n=0;for(const u of URLS)if(await c.match(u))n++;return postMessage({t:"has",n})}
   if(m.t==="load"){await load(m.dl);return postMessage({t:"ready"})}
