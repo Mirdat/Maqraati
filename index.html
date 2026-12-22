@@ -430,7 +430,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-22.10";
+const APP_V="2026-12-23.1";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -438,6 +438,7 @@ ONLINE.push({id:"talib_w2q",name:T("Ahmad bin Talib Hamid","أحمد بن طال
   note:["prayer recordings: some surahs are only partly recorded","تسجيلات صلوات: بعض السور مسجّلة جزئيًّا"]});
 ONLINE.push({id:"ys_saudi",name:T("Yasser Ad-Dosari · Saudi Center","ياسر الدوسري — المركز السعودي"),type:"json",data:"data/yasser_saudi.json",src:"tilawatalharamain.com",builtin:1});
 ONLINE.push({id:"ys_haram",name:T("Yasser Ad-Dosari · Masjid al-Haram","ياسر الدوسري — المسجد الحرام"),type:"json",data:"data/yasser_haram.json",src:"haramain",where:["Makkah Haram mushaf","مصحف الحرم المكي"],builtin:1,alt:{type:"json",data:"data/yasser_saudi.json"}});
+ONLINE.push({id:"ys_juz",name:T("Yasser Ad-Dosari · Juz mushaf","ياسر الدوسري — مصحف الأجزاء"),type:"json",data:"data/yasser_juz.json",src:"haramain",where:["Juz mushaf","مصحف الأجزاء"],alt:{type:"json",data:"data/yasser_haram.json"},builtin:1});
 ONLINE.push({id:"bandar_haram",name:T("Bandar Baleela · Masjid al-Haram","بندر بليلة — المسجد الحرام"),type:"json",data:"data/bandar_haram.json",src:"haramain",where:["Masjid al-Haram","المسجد الحرام"],builtin:1,alt:{type:"json",data:"data/bandar.json"},
   note:["some surahs are from his other recording","بعض السور من تسجيله الآخر"]});
 ONLINE.push({id:"qarafi",name:T("Abdullah Al-Qarafi · Madinah","عبدالله القرافي — المسجد النبوي"),type:"json",data:"data/qarafi.json",src:"haramain",where:["Prophet's Mosque 1445","المسجد النبوي ١٤٤٥"],builtin:1});
@@ -628,7 +629,8 @@ function recData(r){if(!jsonMem[r.data]||jsonMem[r.data].bad&&Date.now()-jsonMem
 async function srcOf(r,s,a){
   if(r.type==="json"){const d=await recData(r);
     if(!d){if(r.alt)return srcOf(r.alt,s,a);if(Date.now()-(srcOf.prepT||0)>8000){srcOf.prepT=Date.now();toast(navigator.onLine?T("This reciter is still being prepared — try again later","هذا القارئ ما زال قيد التجهيز — حاول لاحقًا"):T("No internet — download this reciter in ☰ → Offline first","لا يوجد إنترنت — حمّل هذا القارئ أولًا من ☰ ← بدون إنترنت"))}return null}
-    const e=d[s];if(!e)return r.alt?srcOf(r.alt,s,a):null;const g=e.segs[a-1];return g?{u:e.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,r:e.r?e.r[a-1]:null,b:e.b?e.b[a-1]:null,toc:e.toc||null,td:e.td||0}:null}
+    const e=d[s];if(!e)return r.alt?srcOf(r.alt,s,a):null;const g=e.segs[a-1];if(!g)return r.alt?srcOf(r.alt,s,a):null;const F=e.fs?e.fs[e.f[a-1]]:e;   /* fs: a mushaf with one file per juz, so a surah can be in several files */
+    return{u:F.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,r:e.r?e.r[a-1]:null,b:e.b?e.b[a-1]:null,toc:F.toc||null,td:F.td||0}}
   if(r.type==="mp3q"){const t=await mqTiming(r.read,s);if(!t){toast(T("Couldn't load this reciter's ayah timings — check the internet","تعذّر تحميل توقيت الآيات لهذا القارئ — تحقق من الإنترنت"));return null}const x=t[a];return x?{u:`${r.folder}${pad(s)}.mp3`,st:x[0],en:x[1]}:null}
   if(r.type==="surah")return Store.seg(r.id,s,a);
   if(r.type==="url")return r.pattern.replace(/\{sss\}/g,pad(s)).replace(/\{aaa\}/g,pad(a)).replace(/\{s\}/g,s).replace(/\{a\}/g,a);
@@ -938,7 +940,7 @@ function offList(rid){return (C.dl&&C.dl[rid])||[]}
 const MB=n=>{const m=n/1048576;return m>=1000?`${(m/1024).toFixed(1)} ${T("GB","غ.ب")}`:`${m>=10||m===0?Math.round(m):m.toFixed(1)} ${T("MB","م.ب")}`};
 /* the audio files of one surah: [{u, dur, sz}] */
 async function offFiles(r,s){
-  if(r.type==="json"){const d=await recData(r),e=d&&d[s];if(!e)return r.alt?offFiles(r.alt,s):[];return[{u:e.u,dur:e.dur||0,sz:e.sz||0}]}
+  if(r.type==="json"){const d=await recData(r),e=d&&d[s];if(!e)return r.alt?offFiles(r.alt,s):[];return(e.fs||[e]).map(x=>({u:x.u,dur:x.dur||0,sz:x.sz||0}))}
   const set=new Set();for(let a=1;a<=N(s);a++){const x=await srcOf(r,s,a);const u=x&&typeof x==="object"?x.u:x;if(u&&!/^(blob|data):/.test(u))set.add(u)}return[...set].map(u=>({u,dur:0,sz:0}))}
 /* these servers send no permission for a page to read the file. The browser may still keep it and play it: it is saved unread
    ("opaque"), so what was saved is checked by opening it and comparing its length */
@@ -984,7 +986,7 @@ function offRun(){if(DLQ.run)return DLQ.stop();const r=reciters().find(x=>x.id==
   if(r.type==="store"||r.type==="surah"){$("offMsg").textContent=T("This reciter's files are already inside the app — they work offline.","ملفات هذا القارئ داخل التطبيق — تعمل بدون إنترنت.");return}
   DLQ.start(r,offPlan())}
 /* how much a download takes, when known: 0 = not known */
-async function offSize(r,list){if(!r||r.type!=="json")return 0;const have=new Set(offList(r.id));let n=0;for(const s of list)if(!have.has(s))for(const f of await offFiles(r,s))n+=f.sz;return n}
+async function offSize(r,list){if(!r||r.type!=="json")return 0;const have=new Set(offList(r.id));const u=new Set();let n=0;for(const s of have)for(const f of await offFiles(r,s))u.add(f.u);for(const s of list)if(!have.has(s))for(const f of await offFiles(r,s))if(!u.has(f.u)){u.add(f.u);n+=f.sz}return n}
 async function offDelete(){if(DLQ.run)return;const r=reciters().find(x=>x.id===$("offRec").value);if(!r||!offOK())return;const list=offList(r.id);if(!list.length){$("offMsg").textContent=T("Nothing downloaded for this reciter.","لا توجد تنزيلات لهذا القارئ.");return}
   if(!confirm(T(`Delete the offline audio of ${r.name} (${list.length} surahs)?`,`حذف الصوت المحمَّل لـ ${r.name} (${list.length} سورة)؟`)))return;
   const cache=await caches.open(OFFC),keep=new Set();for(const o of reciters())if(o.id!==r.id&&o.alt&&r.data===o.alt.data||r.alt&&o.data===r.alt.data)for(const s of offList(o.id))for(const f of await offFiles(o,s))keep.add(f.u);
@@ -992,7 +994,7 @@ async function offDelete(){if(DLQ.run)return;const r=reciters().find(x=>x.id===$
   delete C.dl[r.id];if(C.dlb)delete C.dlb[r.id];saveCfg();$("offMsg").textContent=T("Deleted.","تم الحذف.");offStat();DLQ.show()}
 /* ---------- how much of the phone's storage the app uses ---------- */
 async function dlBytes(r){C.dlb=C.dlb||{};if(r.type!=="json"&&C.dlb[r.id]!=null)return C.dlb[r.id];let n=0;const cache=await caches.open(OFFC);
-  for(const s of offList(r.id))for(const f of await offFiles(r,s)){if(f.sz){n+=f.sz;continue}const m=await cache.match(f.u,{ignoreVary:true});if(m)n+=(await m.blob()).size}
+  const seen=new Set();for(const s of offList(r.id))for(const f of await offFiles(r,s)){if(seen.has(f.u))continue;seen.add(f.u);if(f.sz){n+=f.sz;continue}const m=await cache.match(f.u,{ignoreVary:true});if(m)n+=(await m.blob()).size}
   C.dlb[r.id]=n;saveCfg();return n}
 async function storCount(){const o={rec:0,recN:0,own:0,dl:[],asr:0,app:0};
   await IDB.each((k,v)=>{const z=v instanceof Blob?v.size:0;if(/^(me|meo|mefx:\w+):\d+:\d+$/.test(k)){o.rec+=z;if(/^me:/.test(k))o.recN++}else o.own+=z});
