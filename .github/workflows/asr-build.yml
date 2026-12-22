@@ -1,0 +1,35 @@
+name: Prepare the on-phone recitation listener (model branch)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q onnx onnxruntime numpy
+      - run: |
+          B=https://huggingface.co/mrmuminov/quran-fastconformer-ctc-ar/resolve/main; mkdir -p /tmp/m && cd /tmp/m
+          for f in onnx/model_int8.onnx onnx/fb.bin vocab.json; do curl -sSL -o $(basename $f) $B/$f; done; ls -la
+          python3 $GITHUB_WORKSPACE/scripts/asr/shrink.py model_int8.onnx model.onnx; ls -la
+          python3 - <<'P'
+          import numpy as np, onnxruntime as ort
+          x=np.random.default_rng(0).standard_normal((1,80,800)).astype(np.float32); f={"features":x,"lengths":np.array([800],np.int64)}
+          a,b=[ort.InferenceSession(p).run(None,f)[0] for p in ("model_int8.onnx","model.onnx")]; print(a.shape,"max diff in prob",np.abs(np.exp(a)-np.exp(b)).max())
+          P
+          sha256sum model.onnx
+      - run: |
+          mkdir /tmp/b && cd /tmp/b && git init -q && git checkout -q -b asr-model
+          split -b 45000000 -d /tmp/m/model.onnx model.onnx. ; cp /tmp/m/fb.bin /tmp/m/vocab.json .; stat -c %s /tmp/m/model.onnx > size.txt; sha256sum /tmp/m/model.onnx | cut -d' ' -f1 > sha256.txt
+          cat > README.md <<'R'
+          # Recitation listener used inside Maqra'ati
+          `model.onnx.00 …` joined in order give one ONNX file: Quranic character-level CTC (FastConformer).
+          Source: https://huggingface.co/mrmuminov/quran-fastconformer-ctc-ar (CC-BY-4.0), derived from NVIDIA
+          stt_ar_fastconformer_hybrid_large_pcd_v1.0 (CC-BY-4.0), https://huggingface.co/nvidia/stt_ar_fastconformer_hybrid_large_pcd_v1.0
+          Changed here: convolution weights stored as int8 to make the download smaller. Licence: CC-BY-4.0.
+          R
+          ls -la; git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Recitation listener (CC-BY-4.0, see README)"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} asr-model
