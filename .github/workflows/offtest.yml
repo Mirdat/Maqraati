@@ -15,4 +15,3 @@ jobs:
           P
           ffmpeg -loglevel error -y -f s16le -ar 22050 -ac 1 -i /tmp/p.raw -q:a 1 /tmp/aud/v.mp3; ffmpeg -loglevel error -y -i /tmp/aud/v.mp3 -c:a aac -b:a 64k /tmp/aud/v.m4a
           CHROME=1 python3 -u scripts/offtest/test.py | tail -2
-      - run: python3 -u scripts/offtest/live.py

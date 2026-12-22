@@ -430,7 +430,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-22.9";
+const APP_V="2026-12-22.10";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -1006,7 +1006,7 @@ async function storShow(){const el=$("pStor");if(!el||IN_ART){if(el)el.closest("
     +row(T("Reciters saved for offline","القرّاء المحمَّلون بدون إنترنت"),o.dl.length?o.dl.map(x=>`${esc(x.r.name)}: ${x.n}/114 · ${MB(x.b)}`).join("<br>"):T("Nothing is saved. They play over the internet.","لا يُحفظ شيء، ويُستمع إليها عبر الإنترنت."),dl)
     +(o.dl.length?`<button class="btn ghost wide" data-dlx style="margin:2px 0 10px">${T("Delete all saved reciters","حذف كل القرّاء المحمَّلين")} · ${MB(dl)}</button>`:"")+(o.own?row(T("Reciters you added","قرّاء أضفتهم"),"",o.own):"")+(o.asr?row(T("Recitation checker","مدقّق القراءة"),"",o.asr):"")
     +row(T("The app and the mushaf","التطبيق والمصحف"),"",o.app)+row(T("Total","المجموع"),"",o.rec+dl+o.own+o.asr+o.app,"tot")
-    +`<p class="note" style="margin:10px 0 0">${T("Recording an ayah again deletes the old recording by itself.","عند إعادة تسجيل آية يُحذف تسجيلها القديم تلقائيًا.")}</p>`;
+    +(PACK.run?`<p class="note" id="pPack" style="margin:10px 0 0;color:var(--gold)">${PACK.text()}</p>`:"")+`<p class="note" style="margin:10px 0 0">${T("Recording an ayah again deletes the old recording by itself.","عند إعادة تسجيل آية يُحذف تسجيلها القديم تلقائيًا.")}</p>`;
   const x=el.querySelector("[data-dlx]");if(x)x.onclick=async()=>{if(DLQ.run)return;if(!confirm(T("Delete all saved reciters? Your own recordings stay.","حذف كل القرّاء المحمَّلين؟ تبقى تسجيلاتك كما هي.")))return;await caches.delete(OFFC);C.dl={};C.dlb={};saveCfg();toast(T("Deleted.","تم الحذف."));storShow();offStat()}}
 async function offFonts(){if(!offOK())return;if(!navigator.onLine){$("offMsg").textContent=T("Connect to the internet to download.","اتصل بالإنترنت للتحميل.");return}
   const names=[...new Set(Q.m.map(p=>fname(p.f))),"QCF4_QBSML"],bar=$("offProg"),msg=$("offMsg");bar.classList.remove("hidden");let d=0,fail=0;
@@ -1267,20 +1267,57 @@ function recHl(s,a,ev){recHlStop();if(!ev||!ev.length)return;const box=$("rText"
       if(el!==recCur){if(recCur)recCur.classList.remove("hw");recCur=el;if(el){el.classList.add("hw");followWord(el)}}}
     recRaf=requestAnimationFrame(step)};recRaf=requestAnimationFrame(step)}
 const ASR_N=(s,a)=>Q.t[s-1][a-1].split(/\s+/).filter(t=>/[\u0621-\u064A\u0671]/.test(t)).length;
+/* ---------- smaller recordings: WAV -> Opus (64 kbps, about 5 times smaller), in an Ogg file ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let r=i<<24;for(let j=0;j<8;j++)r=r&0x80000000?(r<<1)^0x04c11db7:r<<1;t[i]=r>>>0}return t})();
+function oggOpus(pk,total,skip){   /* pk: packets of 20 ms; total: samples of sound at 48 kHz */
+  const out=[],ser=(Math.random()*4294967295)>>>0;let seq=0;
+  const page=(ps,gran,flag)=>{const lace=[];for(const p of ps){let n=p.length;while(n>=255){lace.push(255);n-=255}lace.push(n)}
+    const h=27+lace.length,b=new Uint8Array(h+ps.reduce((a,p)=>a+p.length,0)),v=new DataView(b.buffer);b.set([79,103,103,83,0,flag]);v.setUint32(6,gran%4294967296,true);v.setUint32(10,Math.floor(gran/4294967296),true);v.setUint32(14,ser,true);v.setUint32(18,seq++,true);b[26]=lace.length;b.set(lace,27);
+    let o=h;for(const p of ps){b.set(p,o);o+=p.length}let c=0;for(let i=0;i<b.length;i++)c=((c<<8)^CRC[((c>>>24)^b[i])&255])>>>0;v.setUint32(22,c,true);out.push(b)};
+  const head=new Uint8Array(19),hv=new DataView(head.buffer);head.set([79,112,117,115,72,101,97,100,1,1]);hv.setUint16(10,skip,true);hv.setUint32(12,48000,true);
+  const tag=new TextEncoder().encode("OpusTags\x08\0\0\0maqraati\0\0\0\0");page([head],0,2);page([tag],0,0);
+  const need=Math.ceil((total+skip)/960);pk=pk.slice(0,need);
+  for(let i=0;i<pk.length;i+=50){const ps=pk.slice(i,i+50),last=i+50>=pk.length;page(ps,last?total+skip:(i+ps.length)*960,last?4:0)}
+  return new Blob(out,{type:"audio/ogg"})}
+let packOK=null;
+async function canPack(){if(packOK===null)packOK=(async()=>{try{return typeof AudioEncoder!=="undefined"&&typeof AudioData!=="undefined"&&!!document.createElement("audio").canPlayType('audio/ogg; codecs="opus"')&&(await AudioEncoder.isConfigSupported({codec:"opus",sampleRate:48000,numberOfChannels:1,bitrate:64000})).supported}catch(e){return false}})();return packOK}
+const loud=(y,n)=>{const W=Math.floor(y.length/n)||1,o=[];for(let i=0;i<n;i++){let e=0;for(let j=i*W;j<(i+1)*W&&j<y.length;j++)e+=y[j]*y[j];o.push(Math.sqrt(e/W))}return o};
+/* gives back the small file only when it opens and sounds the same; otherwise the recording as it was */
+async function pack(blob){try{if(!blob||!/wav/.test(blob.type)||!(await canPack()))return blob;
+  const{y}=await decode(blob,48000),n=y.length;if(n<4800)return blob;let skip=312,err=null;const pk=[];
+  const enc=new AudioEncoder({output:(c,m)=>{const d=m&&m.decoderConfig&&m.decoderConfig.description;if(d){const u=d instanceof ArrayBuffer?new Uint8Array(d):new Uint8Array(d.buffer,d.byteOffset,d.byteLength);if(u.length>=12&&u[0]===79)skip=u[10]|u[11]<<8}const b=new Uint8Array(c.byteLength);c.copyTo(b);pk.push(b)},error:e=>{err=e}});
+  enc.configure({codec:"opus",sampleRate:48000,numberOfChannels:1,bitrate:64000});
+  const end=(Math.ceil((n+4000)/960)+1)*960,STEP=48000;
+  for(let i=0;i<end&&!err;i+=STEP){const len=Math.min(STEP,end-i),d=new Float32Array(len);if(i<n)d.set(y.subarray(i,Math.min(n,i+len)));const a=new AudioData({format:"f32-planar",sampleRate:48000,numberOfFrames:len,numberOfChannels:1,timestamp:Math.round(i/48000*1e6),data:d});enc.encode(a);a.close();
+    while(enc.encodeQueueSize>8&&!err)await new Promise(r=>setTimeout(r,4))}
+  if(err)throw err;await enc.flush();enc.close();
+  const o=oggOpus(pk,n,skip);if(o.size>=blob.size)return blob;
+  const z=(await decode(o,48000)).y;if(Math.abs(z.length-n)>4800)return blob;
+  const K=Math.max(10,Math.min(400,Math.floor(n/2400))),a=loud(y,K),b=loud(z.length>n?z.subarray(0,n):z,K);let ab=0,aa=0,bb=0;for(let i=0;i<K;i++){ab+=a[i]*b[i];aa+=a[i]*a[i];bb+=b[i]*b[i]}
+  if(aa===0||ab/Math.sqrt(aa*bb)<.97||bb/aa<.6||bb/aa>1.6)return blob;
+  return o}catch(e){return blob}}
+/* recordings made before: one by one, only while the app is not busy */
+const PACK={run:false,d:0,n:0,
+  async all(){if(this.run||C.packed||!(await canPack()))return;const ks=[...Store.k].filter(k=>/^(me|meo|mefx:\w+):\d+:\d+$/.test(k));this.run=true;this.d=0;this.n=ks.length;let left=0;
+    for(const k of ks){while(mr&&mr.state==="recording"||refxBusy||ASRX.cur||active&&active.P&&!A.paused)await new Promise(r=>setTimeout(r,2000));
+      try{const b=await IDB.get(k);if(b instanceof Blob&&/wav/.test(b.type)){const o=await pack(b);if(o===b)left++;else{const now=await IDB.get(k);if(now&&now.size===b.size&&now.type===b.type)await IDB.put(k,o)}}}catch(e){left++}
+      this.d++;if(!$("t-progress").classList.contains("hidden")){const el=$("pPack");if(el)el.textContent=this.text()}await new Promise(r=>setTimeout(r,60))}
+    this.run=false;if(!left){C.packed=1;saveCfg()}for(const k in fxMem)delete fxMem[k];if(ks.length&&!$("t-progress").classList.contains("hidden"))storShow()},
+  text(){return T(`Making your recordings smaller: ${this.d} of ${this.n}`,`جارٍ تصغير تسجيلاتك: ${this.d} من ${this.n}`)}};
 /* ---------- recording clean-up: filter, noise gate, trim breath/silence, normalise ---------- */
 async function decode(blob,SR=22050){const buf=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer());return{y:buf.getChannelData(0),SR}}
 async function applyFx(blob){const fx=C.rec.fx||"studio";if(fx==="off")return blob;try{const r=await decode(blob);return wavBlob(await voiceFx(r.y,r.SR,fx),r.SR)}catch(e){return blob}}
 async function prepRec(blob){
   let orig=blob;if(C.rec.clean!==false){try{const r=await cleanAudio(blob);if(r)orig=wavBlob(r.y,r.SR)}catch(e){}}
   return{orig,out:await applyFx(orig)}}
-async function putRec(s,a,blob){await fxDrop(s,a);const p=await prepRec(blob);await IDB.put(`meo:${s}:${a}`,p.orig);await Store.put("me",s,a,p.out);ASRX.drop(s,a);ASRX.add(s,a)}
+async function putRec(s,a,blob){await fxDrop(s,a);const p=await prepRec(blob),o=await pack(p.orig);await IDB.put(`meo:${s}:${a}`,o);await Store.put("me",s,a,p.out===p.orig?o:await pack(p.out));ASRX.drop(s,a);ASRX.add(s,a)}
 let refxBusy=false;
 function syncFx(){document.querySelectorAll("[data-fx]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")))}
 const fxMem={};
 async function fxBlob(s,a,fx=C.rec.fx||"studio"){
   const o=await IDB.get(`meo:${s}:${a}`)||await IDB.get(`me:${s}:${a}`);if(!o)return null;if(fx==="off")return o;
   const k=`mefx:${fx}:${s}:${a}`;if(fxMem[k])return fxMem[k];
-  let b=await IDB.get(k);if(!b){b=await applyFx(o);IDB.put(k,b).catch(()=>{});Store.k.add(k)}
+  let b=await IDB.get(k);if(!b){b=await pack(await applyFx(o));IDB.put(k,b).catch(()=>{});Store.k.add(k)}
   return fxMem[k]=b}
 async function fxDrop(s,a){for(const fx of ["studio","masjid"]){const k=`mefx:${fx}:${s}:${a}`;delete fxMem[k];await IDB.del(k);Store.k.delete(k)}}
 let refxAgain=false;
@@ -1290,7 +1327,7 @@ async function refxAll(msgEl,quiet){if(quiet&&refxBusy){refxAgain=true;return}
   const b=$("rRefx");b.disabled=true;let n=0;
   for(const k of keys){const[,s,a]=k.split(":");const m=T(`Applying… ${++n} of ${keys.length}`,`جارٍ التطبيق… ${n} من ${keys.length}`);b.textContent=m;if(msgEl)msgEl.textContent=m;
     let src=await IDB.get(`meo:${s}:${a}`);if(!src){src=await IDB.get(k);if(!src)continue;await IDB.put(`meo:${s}:${a}`,src)}
-    await IDB.put(k,await applyFx(src))}
+    await IDB.put(k,await pack(await applyFx(src)))}
   b.disabled=false;refxBusy=false;if(msgEl)msgEl.textContent="";b.innerHTML=T("Apply this effect to all my recordings","تطبيق هذا التأثير على كل تسجيلاتي");
   if(!quiet)toast(T(`Done — ${keys.length} recordings updated`,`تمّ — حُدّث ${keys.length} تسجيل`));
   if(refxAgain){refxAgain=false;refxAll(null,true)}}
@@ -1415,6 +1452,7 @@ function applyHash(){const h=location.hash.slice(1);if(!h)return false;const q=n
   addEventListener("hashchange",()=>{if(applyHash())players.listen.render()});
   if(!document.querySelector("#t-record").classList.contains("hidden"))recShow();
   if(!IN_ART&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+  setTimeout(()=>PACK.all(),6000);
   if(!IN_ART&&(location.protocol==="https:"||location.hostname==="localhost")&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
   /* a newer version of the app on the server: load it as soon as nothing is playing (an app left open keeps old code) */
   $("appVer").textContent=T("Version ","الإصدار ")+APP_V;
