@@ -83,15 +83,19 @@ open(os.path.join(WORK, "p.html"), "w").write(PAGE)
 with sync_playwright() as pw:
     b = pw.chromium.launch(channel=os.environ.get("CH") or None, args=["--autoplay-policy=no-user-gesture-required"]); pg = b.new_page()
     pg.goto(f"http://localhost:{PORT}/p.html")
-    for s in surahs:
-        u = json.load(open(f"data/{rec}.json"))[str(s)]["u"]
+    todo = []
+    for s in surahs:   # a mushaf with one file per juz ("fs"): every file of the surah, with the ayahs it holds
+        e0 = json.load(open(f"data/{rec}.json"))[str(s)]
+        if "fs" not in e0: todo.append((s, e0)); continue
+        for k, F in enumerate(e0["fs"]): todo.append((s, dict(F, segs=[g for g, f_ in zip(e0["segs"], e0["f"]) if f_ == k and g], plain=True)))
+    for s, ent in todo:
+        u = ent["u"]
         d = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=600).read()
         ext = ".m4a" if d[4:8] == b"ftyp" else ".mp3"; name = f"f{s}{ext}"; open(os.path.join(WORK, name), "wb").write(d)
         ref = decode(os.path.join(WORK, name)); dur = len(ref) / R
         m, why = (None, "m4a") if ext == ".m4a" else model(d, *frames(d))
         print(f"\n== {rec} surah {s} ({ext}, {dur:.1f}s): model {why}", flush=True)
         errs = []
-        ent = json.load(open(f"data/{rec}.json"))[str(s)]
         VER = os.environ.get("VERIFY") == "1" and ent.get("toc")
         VB = os.environ.get("VERIFY") == "2" and ent.get("b")
         if VB:   # the app's byte-range way: each ayah fetched from the real server (CORS, redirects) and played alone
@@ -114,6 +118,7 @@ with sync_playwright() as pw:
         if VER:   # seek the way the app does, to ayah starts, and check the sound lands where the app thinks
             st = [g[0] for g in ent["segs"] if g]; pick = np.linspace(0, len(st) - 1, min(NT, len(st))).astype(int)
             targets = [st[k] for k in pick]; print("  verifying the app's seek (tocSeek) at ayah starts", flush=True)
+        elif ent.get("plain"): targets = [ent["segs"][k][0] for k in np.linspace(0, len(ent["segs"]) - 1, min(NT, len(ent["segs"]))).astype(int)]
         else: targets = [round(float(T), 2) for T in np.linspace(5, dur - 8, NT)]
         for T in targets:
             if VER: r = pg.evaluate("([s,T,g])=>measureR(s,T,3.2,g)", [f"http://localhost:{PORT}/{name}", T, {"u": name, "toc": ent["toc"], "td": ent["td"]}])
