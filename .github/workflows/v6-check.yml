@@ -1,5 +1,5 @@
 name: Check repeat finder v6 (synthetic i'adah + real recitations)
-# run 9: what is heard in the odd-length ayahs of the juz mushaf
+# run 10: what is heard in the odd-length ayahs of the juz mushaf
 on:
   workflow_dispatch:
   push:

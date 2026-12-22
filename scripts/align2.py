@@ -927,7 +927,7 @@ def run_listen(rec, list_):
         em = emissions(xp); hyp, hf = greedy(em); rms = rms_frames(xp); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
         print(f"== {s}:{a} at {g[0]}-{g[1]}  " + " ".join(f"{w}@{t}" for w, t in zip(words(s, a), e["w"][a - 1])) + f"  r {[(t, k + 1) for t, k in ((e.get('r') or [[]] * 300)[a - 1] or [])]}", flush=True)
         for k in range(int(t1 - t0) + 1):
-            q = rms[k * FPS:(k + 1) * FPS]
+            q = rms[int(k * FPS):int((k + 1) * FPS)]
             print(f"  {t0 + k:7.1f} {'in ' if g[0] <= t0 + k < g[1] else '   '} quiet {np.mean(q < thr) if len(q) else 0:.1f}  " + "".join(c for c, f in zip(hyp, hf) if k <= f / FPS < k + 1), flush=True)
 
 if MODE == "surah": run_surah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
