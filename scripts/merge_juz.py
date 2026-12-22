@@ -1,7 +1,8 @@
 """Join the juz parts (align2.py juz) into data/<rec>.json: per surah, "fs" = the files its ayahs are in, "f" = which file each ayah is in."""
-import glob, json, sys
+import glob, json, re, sys
 rec = sys.argv[1]; QPC = json.load(open("data/qpc_words.json")); J = json.load(open("quran.json"))["j"]; by = {}
 for f in glob.glob(f"parts/**/{rec}__*.json", recursive=True): by.update(json.load(open(f)))
+for e in by.values(): e["u"] = re.sub(r"https://ia\d+\.us\.archive\.org/\d+/items/", "https://archive.org/download/", e["u"])   # the address that lasts
 print("juz here:", sorted(map(int, by)), "missing:", [j for j in range(1, 31) if str(j) not in by])
 letters = lambda s, a: max(1, sum(1 for w in QPC[s - 1][a - 1] for c in w if "\u0621" <= c <= "\u064A"))
 D, twice, odd = {}, [], []
