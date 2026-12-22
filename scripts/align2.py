@@ -957,6 +957,8 @@ WATCH = {}   # file key -> ayahs whose tries are printed (env WATCH="012:13-29,0
 for w_ in os.environ.get("WATCH", "").split(","):
     if w_: k_, a_ = w_.split(":"); WATCH.setdefault(k_, set()).add(tuple(map(int, a_.split("-"))))
 
+FORCE = {"012": [(13, 29)]} if len(sys.argv) > 2 and sys.argv[2] == "yasser_juz" else {}
+
 def run_check(rec, tag, nums):
     """Compare what is heard inside every ayah's cut with the ayah's own text (in the order its words are said to be read).
     Where they do not agree - an ayah read twice over the border of the next one, al-Fatihah of the next rak'ah or the next
@@ -1018,21 +1020,29 @@ def run_check(rec, tag, nums):
                 en = round((f - q + 1) / FPS + .12, 2)
                 if q >= 8 and en > g[1] + .3 and len(thin(heard(g[1], en))) <= 9:
                     print(f"   voice still running at the end: {sa[0]}:{sa[1]} {g} -> {en} (heard {heard(g[1], en)})", flush=True); cur[sa] = ([g[0], en], w, r); out.setdefault(str(sa[0]), {})[str(sa[1])] = cur[sa]
-        def basmala_cut():   # the next surah's basmala inside the last ayah of a surah
+        def basmala_cut():   # the next surah's basmala inside the last ayah of a surah, or inside the first ayah after it
             for k in range(len(ays) - 1):
                 (s1, a1), nx = ays[k], ays[k + 1]
                 if nx[0] == s1 or nx[1] != 1 or nx[0] in (1, 9): continue
-                g, w, r = cur[ays[k]][:3]; g2 = cur[nx][0]; B = "".join(BASMALA); i0 = int(np.searchsorted(hf, max(g[0], g[1] - 14) * FPS)); i1 = int(np.searchsorted(hf, (g2[0] + 1.5) * FPS)); H = hyp[i0:i1]
+                g, w, r = cur[ays[k]][:3]; g2 = cur[nx][0]; B = "".join(BASMALA); i0 = int(np.searchsorted(hf, max(g[0], g[1] - 14) * FPS)); i1 = int(np.searchsorted(hf, min(g2[1], g2[0] + 12) * FPS)); H = hyp[i0:i1]
                 if len(H) < 12: continue
                 q = edlib.align(B, H, mode="HW", task="locations")
-                if q["editDistance"] > .5 * len(B): continue
+                if q["editDistance"] > .45 * len(B): continue
                 b0, b1 = int(hf[i0 + q["locations"][0][0]]), int(hf[i0 + q["locations"][0][1]])
-                if g[1] * FPS < b0 + 10: continue
-                pcs = [c for c in voiced_chunks(rms, thr, int(g[0] * FPS), b0 + 5, 8) if c[0] < b0 - 15]
-                en = min(pcs[-1][1] if pcs else b0 - 5, b0 - 3) / FPS + .1; ev = [e for e in r if e[0] < en - .1]; back = any(ev[i][1] <= ev[i - 1][1] for i in range(1, len(ev)))
-                if [t_ for t_ in w if t_ >= en] or en < g[0] + .5: print("   basmala inside", ays[k], "but words too", g, w, b0 / FPS, flush=True); continue
-                nw = ([g[0], round(en, 2)], w, ev if back else []); print(f"   basmala of the next surah cut off: {s1}:{a1} {g} -> {nw[0]}", flush=True)
-                cur[ays[k]] = nw; out.setdefault(str(s1), {})[str(a1)] = nw
+                if g[1] * FPS > b0 + 10:
+                    pcs = [c for c in voiced_chunks(rms, thr, int(g[0] * FPS), b0 + 5, 8) if c[0] < b0 - 15]
+                    en = min(pcs[-1][1] if pcs else b0 - 5, b0 - 3) / FPS + .1; ev = [e for e in r if e[0] < en - .1]; back = any(ev[i][1] <= ev[i - 1][1] for i in range(1, len(ev)))
+                    if w[-1] >= en - .2:
+                        nw = [build(ays[k], g[0] * FPS, en * FPS, always_force=True)] + [build(ays[k], g[0] * FPS, en * FPS, gb, ld, qm) for gb, ld, qm in ((-1.2, 1, QMIN), (-2.2, 3, 9))]
+                        nw = min([z for z in nw if z] or [None], key=lambda z: cost(ays[k], z)[0] if z else 0)
+                    else: nw = ([g[0], round(en, 2)], w, ev if back else [])
+                    if nw:
+                        print(f"   basmala of the next surah cut off: {s1}:{a1} {g} -> {nw[0]}", flush=True); cur[ays[k]] = nw; out.setdefault(str(s1), {})[str(a1)] = nw
+                if g2[0] * FPS < b1 - 15:
+                    nw = [build(nx, b1 + 3, g2[1] * FPS, always_force=True)] + [build(nx, b1 + 3, g2[1] * FPS, gb, ld, qm) for gb, ld, qm in ((-1.2, 1, QMIN), (-2.2, 3, 9))]
+                    nw = min([z for z in nw if z] or [None], key=lambda z: cost(nx, z)[0] if z else 0)
+                    if nw:
+                        print(f"   basmala cut off in front: {nx[0]}:{nx[1]} {g2} -> {nw[0]}", flush=True); cur[nx] = nw; out.setdefault(str(nx[0]), {})[str(nx[1])] = nw
         def build(sa, f0, f1, garb=-1.2, loud=1, qm=QMIN, always_force=False):   # one ayah inside frames f0..f1
             W = words(*sa); f0, f1 = max(0, int(f0)), min(T, int(f1)); res = None if always_force else refine_repeats(em, rms, thr * loud, W, f0, f1, (), True, garb, qm)
             if res: ev, ends, last = res; stop = ends[-1]
@@ -1136,9 +1146,9 @@ def run_check(rec, tag, nums):
                     tried.add(key_); L_, H_ = max(0, lo - 1), min(len(ays) - 1, hi_ + 1)
                     tot = lambda C: sum(cost(ays[i], C[ays[i]])[0] + between(i, C) + sum(ends_off(ays[i], C[ays[i]])) for i in range(L_, H_ + 1))
                     old = tot(cur)
-                    for new, basm in lay(lo, hi_) + ([(c_, False) for c_ in alone(k)] if lo == hi_ else []):
+                    for new, basm, sure in [(c_, b_, lo < hi_) for c_, b_ in lay(lo, hi_)] + ([(c_, False, False) for c_ in alone(k)] if lo == hi_ else []):
                         if key in WATCH and ays[k] in WATCH[key] and lo == hi_: print("      alone", new[ays[k]][0], "r" * bool(new[ays[k]][2]), cost(ays[k], new[ays[k]]), between(k, new), ends_off(ays[k], new[ays[k]]), tot(new) - old, flush=True)
-                        if not safe(new, lo, hi_): continue
+                        if not sure and not safe(new, lo, hi_): continue
                         c = tot(new)
                         if best is None or c - old < best[0]: best = (c - old, new, basm, lo, hi_, old)
                 if best and best[0] <= -4:
@@ -1150,6 +1160,9 @@ def run_check(rec, tag, nums):
                             cur[sa] = nw
                     print(f"   fixed ({best[5]} -> {best[5] + best[0]} letters off{', basmala between' if best[2] else ''}): " + "; ".join(ch), flush=True)
             if not changed: break
+        for sa in FORCE.get(key, ()):      # told by hand: this ayah starts after a second reading of the one before
+            k = ays.index(sa); c = [n_[sa] for n_, _ in lay(k - 1, k) if n_[sa][0][0] > cur[sa][0][0] + 1]
+            if c: nw = min(c, key=lambda z: cost(sa, z)[0]); print("   by hand:", sa, cur[sa][0], "->", nw[0], cost(sa, cur[sa]), cost(sa, nw), flush=True); cur[sa] = nw; out.setdefault(str(sa[0]), {})[str(sa[1])] = nw
         to_quiet(); still = []
         for k, sa in enumerate(ays):
             d, n, h = cost(sa, cur[sa]); b = between(k, cur, False); eo = ends_off(sa, cur[sa])
