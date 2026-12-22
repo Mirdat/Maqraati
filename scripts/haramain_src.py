@@ -2,7 +2,7 @@
   python3 scripts/haramain_src.py <name> <collection id> [<fallback page ids file>]  -> data/<name>_src.json
 Each surah page is opened, its surah is read from the page itself (the name after "سورة"), and the audio link
 on the page is kept, so a wrong page id can never put one surah's audio under another surah."""
-import collections, html, json, re, sys, time, urllib.request
+import collections, html, json, re, sys, time, urllib.parse, urllib.request
 
 NAME, COLL = sys.argv[1], sys.argv[2]
 FALLBACK = sys.argv[3] if len(sys.argv) > 3 else None
@@ -43,6 +43,8 @@ def votes_in(text):
 
 def audio_of(page):
     urls = re.findall(r"https?://[^\s\"'<>]+?\.(?:mp3|m4a|aac|ogg)\b", html.unescape(page))
+    if not urls: urls = [u for _, u in re.findall(r"""(["'])(https?://[^"'<>\n]+?\.(?:mp3|m4a|aac|ogg))\1""", html.unescape(page))]   # a link with a space in it
+    urls = [urllib.parse.quote(u, safe=":/%?&=+~@!$,;()*'") for u in urls]       # Arabic digits, spaces
     urls = [u for u in urls if "smart-fingers" in u or "altilawat" in u or "/uploads/" in u] or urls
     return collections.Counter(urls).most_common(1)[0][0] if urls else None
 

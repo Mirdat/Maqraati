@@ -566,7 +566,7 @@ def src_surah(rec, s):
     if rec == "burhaji": return f"https://archive.org/download/HaramainBurhaji/{s:03d}.mp3", True   # Haramain Recordings, Prophet's Mosque
     if rec == "mustafa": return f"https://cdn.mp3quran.net/audio/mustafa-ismail/r1/{s:03d}.mp3", True   # mp3quran moshaf 125, murattal, all 114
     if os.path.exists(f"data/{rec}_src.json"):   # tilawatalharamain.com mushafs (scripts/haramain_src.py)
-        u = json.load(open(f"data/{rec}_src.json"))[str(s)]["u"]; return u, False   # CBR or m4a, and no CORS: no byte ranges
+        u = json.load(open(f"data/{rec}_src.json"))[str(s)]["u"]; return u, "archive.org" in u   # archive.org lets browsers read byte ranges; the other hosts do not (no CORS)
     raise SystemExit("unknown reciter " + rec)
 
 def describe(url, data):

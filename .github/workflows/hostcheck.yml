@@ -1,0 +1,13 @@
+name: Check the hosts of a mushaf's audio
+on:
+  workflow_dispatch:
+    inputs:
+      rec: {required: true}
+      coll: {required: true}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/haramain_src.py ${{ inputs.rec }} ${{ inputs.coll }} scripts/${{ inputs.rec }}_pages.txt | grep -vE "https?://" 
+      - run: python3 scripts/hostcheck.py ${{ inputs.rec }}
