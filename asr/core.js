@@ -49,7 +49,7 @@ function reduce(lp,T){const em=new Array(63).fill(null),sil=new Float32Array(T),
   for(let t=0;t<T;t++)if(sil[t]>best[t])best[t]=sil[t];
   return{em,sil,best}}
 /* ---------- best path of the sound through the ayah ---------- */
-const DEF={REP:9,REP1:16,SKIP:7,SKIPC:1.1,FILL:.75,FILLIN:3};
+const DEF={REP:9,REP1:16,SKIP:7,SKIPC:1.1,FILL:.75,FILLIN:3,CUT:1.5};
 function align(lp,T,W0,opt){const O=Object.assign({},DEF,opt||{}),nw=W0.length,W=W0.map(w=>{const r=w.filter(k=>!isSoft[k]);return r.length?r:w}),{em,sil,best}=reduce(lp,T);
   const C=[],own=[],first=new Int32Array(nw+1);W.forEach((w,i)=>{first[i]=C.length;w.forEach(c=>{C.push(c);own.push(i)})});first[nw]=C.length;
   const S=C.length,NI=-1e9,E1=nw+1,X=C.map(c=>em[c]||sil);
@@ -57,6 +57,7 @@ function align(lp,T,W0,opt){const O=Object.assign({},DEF,opt||{}),nw=W0.length,W
   let c0=new Float64Array(S).fill(NI),g0=new Float64Array(S).fill(NI),e0=new Float64Array(E1).fill(NI),f0=new Float64Array(E1).fill(NI);
   let c1=new Float64Array(S),g1=new Float64Array(S),e1=new Float64Array(E1),f1=new Float64Array(E1);
   const bc=new Uint8Array(T*S),bg=new Uint8Array(T*S),be=new Uint8Array(T*E1),bf=new Uint8Array(T*E1),bj=new Int16Array(T*E1).fill(-1);
+  const tail=W.map(w=>{let n=0;while(n<2&&n<w.length-2&&(VOW[w[w.length-1-n]]||(n===0&&w[w.length-1]===ID["ا"]&&w[w.length-2]===ID["ً"])))n++;return n});   /* what a stop may leave out */
   const isF=new Uint8Array(S);for(let w=0;w<nw;w++)isF[first[w]]=1;
   const skip=W.map(w=>O.SKIP+O.SKIPC*w.length),src=new Float64Array(E1);
   const relax=(e,t)=>{ /* jumps between word edges: skip a word (forward) or go back and repeat */
@@ -71,18 +72,18 @@ function align(lp,T,W0,opt){const O=Object.assign({},DEF,opt||{}),nw=W0.length,W
         else{if(g0[i]>v){v=g0[i];p=1}if(C[i-1]!==C[i]&&c0[i-1]>v){v=c0[i-1];p=3}
           if(c0[i-1]>g0[i]){g1[i]=c0[i-1]+b;bg[r+i]=1}else g1[i]=g0[i]+b}
         c1[i]=v+X[i][t];bc[r+i]=p}
-      for(let w=0;w<=nw;w++){const z=w?c0[first[w]-1]:NI;let v=e0[w],p=0;if(z>v){v=z;p=1}if(f0[w]>v){v=f0[w];p=2}e1[w]=v+b;be[q+w]=p;
+      for(let w=0;w<=nw;w++){const z=w?c0[first[w]-1]:NI;let v=e0[w],p=0;if(z>v){v=z;p=1}if(f0[w]>v){v=f0[w];p=2}if(w&&tail[w-1]&&O.pause&&O.pause[t]&&c0[first[w]-1-tail[w-1]]-O.CUT>v){v=c0[first[w]-1-tail[w-1]]-O.CUT;p=3}e1[w]=v+b;be[q+w]=p;
         v=f0[w];p=0;if(e0[w]-O.FILLIN>v){v=e0[w]-O.FILLIN;p=1}if(z-O.FILLIN>v){v=z-O.FILLIN;p=2}f1[w]=v+fl;bf[q+w]=p}
       relax(e1,t)}
     let x=c0;c0=c1;c1=x;x=g0;g0=g1;g1=x;x=e0;e0=e1;e1=x;x=f0;f0=f1;f1=x}
   /* the end: after the last word, or earlier with the unread words skipped */
-  let s="e",i=nw,v=e0[nw];if(c0[S-1]>v){s="c";i=S-1;v=c0[S-1]}if(f0[nw]>v){s="f";i=nw;v=f0[nw]}
+  let s="e",i=nw,v=e0[nw];for(let n=0;n<=tail[nw-1];n++)if(c0[S-1-n]-n>v){s="c";i=S-1-n;v=c0[S-1-n]-n}if(f0[nw]>v){s="f";i=nw;v=f0[nw]}
   let sk=0;for(let w=nw-1;w>=0;w--){sk+=skip[w];if(f0[w]-sk>v){v=f0[w]-sk;s="f";i=w}if(w&&c0[first[w]-1]-sk>v){v=c0[first[w]-1]-sk;s="c";i=first[w]-1}}
   const st=new Int32Array(T),at=new Int32Array(T);   /* st: char index, -3 inside a word, -1 between words, -2 other sound */
   for(let t=T-1;t>=0;t--){
     if(s==="c"){st[t]=i;at[t]=i;const p=bc[t*S+i];if(p===9)break;if(p===1)s="g";else if(p===2){s="e";i=own[i]}else if(p===3)i--;else if(p===4){s="f";i=own[i]}}
     else if(s==="g"){st[t]=-3;at[t]=i;if(bg[t*S+i]){s="c";i--}}
-    else if(s==="e"){const j=bj[t*E1+i];if(j>=0)i=j;st[t]=-1;at[t]=i;const p=be[t*E1+i];if(p===9)break;if(p===1){s="c";i=first[i]-1}else if(p===2)s="f"}
+    else if(s==="e"){const j=bj[t*E1+i];if(j>=0)i=j;st[t]=-1;at[t]=i;const p=be[t*E1+i];if(p===9)break;if(p===1){s="c";i=first[i]-1}else if(p===2)s="f";else if(p===3){s="c";i=first[i]-1-tail[i-1]}}
     else{st[t]=-2;at[t]=i;const p=bf[t*E1+i];if(p===9)break;if(p===1)s="e";else if(p===2){s="c";i=first[i]-1}}}
   /* readings of words, in time order; lc = how much better another sound fits, per letter */
   const R=[];let cur=null;
@@ -95,6 +96,8 @@ function align(lp,T,W0,opt){const O=Object.assign({},DEF,opt||{}),nw=W0.length,W
 /* when each reading of a word starts, in seconds: letters are recognised ~0.2 s after they begin, so go back to where the sound
    rises - never before the previous word's last letter */
 function quiet(e){const so=Float32Array.from(e).sort(),q=p=>so[Math.min(so.length-1,Math.floor(p*so.length))]||0;return Math.max(Math.min(q(.08)*2.2,q(.75)*.3),q(.75)*.09)}
+/* frames where the voice stops for a moment */
+function pauses(e){const thr=quiet(e),n=e.length,o=new Uint8Array(n);let q=0;for(let t=n-1;t>=0;t--){q=e[t]<thr?q+1:0;if(q>=5)for(let u=t;u>=0&&u>t-3;u--)o[u]=1}return o}
 function starts(R,e){const thr=quiet(e);
   return R.map((r,i)=>{const f=r.tc.find(t=>t>=0)??r.a,pv=i?Math.max(...R[i-1].tc,R[i-1].a):-1,lo=Math.max(pv+1,f-14);
     let quiet=-1;for(let t=f-1;t>=lo;t--)if(e[t]<thr){quiet=t;break}
@@ -112,6 +115,6 @@ function judge(r,e,T,nw){const st=starts(r.R,e),ev=[],last=new Array(nw).fill(nu
   const c=[];for(const v of ev)if(!c.length||c[c.length-1][1]!==v[1]||v[0]-c[c.length-1][0]>.3)c.push(v);
   return{v:1,n:nw,ev:c,bad,clear:nb<=Math.max(1,nw*.6)&&c.length>0,extra:r.fills.filter(f=>f[3]>8).length,pre:r.np}}
 function greedy(lp,a,b){let o=[],pr=-1;for(let t=a;t<b;t++){let k=0,m=-1e9;for(let j=0;j<63;j++)if(lp[t*63+j]>m){m=lp[t*63+j];k=j}if(k!==pr&&k!==BL)o.push(k);pr=k}return o}
-root.ASR={FPS,spell,VOW,reduce,mel,energy,words,toks,align,quiet,starts,judge,greedy,VOC,ID,str:a=>a.map(i=>VOC[i]).join("")};
+root.ASR={FPS,spell,VOW,reduce,mel,energy,words,toks,align,quiet,pauses,starts,judge,greedy,VOC,ID,str:a=>a.map(i=>VOC[i]).join("")};
 })(typeof self!=="undefined"?self:globalThis);
 if(typeof module!=="undefined")module.exports=(typeof self!=="undefined"?self:globalThis).ASR;

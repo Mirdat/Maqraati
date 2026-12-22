@@ -41,12 +41,21 @@ async function again(x,h){const e=ASR.energy(x),T=Math.min(h.T,e.length),thr=ASR
     const f=Math.max(p,s-4),g=Math.min(p+m,b+5);h.lp.set(r.d.subarray((f-p)*63,(g-p)*63),f*63);n++}
   return n}
 const PRE={ist:"أَعُوذُ بِٱللَّهِ مِنَ ٱلشَّيۡطَٰنِ ٱلرَّجِيمِ",bas:"بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ"};
-function check(lp,T,x,text,s,a){const W=ASR.words(text),opts=[[]];
+function check(lp,T,x,text,s,a){const W=ASR.words(text),opts=[[]],pause=ASR.pauses(ASR.energy(x));
   if(a===1||T>75){const I=ASR.words(PRE.ist),B=ASR.words(PRE.bas);opts.push(I);if(a===1&&s!==1&&s!==9)opts.push(B,I.concat(B))}   /* the reader may open with these */
-  let best=null;for(const p of opts){const r=ASR.align(lp,T,p.concat(W));r.np=p.length;r.tot=r.score*T-(p.length?4:0);if(!best||r.tot>best.tot)best=r}
+  let best=null;for(const p of opts){const r=ASR.align(lp,T,p.concat(W),{pause});r.np=p.length;r.tot=r.score*T-(p.length?4:0);if(!best||r.tot>best.tot)best=r}
   const j=ASR.judge(best,ASR.energy(x),T,W.length);j.heard=ASR.str(ASR.greedy(lp,0,T)).trim();if(typeof self!=='undefined'&&self.DBG)j.dbg={T,fills:best.fills,R:best.R.slice(0,12).map(q=>[q.w,q.a,q.b]),bad:Object.keys(j.bad).map(k=>{const q=best.R.filter(q=>q.w===+k+best.np).pop();return q?[+k,ASR.str(best.W[q.w]),[...q.lc].map(v=>+v.toFixed(1)).join(" "),q.a,q.b,ASR.str(ASR.greedy(lp,Math.max(0,q.a-3),T>q.b+12?q.b+12:T))]:[+k,"-",ASR.str(ASR.greedy(lp,Math.max(0,T-60),T))]})};return j}
+/* a word is only marked if it also sounds wrong when its part of the recording is heard by itself */
+async function confirm(x,h,text,r){const W=ASR.words(text),nw=W.length,ks=Object.keys(r.bad).map(Number);if(!r.clear||!ks.length)return 0;let n=0;
+  const lastAt=k=>{for(let i=r.ev.length-1;i>=0;i--)if(r.ev[i][1]===k)return i;return -1};
+  for(let i=0;i<ks.length&&n<8;){let a=ks[i],b=a;while(i+1<ks.length&&ks[i+1]<=b+2)b=ks[++i];i++;
+    let p=a-1,z=b+1;while(p>0&&r.bad[p])p--;while(z<nw-1&&r.bad[z])z++;p=Math.max(0,p-1);z=Math.min(nw-1,z+1);
+    const ip=lastAt(p),iz=lastAt(z),t0=ip<0?0:Math.max(0,r.ev[ip][0]-.3);let t1=h.T/25;if(iz>=0&&iz+1<r.ev.length)t1=Math.min(t1,r.ev[iz+1][0]+.15);if(t1-t0<.8||t1-t0>32||iz>=0&&ip>iz)continue;
+    const cx=x.slice(Math.floor(t0*25)*640,Math.floor(t1*25)*640),q=await probs(cx),e=ASR.energy(cx),T=Math.min(q.T,e.length),al=ASR.align(q.d,T,W.slice(p,z+1),{pause:ASR.pauses(e)});al.np=0;n++;
+    const j=ASR.judge(al,e,T,z-p+1);for(let k=a;k<=b;k++)if(r.bad[k]&&!j.bad[k-p])delete r.bad[k]}
+  return n}
 onmessage=async e=>{const m=e.data;try{
   if(m.t==="has"){const c=await caches.open(CACHE);let n=0;for(const u of URLS)if(await c.match(u))n++;return postMessage({t:"has",n})}
   if(m.t==="load"){await load(m.dl);return postMessage({t:"ready"})}
-  if(m.t==="go"){await load(false);const h=await hear(m.x);h.lp=Float32Array.from(h.lp);const n=await again(m.x,h),r=check(h.lp,h.T,m.x,m.text,m.s,m.a);if(self.DBG)r.dbg.again=n;return postMessage({t:"res",id:m.id,r})}
+  if(m.t==="go"){await load(false);const h=await hear(m.x);h.lp=Float32Array.from(h.lp);const n=await again(m.x,h),r=check(h.lp,h.T,m.x,m.text,m.s,m.a);if(self.DBG){r.dbg.again=n;r.dbg.first=Object.assign({},r.bad)}await confirm(m.x,h,m.text,r);return postMessage({t:"res",id:m.id,r})}
 }catch(err){postMessage({t:"err",id:m.id,m:String(err&&err.message||err)})}};
