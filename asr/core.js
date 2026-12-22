@@ -94,7 +94,8 @@ function align(lp,T,W0,opt){const O=Object.assign({},DEF,opt||{}),nw=W0.length,W
   return{R,W,score:v/T,fills}}
 /* when each reading of a word starts, in seconds: letters are recognised ~0.2 s after they begin, so go back to where the sound
    rises - never before the previous word's last letter */
-function starts(R,e){const so=Float32Array.from(e).sort(),q=p=>so[Math.min(so.length-1,Math.floor(p*so.length))]||0,thr=Math.max(q(.08)*2.2,q(.75)*.09);
+function quiet(e){const so=Float32Array.from(e).sort(),q=p=>so[Math.min(so.length-1,Math.floor(p*so.length))]||0;return Math.max(Math.min(q(.08)*2.2,q(.75)*.3),q(.75)*.09)}
+function starts(R,e){const thr=quiet(e);
   return R.map((r,i)=>{const f=r.tc.find(t=>t>=0)??r.a,pv=i?Math.max(...R[i-1].tc,R[i-1].a):-1,lo=Math.max(pv+1,f-14);
     let quiet=-1;for(let t=f-1;t>=lo;t--)if(e[t]<thr){quiet=t;break}
     if(quiet>=0)return Math.max(0,quiet+1)/FPS;               /* after a silence: where the voice comes back */
@@ -111,6 +112,6 @@ function judge(r,e,T,nw){const st=starts(r.R,e),ev=[],last=new Array(nw).fill(nu
   const c=[];for(const v of ev)if(!c.length||c[c.length-1][1]!==v[1]||v[0]-c[c.length-1][0]>.3)c.push(v);
   return{v:1,n:nw,ev:c,bad,clear:nb<=Math.max(1,nw*.6)&&c.length>0,extra:r.fills.filter(f=>f[3]>8).length,pre:r.np}}
 function greedy(lp,a,b){let o=[],pr=-1;for(let t=a;t<b;t++){let k=0,m=-1e9;for(let j=0;j<63;j++)if(lp[t*63+j]>m){m=lp[t*63+j];k=j}if(k!==pr&&k!==BL)o.push(k);pr=k}return o}
-root.ASR={FPS,spell,VOW,reduce,mel,energy,words,toks,align,starts,judge,greedy,VOC,ID,str:a=>a.map(i=>VOC[i]).join("")};
+root.ASR={FPS,spell,VOW,reduce,mel,energy,words,toks,align,quiet,starts,judge,greedy,VOC,ID,str:a=>a.map(i=>VOC[i]).join("")};
 })(typeof self!=="undefined"?self:globalThis);
 if(typeof module!=="undefined")module.exports=(typeof self!=="undefined"?self:globalThis).ASR;

@@ -21,8 +21,9 @@ jobs:
           curl -sSo x.mp3 $E/Nasser_Alqatami_128kbps/059023.mp3; ffmpeg -loglevel error -i x.mp3 -af "aselect='not(between(t,4,7))'" 059_023.wav   # three seconds left out
           curl -sSo y.mp3 $E/Hani_Rifai_192kbps/024035.mp3; ffmpeg -loglevel error -t 9 -i y.mp3 y1.wav; ffmpeg -loglevel error -i y.mp3 y2.wav; printf "file y1.wav\nfile y2.wav\n" > l.txt; ffmpeg -loglevel error -f concat -i l.txt 024_035.wav   # the first 9 s read twice
           curl -sSo 112_004.mp3 $E/Husary_128kbps/113002.mp3                       # another ayah altogether
-          rm -f x.mp3 y.mp3 y1.wav y2.wav l.txt; ls -la
-      - run: CHROME=1 python3 scripts/asr/e2e.py . /tmp/m /tmp/out /tmp/a/024_064.mp3 /tmp/a/002_255.mp3 /tmp/a/002_123.mp3 /tmp/a/059_023.wav /tmp/a/024_035.wav /tmp/a/112_004.mp3
+          for q in '036_012 036012 7 3' '002_286 002286 14 8' '033_035 033035 12 6' '018_019 018019 10 0'; do set -- $q; curl -sSo z.mp3 $E/Fares_Abbad_64kbps/$2.mp3; ffmpeg -y -loglevel error -t $3 -i z.mp3 z1.wav; ffmpeg -y -loglevel error -ss $4 -i z.mp3 z2.wav; ffmpeg -y -loglevel error -f lavfi -i anullsrc=r=44100:cl=mono -t 0.6 z0.wav; ffmpeg -loglevel error -i z1.wav -i z0.wav -i z2.wav -filter_complex '[0]aformat=channel_layouts=mono:sample_rates=44100[a];[2]aformat=channel_layouts=mono:sample_rates=44100[c];[a][1][c]concat=n=3:v=0:a=1' $1.wav; done   # stops, goes back a few seconds
+          rm -f z*.wav z.mp3 x.mp3 y.mp3 y1.wav y2.wav l.txt; ls -la
+      - run: CHROME=1 python3 scripts/asr/e2e.py . /tmp/m /tmp/out /tmp/a/024_064.mp3 /tmp/a/002_255.mp3 /tmp/a/002_123.mp3 /tmp/a/059_023.wav /tmp/a/024_035.wav /tmp/a/112_004.mp3 /tmp/a/036_012.wav /tmp/a/002_286.wav /tmp/a/033_035.wav /tmp/a/018_019.wav
       - if: always()
         run: |
           mkdir /tmp/b && cd /tmp/b && git init -q && git checkout -q -b asr-shots && cp /tmp/out/*.png . && git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Screenshots"

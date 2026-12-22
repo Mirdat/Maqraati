@@ -31,6 +31,15 @@ async function hear(x){const SR=16000,T=Math.floor(x.length/640);if(x.length<=48
   const lp=new Float32Array(T*63).fill(-12);for(let f=0;f<T;f++)lp[f*63+62]=0;const HOP=32*25,CTX=4*25;
   for(let a=0;a<T;a+=HOP){const s=Math.max(0,a-CTX),e=Math.min(T,a+HOP+CTX),r=await probs(x.subarray(s*640,Math.min(x.length,e*640))),b=Math.min(T,a+HOP,s+r.T);lp.set(r.d.subarray((a-s)*63,(b-s)*63),a*63)}
   return{lp,T}}
+/* When a reader stops and goes back, the model tends to write the passage only once and stays silent over the other reading.
+   So every stretch between two pauses that has a voice but (almost) no letters is heard again by itself. */
+async function again(x,h){const e=ASR.energy(x),T=Math.min(h.T,e.length),thr=ASR.quiet(e),seg=[];let a=-1,q=0;
+  for(let t=0;t<T;t++){if(e[t]>=thr){if(a<0)a=t;q=0}else if(a>=0&&++q>=7){seg.push([a,t-q+1]);a=-1;q=0}}if(a>=0)seg.push([a,T]);
+  let n=0;for(const[s,b]of seg){let v=0;for(let t=s;t<b;t++)if(e[t]>=thr)v++;const have=ASR.greedy(h.lp,Math.max(0,s-3),Math.min(T,b+3)).length;
+    if(v<20||have>=v/25*3.4||b-s>1100)continue;
+    const p=Math.max(0,s-8),z=Math.min(T,b+8),r=await probs(x.slice(p*640,z*640)),m=Math.min(r.T,z-p);if(ASR.greedy(r.d,0,m).length<have+3)continue;
+    const f=Math.max(p,s-4),g=Math.min(p+m,b+5);h.lp.set(r.d.subarray((f-p)*63,(g-p)*63),f*63);n++}
+  return n}
 const PRE={ist:"أَعُوذُ بِٱللَّهِ مِنَ ٱلشَّيۡطَٰنِ ٱلرَّجِيمِ",bas:"بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ"};
 function check(lp,T,x,text,s,a){const W=ASR.words(text),opts=[[]];
   if(a===1||T>75){const I=ASR.words(PRE.ist),B=ASR.words(PRE.bas);opts.push(I);if(a===1&&s!==1&&s!==9)opts.push(B,I.concat(B))}   /* the reader may open with these */
@@ -39,5 +48,5 @@ function check(lp,T,x,text,s,a){const W=ASR.words(text),opts=[[]];
 onmessage=async e=>{const m=e.data;try{
   if(m.t==="has"){const c=await caches.open(CACHE);let n=0;for(const u of URLS)if(await c.match(u))n++;return postMessage({t:"has",n})}
   if(m.t==="load"){await load(m.dl);return postMessage({t:"ready"})}
-  if(m.t==="go"){await load(false);const{lp,T}=await hear(m.x);return postMessage({t:"res",id:m.id,r:check(lp,T,m.x,m.text,m.s,m.a)})}
+  if(m.t==="go"){await load(false);const h=await hear(m.x);h.lp=Float32Array.from(h.lp);const n=await again(m.x,h),r=check(h.lp,h.T,m.x,m.text,m.s,m.a);if(self.DBG)r.dbg.again=n;return postMessage({t:"res",id:m.id,r})}
 }catch(err){postMessage({t:"err",id:m.id,m:String(err&&err.message||err)})}};
