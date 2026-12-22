@@ -218,7 +218,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 .recbtn.on{animation:pulse 1.3s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 18px rgba(200,73,63,.16)}}
 .recstate{text-align:center;color:var(--mute);font-size:13px;min-height:20px;margin-top:8px;font-variant-numeric:tabular-nums}
-.recstate.ok{color:var(--gold);font-weight:600}
+.recstate.ok{color:var(--gold);font-weight:600}.recstate.chk{color:var(--red);font-weight:600}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .chips button{min-width:42px;height:38px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-variant-numeric:tabular-nums;padding:0 8px}
@@ -1144,7 +1144,7 @@ async function recShow(){
   renderAyah($("rText"),s,a).then(()=>{if(C.rec.s===s&&C.rec.a===a&&Store.has("me",s,a))markBad($("rText"),s,a)});ASRX.box();
   $("rMine").disabled=!has;$("rDel").disabled=!has;$("rDel").dataset.sure="";$("rDel").textContent=T("Delete","حذف");
   if(!(mr&&mr.state==="recording")&&CAN_MIC)$("recLbl").textContent=has?T("Re-record","إعادة التسجيل"):T("Record","تسجيل");
-  if(!(mr&&mr.state==="recording")){$("recState").textContent=has?T("✓ Recorded","✓ مسجَّلة"):(CAN_MIC?T("Tap to record","اضغط للتسجيل"):T("Tap Import and pick the recording for this ayah","اضغط استيراد واختر تسجيل هذه الآية"));$("recState").className="recstate"+(has?" ok":"")}
+  if(!(mr&&mr.state==="recording")){const nb=has?ASRX.nbad(s,a):0;$("recState").textContent=has?(nb?T(`Recorded · ${nb} word(s) to check`,`مسجَّلة · ${nb===1?"كلمة":nb===2?"كلمتان":nb+" كلمات"} للمراجعة`):T("✓ Recorded","✓ مسجَّلة")):(CAN_MIC?T("Tap to record","اضغط للتسجيل"):T("Tap Import and pick the recording for this ayah","اضغط استيراد واختر تسجيل هذه الآية"));$("recState").className="recstate"+(nb?" chk":has?" ok":"")}
   const multi=new Set(L.map(x=>x.s)).size>1;
   $("rChips").innerHTML=recd.length?recd.map(x=>`<button data-s="${x.s}" data-a="${x.a}" class="${x.s===s&&x.a===a?"cur":""}${ASRX.nbad(x.s,x.a)?" rv":""}">${multi?x.s+":":""}${x.a}</button>`).join(""):`<span class="note" style="margin:0">${T("Nothing yet.","لا شيء بعد.")}</span>`;
   $("rGo").disabled=!recd.length;
@@ -1201,7 +1201,7 @@ const ASRX={W:null,mem:{},have:false,dl:-1,q:[],cur:null,total:0,doneN:0,idle:0,
     const here=this.cur&&this.cur.s===s&&this.cur.a===a||this.q.some(x=>x.s===s&&x.a===a);let h="";
     if(has&&here)h=`<p class="asl">${T("Listening to this recording…","جارٍ الاستماع إلى هذا التسجيل…")}</p>`;
     else if(has&&r){const n=this.nbad(s,a);h=!r.clear?`<p class="asl bad">${T("This recording was not heard clearly. Record it again closer to the microphone, and check that it is this ayah.","لم تُسمع القراءة بوضوح. أعد التسجيل قرب الميكروفون، وتأكد أنها هذه الآية.")}</p>`
-      :n?`<p class="asl bad">${T(`${n} word(s) in red may be wrong. Listen again and compare with the reciter.`,`${n===1?"كلمة بالأحمر":n===2?"كلمتان بالأحمر":n+" كلمات بالأحمر"} قد يكون فيها خطأ. استمع وقارن بالقارئ.`)}</p>`
+      :n?`<p class="asl bad">${T(`${n} word(s) in red may be wrong. Listen again and compare with the reciter.`,`${n===1?"كلمة بالأحمر":n===2?"كلمتان بالأحمر":n+" كلمات بالأحمر"} قد يكون ${n===2?"فيهما":"فيها"} خطأ. استمع وقارن بالقارئ.`)}</p>`
       :`<p class="asl ok">${T("✓ No mistake noticed","✓ لم يُلحظ خطأ")}</p>`;
       h+=`<p class="note" style="text-align:center;margin-top:2px">${T("An automatic hint. It does not replace your teacher.","تنبيه آلي لا يُغني عن المعلّم.")}</p>`}
     if(this.cur&&this.total>1&&!(here&&this.total<2))h+=`<p class="note" style="text-align:center">${T(`Checking your recordings: ${Math.min(this.total,this.doneN+1)} of ${this.total}`,`مراجعة تسجيلاتك: ${Math.min(this.total,this.doneN+1)} من ${this.total}`)}</p>`;
