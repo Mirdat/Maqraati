@@ -401,7 +401,7 @@ def place_v3(em, W):
         f0 = int(en[k - 1]) if B else f0
     return starts, ends, scores
 
-PRAYER_FILES = {"talib"}   # collections whose surah files may hold only parts of the surah
+PRAYER_FILES = {"talib", "ayyub"}   # collections whose surah files may hold only parts of the surah
 
 def recited_pieces(em, s):
     """Which ayahs does the file hold, and where? Some 'complete' collections are put together from prayers: a surah's
