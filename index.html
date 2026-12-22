@@ -1291,8 +1291,9 @@ async function cleanAudio(blob){
   for(let k=0;k<12&&a>0&&E[a-1]>thr;k++)a--;
   for(let k=0;k<15&&b<F-1&&E[b+1]>thr*.7;k++)b++;
   /* a soft ending (the n of "yunsarun", a fading madd) belongs to the ayah: follow the voice down, but not into the breath */
-  {const soft=Math.max(floor*1.8,loud*.02);let miss=0,x2=b;for(let f=b+1;f<F&&f<b+75&&miss<4;f++){if(E[f]>soft&&Z[f]<.22){x2=f;miss=0}else miss++}b=x2;
-   miss=0;x2=a;for(let f=a-1;f>=0&&f>a-20&&miss<3;f--){if(E[f]>soft&&Z[f]<.22){x2=f;miss=0}else miss++}a=x2}
+  {const nz=g=>g.sort((p,q)=>p-q)[g.length>>1]||0,tail=nz([...E.slice(-10)]),head=nz([...E.slice(0,8)]);   /* the room, before and after */
+   let soft=Math.max(Math.min(floor*1.8,loud*.1),loud*.02,tail*1.6),miss=0,x2=b;for(let f=b+1;f<F&&f<b+110&&miss<4;f++){if(E[f]>soft&&Z[f]<.22){x2=f;miss=0}else miss++}b=x2;
+   soft=Math.max(Math.min(floor*1.8,loud*.1),loud*.02,head*1.6);miss=0;x2=a;for(let f=a-1;f>=0&&f>a-20&&miss<3;f--){if(E[f]>soft&&Z[f]<.22){x2=f;miss=0}else miss++}a=x2}
   const s0=Math.max(0,(a-6)*W),e0=Math.min(x.length,(b+9)*W),n=e0-s0;
   const g=new Float32Array(F);for(let f=0;f<F;f++)g[f]=E[f]>thr*.3?1:.45;
   for(let f=1;f<F;f++)g[f]=Math.max(g[f],g[f-1]*.96);for(let f=F-2;f>=0;f--)g[f]=Math.max(g[f],g[f+1]*.7);
