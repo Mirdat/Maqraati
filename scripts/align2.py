@@ -1017,6 +1017,9 @@ def run_check(rec, tag, nums):
                 if nx - g[1] < .35 or any(a / FPS < nx and b / FPS > g[1] for a, b, _ in fat): continue
                 lim = min(nfr, int(nx * FPS) - 3, e + 5 * int(FPS))
                 while f < lim and q < 8: q = q + 1 if rms[f] < thr else 0; f += 1
+                if q < 8:   # the echo never dies down: a much softer stretch will do
+                    f, q = e, 0
+                    while f < lim and q < 8: q = q + 1 if rms[f] < .12 * np.percentile(rms[max(0, e - 100):e + 1], 75) else 0; f += 1
                 en = round((f - q + 1) / FPS + .12, 2)
                 if q >= 8 and en > g[1] + .3 and len(thin(heard(g[1], en))) <= 9:
                     print(f"   voice still running at the end: {sa[0]}:{sa[1]} {g} -> {en} (heard {heard(g[1], en)})", flush=True); cur[sa] = ([g[0], en], w, r); out.setdefault(str(sa[0]), {})[str(sa[1])] = cur[sa]
