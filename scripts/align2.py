@@ -224,13 +224,13 @@ def refine_repeats(em, rms, thr, W, f0, f1, skip=(), always=False):
     if not spans or spans[0][2] != 0: return None
     if not always and not any(sp[2] <= spans[k - 1][3] for k, sp in enumerate(spans) if k): return None
     REP_STATS["repeats"] += sum(1 for k, sp in enumerate(spans) if k and sp[2] <= spans[k - 1][3])
-    ev = []; ends = []
+    ev = []; ends = []; last = []
     for c0, c1, i, j in spans:
         res = force(em, max(0, c0 - 4), min(Tn, c1 + 4), W[i:j + 1])
         if res is None: return None
         ev += [(f, i + k) for k, f in enumerate(res[0])]
-        if always: ends += list(res[1])
-    if always: return ev, ends, [c1 for _, c1, _, _ in spans]
+        if always: ends += list(res[1]); last += [c1] * len(res[1])
+    if always: return ev, ends, last
     ev.sort()
     return ev, spans[-1][1]
 
@@ -991,51 +991,42 @@ def run_check(rec, tag, nums):
             H = heard(g1 + .1, g2 - .06); best = len(H)
             for X in (["".join(BASMALA)] if k + 1 < len(ays) and ays[k + 1][1] == 1 else []) + ["امين", "اللهاكبر"]: best = min(best, max(0, ed(H, X) - int(.35 * len(X))))
             return best
-        bad = set(); C0 = [cost(sa, cur[sa]) for sa in ays]; rate = [d / max(1, n) for d, n, _ in C0]; every += rate; med = float(np.median(rate))
-        for k, sa in enumerate(ays):
-            d, n, h = C0[k]; g = cur[sa][0]
-            if d - med * n >= 7 + .12 * n or h - n >= 8 + .1 * n: bad.add(k)
-            if any(a / FPS < g[1] - .3 and b / FPS > g[0] + .3 for a, b, _ in fat): bad.add(k)
-            if between(k, cur) >= 5: bad.add(k)
-            if k + 1 < len(ays) and ays[k + 1][0] != sa[0] and (h - n >= 5 or between(k, cur) >= 4): bad.add(k)
-        groups = []
-        for k in sorted(bad):
-            lo, hi_ = max(0, k - 1), min(len(ays) - 1, k + 1)
-            if groups and lo <= groups[-1][1]: groups[-1][1] = hi_
-            else: groups.append([lo, hi_])
-        nfix = 0; left = []
-        for lo, hi_ in groups:
+        C0 = [cost(sa, cur[sa]) for sa in ays]; rate = [d / max(1, n) for d, n, _ in C0]; every += rate; med = float(np.median(rate))
+        def odd():
+            bad = []
+            for k, sa in enumerate(ays):
+                d, n, h = cost(sa, cur[sa]); g = cur[sa][0]; b = between(k, cur)
+                if d - med * n >= 6 + .1 * n or h - n >= 7 + .1 * n or b >= 4 or any(a / FPS < g[1] - .3 and b_ / FPS > g[0] + .3 for a, b_, _ in fat) \
+                   or (k + 1 < len(ays) and ays[k + 1][0] != sa[0] and h - n >= 5): bad.append(k)
+            return bad
+        def lay(lo, hi_):
+            """the ayahs lo..hi_ laid out again together -> timings of all ayahs, or None"""
             sub = ays[lo:hi_ + 1]; f0 = max(0, int(cur[sub[0]][0][0] * FPS) - 5 if lo else 0)
             f1 = min(nfr, int(cur[ays[hi_ + 1]][0][0] * FPS) - 2 if hi_ + 1 < len(ays) else int(cur[sub[-1]][0][1] * FPS) + 400)
             if lo: f0 = max(f0, int(cur[ays[lo - 1]][0][1] * FPS) - 3)
-            skip = [(a - 25, b + 25) for a, b, _ in fat if b > f0 and a < f1]
-            def total(C):
-                t = sum(cost(sa, C[sa])[0] for sa in sub) + sum(between(k, C) for k in range(lo, hi_ + 1)); return t
-            old = total(cur); best = None
+            skip = [(a - 25, b + 25) for a, b, _ in fat if b > f0 and a < f1]; res_ = []
             cross = [i for i, sa in enumerate(sub) if i and sa[1] == 1 and sa[0] not in (1, 9)]
             for basm in ([True, False] if cross else [False]):
                 W, own = [], []
                 for i, sa in enumerate(sub):
                     if basm and i in cross: W += BASMALA; own += [(-1, 0)] * len(BASMALA)
                     w = words(*sa); W += w; own += [(i, j) for j in range(len(w))]
-                if len(W) > 420 or f1 - f0 > 420 * FPS: print("   too long to lay out again:", sub, flush=True); continue
+                if len(W) > 260 or f1 - f0 > 300 * FPS: continue
                 res = refine_repeats(em, rms, thr, W, f0, f1, skip, True)
                 if not res: continue
-                ev, ends, _ = res; E_ = [(f, en, *own[k]) for (f, k), en in zip(ev, ends)]
-                runs = []
+                ev, ends, last = res; E_ = [(f, en, *own[k], c1) for (f, k), en, c1 in zip(ev, ends, last)]; runs = []
                 for x in E_:
                     if runs and runs[-1][0][2] == x[2]: runs[-1].append(x)
                     else: runs.append([x])
-                pick = {}; ok = True
+                pick = {}
                 for i, sa in enumerate(sub):
-                    n = len(words(*sa)); mine = [r for r in runs if r[0][2] == i]; full = [r for r in mine if {x[3] for x in r} == set(range(n))]
-                    if not full: ok = False; break
+                    full = [r for r in runs if r[0][2] == i and {x[3] for x in r} == set(range(len(words(*sa))))]
+                    if not full: break
                     pick[i] = full[-1]
-                if not ok: continue
+                if len(pick) < len(sub): continue
                 new = dict(cur); prev_end = f0 / FPS
-                order = [x for r in runs for x in r]
                 for i, sa in enumerate(sub):
-                    r = pick[i]; st = max(prev_end, r[0][0] / FPS - .22, 0); after = next((x[0] for x in order if x[0] > r[-1][0] and x[2] != i), None)
+                    r = pick[i]; st = max(prev_end, r[0][0] / FPS - .22, 0); after = next((x[0] for x in E_ if x[0] > r[-1][0] and x[2] != i), None)
                     lim = after - 8 if after is not None else f1
                     for a, b, _ in fat:
                         if a > r[-1][0]: lim = min(lim, a - 8)
@@ -1044,29 +1035,44 @@ def run_check(rec, tag, nums):
                         q = q + 1 if rms[f] < thr else 0
                         if q >= 8: en = (f - q + 1) / FPS; break
                         f += 1
-                    en = (en if en is not None else min(lim, nfr) / FPS) + .12
+                    en = en if en is not None else min(lim, nfr) / FPS
+                    if r[-1][4] <= lim: en = max(en, r[-1][4] / FPS)     # up to the pause that ends this piece of sound
+                    en += .12
                     if after is not None: en = min(en, max(st + .3, after / FPS - .15))
-                    en = min(dur, max(en, st + .3)); n = len(words(*sa)); evs = [[round(max(st, x[0] / FPS + LEAD), 2), x[3]] for x in r]
-                    fst = {}
-                    for t, k in evs: fst.setdefault(k, t)
-                    back = any(evs[k][1] <= evs[k - 1][1] for k in range(1, len(evs)))
-                    new[sa] = ([round(st, 2), round(en, 2)], [fst[k] for k in range(n)], evs if back else []); prev_end = round(en, 2)
-                c = total(new)
-                if best is None or c < best[0]: best = (c, new, basm)
-            if best and best[0] <= old - 4:
-                nfix += 1; ch = []
-                for sa in sub:
-                    o, nw = cur[sa], best[1][sa]
-                    if abs(o[0][0] - nw[0][0]) > .25 or abs(o[0][1] - nw[0][1]) > .25 or len(o[2]) != len(nw[2]):
-                        out.setdefault(str(sa[0]), {})[str(sa[1])] = nw; ch.append(f"{sa[0]}:{sa[1]} {o[0]}{'r' if o[2] else ''} -> {nw[0]}{'r' if nw[2] else ''}")
-                        cur[sa] = nw
-                print(f"   fixed ({old} -> {best[0]} letters off{', basmala between' if best[2] else ''}): " + "; ".join(ch), flush=True)
-            else: left.append((sub[1] if len(sub) > 2 else sub[0], sub[-1], old, best[0] if best else None))
+                    en = min(dur, max(en, st + .3)); evs = [[round(max(st, x[0] / FPS + LEAD), 2), x[3]] for x in r]; fst = {}
+                    for t_, k_ in evs: fst.setdefault(k_, t_)
+                    back = any(evs[k_][1] <= evs[k_ - 1][1] for k_ in range(1, len(evs)))
+                    new[sa] = ([round(st, 2), round(en, 2)], [fst[k_] for k_ in range(len(fst))], evs if back else []); prev_end = round(en, 2)
+                res_.append((new, basm))
+            return res_
+        nfix = 0; tried = set(); looked = set()
+        for round_ in range(4):
+            changed = False
+            for k in odd():
+                looked.add(k); best = None
+                for lo, hi_ in ((k - 1, k + 1), (k, k + 1), (k - 1, k), (k, k), (k - 1, k + 2), (k - 2, k + 1)):
+                    lo, hi_ = max(0, lo), min(len(ays) - 1, hi_); key_ = (lo, hi_, tuple(tuple(cur[ays[i]][0]) for i in range(max(0, lo - 1), min(len(ays), hi_ + 2))))
+                    if key_ in tried: continue
+                    tried.add(key_); L_, H_ = max(0, lo - 1), min(len(ays) - 1, hi_ + 1)
+                    tot = lambda C: sum(cost(ays[i], C[ays[i]])[0] + between(i, C) for i in range(L_, H_ + 1))
+                    old = tot(cur)
+                    for new, basm in lay(lo, hi_):
+                        c = tot(new)
+                        if best is None or c - old < best[0]: best = (c - old, new, basm, lo, hi_, old)
+                if best and best[0] <= -4:
+                    nfix += 1; changed = True; ch = []
+                    for sa in ays[best[3]:best[4] + 1]:
+                        o, nw = cur[sa], best[1][sa]
+                        if abs(o[0][0] - nw[0][0]) > .25 or abs(o[0][1] - nw[0][1]) > .25 or len(o[2]) != len(nw[2]):
+                            out.setdefault(str(sa[0]), {})[str(sa[1])] = nw; ch.append(f"{sa[0]}:{sa[1]} {o[0]}{'r' if o[2] else ''} -> {nw[0]}{'r' if nw[2] else ''}")
+                            cur[sa] = nw
+                    print(f"   fixed ({best[5]} -> {best[5] + best[0]} letters off{', basmala between' if best[2] else ''}): " + "; ".join(ch), flush=True)
+            if not changed: break
         still = []
         for k, sa in enumerate(ays):
             d, n, h = cost(sa, cur[sa]); b = between(k, cur)
-            if d - med * n >= 7 + .12 * n or b >= 5: still.append((sa, d, n, h, b))
-        print(f"{key}: {len(ays)} ayahs {ays[0]}-{ays[-1]}, letters off {med:.2f} (median), looked at again {len(groups)}, fixed {nfix}, not better {left}, still odd {[(f'{sa[0]}:{sa[1]}', d, n, h, b) for sa, d, n, h, b in still]} ({time.time() - t0:.0f}s)", flush=True)
+            if d - med * n >= 7 + .12 * n or b >= 4: still.append((sa, d, n, h, b))
+        print(f"{key}: {len(ays)} ayahs {ays[0]}-{ays[-1]}, letters off {med:.2f} (median), looked at again {len(looked)}, fixed {nfix}, still odd {[(f'{sa[0]}:{sa[1]}', d, n, h, b) for sa, d, n, h, b in still]} ({time.time() - t0:.0f}s)", flush=True)
         for sa, d, n, h, b in still[:12]:
             g = cur[sa][0]; print(f"      {sa[0]}:{sa[1]} {g} text {text(sa, cur[sa][2])[:90]} | heard {heard(g[0] - .06, g[1] + .1)[:110]} | then {heard(g[1] + .1, g[1] + 4)[:30]}", flush=True)
         json.dump(out, open(f"data/parts/{rec}__fix_{tag}.json", "w"), separators=(",", ":"))
