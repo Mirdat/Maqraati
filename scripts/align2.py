@@ -642,6 +642,82 @@ def run_surah(rec, tag, surahs):
             import traceback; traceback.print_exc(); print(s, "failed", ex, flush=True)
         json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), separators=(",", ":"))
 
+def run_juz(rec, tag, juzs):
+    """A mushaf with one file per juz: find which ayahs a file holds and where each surah starts in it, then every surah is
+    cut out (between pauses) and aligned like a surah file. -> data/parts/<rec>__<tag>.json, joined by merge_juz.py"""
+    from mp3toc import toc_offsets
+    J = json.load(open("quran.json"))["j"]; ay = [(s, a) for s in range(1, 115) for a in range(1, len(QPC[s - 1]) + 1)]
+    src = json.load(open(f"data/{rec}_src.json")); os.makedirs("data/parts", exist_ok=True); out = {}
+    for jz in juzs:
+        t0 = time.time()
+        try:
+            u = src[str(jz)]["u"]; data = get(u); x = decode(data); describe(u, data) if jz == juzs[0] else None
+            em = emissions(x); T = em.shape[0]; hyp, hf = greedy(em); rms = rms_frames(x); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
+            inj = [i for i, (s, a) in enumerate(ay) if J[s - 1][a - 1] == jz]; ext = list(range(max(0, inj[0] - 12), min(len(ay), inj[-1] + 13)))   # juz limits differ a little between mushafs
+            R, own = [], []
+            for i in ext:
+                for w in words(*ay[i]):
+                    for ch in w: R.append(ch); own.append(i)
+            r = edlib.align(hyp, "".join(R), mode="HW", task="path"); hi, ri = 0, r["locations"][0][0]; at = [None] * len(R)
+            for num, op in re.findall(r"(\d+)([=XIDM])", r["cigar"]):
+                n = int(num)
+                if op == "=":
+                    if n >= 3:
+                        for k in range(n): at[ri + k] = hf[hi + k]
+                    hi += n; ri += n
+                elif op in "XM": hi += n; ri += n
+                elif op == "I": hi += n
+                else: ri += n
+            fr = {i: [] for i in ext}; ln = {i: 0 for i in ext}
+            for k, i in enumerate(own):
+                ln[i] += 1
+                if at[k] is not None: fr[i].append((k, at[k]))
+            heard = [i for i in ext if len(fr[i]) >= .4 * ln[i]]
+            if not heard: raise ValueError("nothing of this juz is heard")
+            lo, hi_ = heard[0], heard[-1]; gaps = [ay[i] for i in range(lo, hi_ + 1) if len(fr[i]) < .2 * ln[i]]
+            print(f"juz {jz}: {T / FPS:.0f}s, ayahs {ay[lo]} - {ay[hi_]} (mushaf: {ay[inj[0]]} - {ay[inj[-1]]}), letters misheard {r['editDistance'] / max(1, len(hyp)):.2f}, hardly heard: {gaps[:15]}", flush=True)
+            groups = []
+            for i in range(lo, hi_ + 1):
+                s, a = ay[i]
+                if groups and groups[-1][0] == s: groups[-1][2] = a; groups[-1][4] = i
+                else: groups.append([s, a, a, i, i])
+            first = lambda i: next((fr[k][0][1] for k in range(i, hi_ + 1) if fr[k]), T); last = lambda i: next((fr[k][-1][1] for k in range(i, lo - 1, -1) if fr[k]), 0)
+            def pause(f0, f1, back=False):   # the first (last) quiet stretch of 0.2 s or more
+                run = 0; rngs = []
+                for f in range(max(0, f0), min(T, f1)):
+                    if rms[min(f, len(rms) - 1)] < thr: run += 1
+                    else:
+                        if run >= 10: rngs.append((f - run, f))
+                        run = 0
+                if run >= 10: rngs.append((min(T, f1) - run, min(T, f1)))
+                return (rngs[-1] if back else rngs[0]) if rngs else None
+            st = []
+            for g, (s, a1, a2, i1, i2) in enumerate(groups):
+                f = first(i1)
+                if g == 0:
+                    if a1 == 1: st.append(0)
+                    else: q = pause(f - 200, f - 2, True); st.append(max(0, q[1] - 8 if q else f - 15))
+                else: l = last(groups[g - 1][4]); q = pause(l + 2, f - 2); st.append(min(q[0] + 12, q[1] - 2) if q else min(l + 12, max(l + 1, f - 5)))
+            parts = {}
+            for g, (s, a1, a2, i1, i2) in enumerate(groups):
+                f0 = st[g]; f1 = st[g + 1] if g + 1 < len(groups) else min(T, last(i2) + 250); ep = em[f0:f1]; xp = x[f0 * 320:f1 * 320]
+                sg, wt, sc, sim, rp = align_surah(xp, s, a1, a2, ep)
+                if s == 1 and a1 == 1:
+                    alt = align_surah(xp, s, 2, a2, ep)
+                    if float(np.mean(alt[2])) > float(np.mean(sc)) + .03: a1 = 2; sg, wt, sc, sim, rp = alt; print("   al-Fatihah: the basmala is not heard", flush=True)
+                sg, wt, rp = shift_times(sg, wt, rp, f0 / FPS)
+                parts[str(s)] = {"a": [a1, a2], "segs": sg, "w": wt, "q": round(float(np.mean(sc)), 3), "sim": round(sim, 3)}
+                if rp: parts[str(s)]["r"] = [k or [] for k in rp]
+                print(f"   {s}:{a1}-{a2} at {f0 / FPS:.1f}-{f1 / FPS:.1f}s ok q {parts[str(s)]['q']} sim {parts[str(s)]['sim']}", flush=True)
+            e = {"u": u, "dur": round(len(x) / SR, 2), "sz": len(data), "p": parts}
+            if u.lower().endswith(".mp3") and data[4:8] != b"ftyp":
+                tc, why = toc_offsets(data); print("   seek table:", why, flush=True)
+                if tc: e["toc"], e["td"] = tc
+            out[str(jz)] = e; print(f"juz {jz} done in {time.time() - t0:.0f}s", flush=True)
+        except Exception as ex:
+            import traceback; traceback.print_exc(); print("juz", jz, "failed", ex, flush=True)
+        json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), separators=(",", ":"))
+
 def run_head(rec, tag, surahs):
     """Re-do only the opening of surahs already aligned (data/<rec>.json): the isti'adha / basmala is found and
     aligned with the ayahs up to the first ayah start heard plainly (choose_opening); those ayahs are cut again.
@@ -842,6 +918,7 @@ def run_reptest(rid, surahs, per_surah=40):
     if terr: e = np.array(terr); print(f"word starts after the repeat: bias {np.median(e):+.3f}s |err| median {np.median(abs(e)):.3f} p90 {np.percentile(abs(e), 90):.3f}", flush=True)
 
 if MODE == "surah": run_surah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
+elif MODE == "juz": run_juz(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "audit": run_audit(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "enh": run_enh(sys.argv[2], [int(v) for v in sys.argv[3].split(",") if v])
 elif MODE == "hyp": run_hyp(sys.argv[2], [int(v) for v in sys.argv[3].split(",") if v])

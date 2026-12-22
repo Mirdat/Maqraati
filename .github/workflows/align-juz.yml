@@ -1,0 +1,50 @@
+name: Align a mushaf with one file per juz
+on:
+  workflow_dispatch:
+    inputs:
+      rec: {required: true}
+permissions: {contents: write}
+jobs:
+  src:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/juz_src.py ${{ inputs.rec }}
+      - uses: actions/upload-artifact@v4
+        with: {name: src, path: data/*_src.json}
+  align:
+    needs: src
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        j: ["1,16", "2,17", "3,18", "4,19", "5,20", "6,21", "7,22", "8,23", "9,24", "10,25", "11,26", "12,27", "13,28", "14,29", "15,30"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - uses: actions/download-artifact@v4
+        with: {name: src, path: data}
+      - run: python3 scripts/align2.py juz ${{ inputs.rec }} "j${{ strategy.job-index }}" "${{ matrix.j }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "${{ inputs.rec }}-j${{ strategy.job-index }}", path: data/parts/}
+  merge:
+    needs: align
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/download-artifact@v4
+        with: {path: parts, pattern: "${{ inputs.rec }}-*"}
+      - run: python3 scripts/merge_juz.py ${{ inputs.rec }}
+      - run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git commit -q -m "Aligned ayahs and words (juz files): ${{ inputs.rec }}"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 30 + 10)); done
