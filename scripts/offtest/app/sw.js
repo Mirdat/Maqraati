@@ -1,0 +1,2 @@
+self.addEventListener("install",e=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(clients.claim()));
+self.addEventListener("fetch",e=>{if(e.request.url.includes("8802"))e.respondWith((async()=>{const m=await caches.match(e.request.url,{ignoreVary:true});const cl=await clients.matchAll({includeUncontrolled:true});cl.forEach(c=>c.postMessage("range "+e.request.headers.get("range")+" hit "+!!m+" "+(m&&m.type)));return m||fetch(e.request)})())});

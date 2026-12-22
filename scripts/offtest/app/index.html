@@ -1,0 +1,7 @@
+<audio id=a preload=auto></audio><script>
+window.go=async()=>{await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(r=>navigator.serviceWorker.addEventListener("controllerchange",r));
+const c=await caches.open("x");for(const n of ["v.mp3","v.m4a"]){const u="http://127.0.0.1:8802/"+n;await c.put(u,await fetch(u,{mode:"no-cors"}))}return (await navigator.storage.estimate()).usage}
+window.t=async(T,f)=>{const a=document.getElementById("a"),L=[];a.src="http://127.0.0.1:8802/"+(f||"v.mp3");a.onerror=()=>L.push("err "+a.error.code+" "+a.error.message);await new Promise(r=>{a.onloadedmetadata=r;setTimeout(r,8000)});a.muted=true;const q=performance.now();
+a.currentTime=T;await a.play().catch(e=>L.push(""+e));await new Promise(r=>{const i=setInterval(()=>{if(a.currentTime>T+.05){clearInterval(i);r()}},20);setTimeout(r,20000)});L.push("start after "+Math.round(performance.now()-q)+"ms");let pb=a.webkitAudioDecodedByteCount,pt=a.currentTime,hist=[];const e=performance.now()+13000;
+while(performance.now()<e){await new Promise(r=>setTimeout(r,100));const b=a.webkitAudioDecodedByteCount,t=a.currentTime;hist.push([t,(b-pb)/(t-pt)]);pb=b;pt=t}a.pause();const mx=Math.max(...hist.map(h=>h[1])),tr=[];for(let i=1;i<hist.length;i++){const x=hist[i-1][1]>mx*.45,y=hist[i][1]>mx*.45;if(x!==y)tr.push((y?"+":"-")+hist[i][0].toFixed(2))}L.push("dur "+a.duration.toFixed(1)+" changes "+tr.join(" "));return L}
+</script>

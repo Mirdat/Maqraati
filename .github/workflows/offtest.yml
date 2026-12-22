@@ -1,0 +1,17 @@
+name: Audio saved unread (opaque) - does Chrome seek in it correctly
+on: {workflow_dispatch: }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q playwright numpy && (playwright install chrome --with-deps >/dev/null 2>&1 || true)
+      - run: |
+          mkdir -p /tmp/aud && python3 - <<'P'
+          import numpy as np
+          rng=np.random.default_rng(1); sr=22050; f=open('/tmp/p.raw','wb')
+          for s in range(5400): f.write(((rng.standard_normal(sr)*6000).astype(np.int16) if (s//3)%2 else np.zeros(sr,np.int16)).tobytes())
+          P
+          ffmpeg -loglevel error -y -f s16le -ar 22050 -ac 1 -i /tmp/p.raw -q:a 1 /tmp/aud/v.mp3; ffmpeg -loglevel error -y -i /tmp/aud/v.mp3 -c:a aac -b:a 64k /tmp/aud/v.m4a
+          CHROME=1 python3 -u scripts/offtest/test.py
