@@ -1,5 +1,5 @@
 name: Check repeat finder v6 (synthetic i'adah + real recitations)
-# run 6: what the model hears in Ahmad Talib's files (lowest q)
+# run 7: what the model hears in Muhammad Ayyub's files (partial or low q)
 on:
   workflow_dispatch:
   push:
@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         job:
-          - {name: hyp-talib-b, cmd: "hyp talib 68,98,52,106,95,103"}
+          - {name: hyp-ayyub-a, src: '2', cmd: "hyp ayyub 18,27,51,53"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,6 +26,8 @@ jobs:
         with:
           name: qarafi_src
           path: data/qarafi_src.json
+      - if: matrix.job.src == '2'
+        run: python3 scripts/haramain_src.py ayyub 26 scripts/ayyub_pages.txt | tail -1
       - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
       - uses: actions/cache@v4
         with:
