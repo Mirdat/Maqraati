@@ -206,6 +206,12 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 .rcb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;margin-top:14px}
 .rcx{display:grid;justify-items:center;gap:4px;min-width:84px;color:var(--pri)}.rcx>span{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center}.rcx svg{width:21px;height:21px}.rcx small{font-size:13px;color:var(--mute);line-height:1.2}.rcx:disabled{opacity:.35}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.w.bad{color:var(--red);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--red) 55%,transparent);text-decoration-thickness:2px;text-underline-offset:.28em}
+.mq1 .w.bad,.mqp .w.bad{text-decoration:none;border-radius:8px;background:color-mix(in srgb,var(--red) 13%,transparent)}.mq1 .w.bad.hw,.mqp .w.bad.hw{background:var(--hi)}
+#rText .w.hw{background:var(--hi);border-radius:8px}
+.chips button.rv{border-color:var(--red);color:var(--red)}.chips button.rv.cur{background:var(--red);color:#fff}
+.asl{text-align:center;font-size:14px;color:var(--mute);margin:10px 4px 0}.asl.bad{color:var(--red);font-weight:500}.asl.ok{color:var(--gold);font-weight:500}
+.asc{margin:12px 0 0;padding:14px 16px}.asc b{font-size:16px}.asc p{margin:4px 0 12px;font-size:14px;color:var(--mute);line-height:1.6}.asp{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin:12px 0 8px}.asp i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s}
 .recbtn.on svg{display:none}.recbtn.on::before{content:"";width:24px;height:24px;border-radius:6px;background:#fff}
 .recbtn{width:76px;height:76px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;gap:0;box-shadow:0 14px 30px -12px rgba(200,73,63,.7);font-weight:600;font-size:14px;position:relative}
 .recbtn svg{width:32px;height:32px}
@@ -270,6 +276,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
     <div class="meta"><span id="rMeta"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" id="rName"></span></div>
     <div class="verse" id="rText"></div>
   </div></div>
+  <div id="asrBox"></div>
   <div class="row">
     <button class="btn ghost" id="rPick"><span class="L-en">Add several files</span><span class="L-ar">إضافة عدة ملفات</span></button>
     <button class="btn ghost" id="rDel"><span class="L-en">Delete</span><span class="L-ar">حذف</span></button>
@@ -421,7 +428,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-22.5";
+const APP_V="2026-12-22.6";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -806,7 +813,7 @@ class Player{
     if(typeof u==="object"){this.seg=u;const p=pos(A);
       /* the next ayah starts where the last one stopped (same file): carry on from here, so there is no seek and no gap */
       if(!(A.getAttribute("src")===u.u&&A.readyState>=2&&!A._hold&&p>=u.st-1.2&&p<=u.st+.2)){await loadAt(A,u.u,u.st,u);if(this.P!==P)return}}
-    else{this.seg=null;setSrc(u);wordTimes(r,s,a).then(w=>{const c=P.list[P.i];if(this.P===P&&c&&c.s===s&&c.a===a){if(w&&Array.isArray(w[0])){this.wr=w;this.wt=null}else{this.wt=w;this.wr=null}this.hlKey=null}})}
+    else{this.seg=null;setSrc(u);(r.id==="me"?ASRX.times(s,a):wordTimes(r,s,a)).then(w=>{const c=P.list[P.i];if(this.P===P&&c&&c.s===s&&c.a===a){if(w&&Array.isArray(w[0])){this.wr=w;this.wt=null}else{this.wt=w;this.wr=null}this.hlKey=null}})}
     if(!A._hold)A.playbackRate=this.S.speed;
     try{await A.play()}catch(e){this.icon(false)}
     if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());
@@ -850,7 +857,7 @@ class Player{
     this.$("pinfo").textContent=`${s}:${a} · ${T("Page","صفحة")} ${pg} · ${T("Juz","جزء")} ${Q.j[s-1][a-1]}`;
     this.$("sname").textContent="سورة "+Q.s[s-1][0];
     const box=this.$("verse"),tok=this.tok=(this.tok||0)+1;this.hlKey=null;
-    (S.page?renderPage(box,pg,gid(s,a)):renderAyah(box,s,a)).then(()=>{if(tok===this.tok&&S.page)box.querySelector(".cur")?.scrollIntoView({block:"nearest",behavior:"smooth"})});
+    (S.page?renderPage(box,pg,gid(s,a)):renderAyah(box,s,a)).then(()=>{if(tok===this.tok&&this.fixed)markBad(box,s,a);if(tok===this.tok&&S.page)box.querySelector(".cur")?.scrollIntoView({block:"nearest",behavior:"smooth"})});
     this.$("tr").classList.toggle("hidden",!S.tr||LANG==="ar");
     this.$("tr").innerHTML=`<b>${a}.</b> ${esc(Q.e[s-1][a-1])}`;
   }
@@ -859,10 +866,8 @@ class Player{
   hlWord(f,du){const P=this.P;if(!P)return;const{s,a}=P.list[P.i]||{};if(!s)return;const box=this.$("verse");
     const wt=(this.seg&&this.seg.w)||this.wt||null,ev=(this.seg&&this.seg.r)||this.wr||null;
     const key=`${s}:${a}:${box.className}:${box._tok}:${wt?wt.length:0}:${ev?ev.length:0}`;
-    if(this.hlKey!==key){this.hlKey=key;const g=gid(s,a),qcf=/mq/.test(box.className);
-      let els=[...box.querySelectorAll(box.querySelector(".w[data-g]")?`.w[data-g="${g}"]`:".w")];
-      if(qcf&&els.length>1)els=els.slice(0,-1);            /* the ayah-number glyph */
-      if(qcf&&QUARTER.has(g)&&els.length>1)els=els.slice(1); /* ۞ before the first word */
+    if(this.hlKey!==key){this.hlKey=key;
+      const els=wordEls(box,s,a);
       const toks=Q.t[s-1][a-1].split(/\s+/).filter(t=>/[\u0621-\u064A]/.test(t));
       const w=toks.length===els.length?toks.map(t=>t.replace(/[^\u0621-\u064A]/g,"").length+1):els.map(()=>1);
       const tot=w.reduce((x,y)=>x+y,0);let c=0;this.hl={els,cum:w.map(x=>(c+=x)/tot),cur:-1,wt:wt&&wt.length?wt:null,ev:ev&&ev.length?ev:null,nw:ev?Math.max(...ev.map(e=>e[1]))+1:(wt?wt.length:0)}}
@@ -875,6 +880,12 @@ class Player{
     else{const lead=du>2?.12/du:0,tail=du>2?.3/du:0,ff=(f-lead)/Math.max(.01,1-lead-tail);i=H.cum.findIndex(c=>ff<c);if(i<0)i=H.els.length-1;if(ff<0)i=0}
     if(i!==H.cur){if(H.cur>=0&&H.els[H.cur])H.els[H.cur].classList.remove("hw");const el=H.els[i];el.classList.add("hw");H.cur=i;followWord(el)}}
 }
+/* the elements of an ayah's words (mushaf font or plain text), without the ayah number and ۞ */
+function wordEls(box,s,a){const g=gid(s,a),qcf=/mq/.test(box.className);
+  let els=[...box.querySelectorAll(box.querySelector(".w[data-g]")?`.w[data-g="${g}"]`:".w")];
+  if(qcf&&els.length>1)els=els.slice(0,-1);            /* the ayah-number glyph */
+  if(qcf&&QUARTER.has(g)&&els.length>1)els=els.slice(1); /* ۞ before the first word */
+  return els}
 /* keep the highlighted word on screen: follow it down long ayahs and pages (paused for a moment after you scroll yourself) */
 let userScrollAt=0;["touchmove","wheel"].forEach(ev=>addEventListener(ev,()=>{userScrollAt=Date.now()},{passive:true}));
 function followWord(el){if(document.hidden||Date.now()-userScrollAt<4000||!el.isConnected)return;
@@ -1101,9 +1112,9 @@ function recInit(){
   $("surahProg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;const s=+b.dataset.s;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged();tab("record")};
   $("pFilter").onclick=e=>{const b=e.target.closest("[data-f]");if(b){pf=b.dataset.f;renderProgress()}};
   $("rPick").onclick=()=>$("pickIn").click();
-  $("rMine").onclick=async()=>{const u=await Store.url("me",C.rec.s,C.rec.a);if(!u)return;if(active)active.stop(false);A2._o=0;A2._hold=0;A2.muted=false;A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")))};
-  $("rRef").onclick=async()=>{const r=reciters().find(x=>x.id===C.listen.reciter)||reciters()[0];if(!r)return toast(T("Add a reciter in the menu to compare","أضف قارئًا من القائمة للمقارنة"));const u=await srcOf(r,C.rec.s,C.rec.a);if(!u)return toast(T(`${r.name} has no file for this ayah`,`لا يوجد ملف لهذه الآية عند ${r.name}`));if(active)active.stop(false);refPlay(u)};
-  $("rDel").onclick=async()=>{const b=$("rDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("Tap again to delete","اضغط مرة أخرى للحذف");return}b.dataset.sure="";b.textContent=T("Delete","حذف");await Store.del("me",C.rec.s,C.rec.a);IDB.del(`meo:${C.rec.s}:${C.rec.a}`);fxDrop(C.rec.s,C.rec.a);toast(T("Recording deleted","حُذف التسجيل"));recShow()};
+  $("rMine").onclick=async()=>{const u=await Store.url("me",C.rec.s,C.rec.a);if(!u)return;if(active)active.stop(false);const{s,a}=C.rec;clearTimeout(refT);clearInterval(segT2);A2.onended=null;A2._o=0;A2._hold=0;A2.muted=false;A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")));recHl(s,a,await ASRX.times(s,a))};
+  $("rRef").onclick=async()=>{const r=reciters().find(x=>x.id===C.listen.reciter)||reciters()[0];if(!r)return toast(T("Add a reciter in the menu to compare","أضف قارئًا من القائمة للمقارنة"));const u=await srcOf(r,C.rec.s,C.rec.a);if(!u)return toast(T(`${r.name} has no file for this ayah`,`لا يوجد ملف لهذه الآية عند ${r.name}`));if(active)active.stop(false);const{s,a}=C.rec;refPlay(u);const w=typeof u==="object"?(u.r&&u.r.length?u.r:u.w):await wordTimes(r,s,a);recHl(s,a,w&&w.length?(Array.isArray(w[0])?w:w.map((t,i)=>[t,i])):null)};
+  $("rDel").onclick=async()=>{const b=$("rDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("Tap again to delete","اضغط مرة أخرى للحذف");return}b.dataset.sure="";b.textContent=T("Delete","حذف");await Store.del("me",C.rec.s,C.rec.a);IDB.del(`meo:${C.rec.s}:${C.rec.a}`);ASRX.drop(C.rec.s,C.rec.a);fxDrop(C.rec.s,C.rec.a);toast(T("Recording deleted","حُذف التسجيل"));recShow()};
   $("rChips").onclick=e=>{const b=e.target.closest("button");if(b){C.rec.s=+b.dataset.s;C.rec.a=+b.dataset.a;saveCfg();recShow()}};
   $("rGo").onclick=()=>{const s=C.rec.surah,l=Store.list("me",s);if(!l.length)return;Object.assign(C.voice,{mode:"surah",surah:s,from:l[0],to:l[l.length-1]});saveCfg();tab("voice")};
 }
@@ -1129,13 +1140,13 @@ async function recShow(){
   $("rPos").textContent=T(`of ${L.length}`,`من ${L.length}`);
   $("rPrev").disabled=i<=0;$("rNext").disabled=i>=L.length-1;
   $("rMeta").textContent=`${s}:${a} · ${T("Page","صفحة")} ${Q.p[s-1][a-1]}`;$("rName").textContent="سورة "+Q.s[s-1][0];
-  renderAyah($("rText"),s,a);
-  const has=Store.has("me",s,a);
+  const has=Store.has("me",s,a);recHlStop();
+  renderAyah($("rText"),s,a).then(()=>{if(C.rec.s===s&&C.rec.a===a&&Store.has("me",s,a))markBad($("rText"),s,a)});ASRX.box();
   $("rMine").disabled=!has;$("rDel").disabled=!has;$("rDel").dataset.sure="";$("rDel").textContent=T("Delete","حذف");
   if(!(mr&&mr.state==="recording")&&CAN_MIC)$("recLbl").textContent=has?T("Re-record","إعادة التسجيل"):T("Record","تسجيل");
   if(!(mr&&mr.state==="recording")){$("recState").textContent=has?T("✓ Recorded","✓ مسجَّلة"):(CAN_MIC?T("Tap to record","اضغط للتسجيل"):T("Tap Import and pick the recording for this ayah","اضغط استيراد واختر تسجيل هذه الآية"));$("recState").className="recstate"+(has?" ok":"")}
   const multi=new Set(L.map(x=>x.s)).size>1;
-  $("rChips").innerHTML=recd.length?recd.map(x=>`<button data-s="${x.s}" data-a="${x.a}" class="${x.s===s&&x.a===a?"cur":""}">${multi?x.s+":":""}${x.a}</button>`).join(""):`<span class="note" style="margin:0">${T("Nothing yet.","لا شيء بعد.")}</span>`;
+  $("rChips").innerHTML=recd.length?recd.map(x=>`<button data-s="${x.s}" data-a="${x.a}" class="${x.s===s&&x.a===a?"cur":""}${ASRX.nbad(x.s,x.a)?" rv":""}">${multi?x.s+":":""}${x.a}</button>`).join(""):`<span class="note" style="margin:0">${T("Nothing yet.","لا شيء بعد.")}</span>`;
   $("rGo").disabled=!recd.length;
 }
 let pf="started";
@@ -1149,13 +1160,73 @@ function renderProgress(){
   $("pFilter").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===pf));
   $("surahProg").innerHTML=rows.length?rows.map(([s,n])=>{const pc=Math.round(n/N(s)*100);return `<button data-s="${s}"><span class="no">${s}</span><span><span class="nm"><span>${esc(sName(s))} <small style="color:var(--mute);font-weight:400">${n}/${N(s)}</small></span>${LANG==="ar"?"":`<span class="ar">${esc(Q.s[s-1][0])}</span>`}</span><span class="sb"><i style="width:${pc}%"></i></span></span><span class="pc${pc===100?" full":""}">${pc}%</span></button>`}).join(""):`<div class="empty"><p>${T("No recordings yet. Start in the Record tab, or tap “All 114”.","لا توجد تسجيلات بعد. ابدأ من تبويب التسجيل، أو اضغط «الكل».")}</p></div>`;
 }
+/* ---------- the listener: hears your own recordings on the phone, times every word, marks words to check ---------- */
+const CAN_ASR=!IN_ART&&"caches"in window&&typeof Worker!=="undefined"&&typeof WebAssembly==="object"&&typeof BigInt64Array!=="undefined";
+const ASRX={W:null,mem:{},have:false,dl:-1,q:[],cur:null,total:0,doneN:0,idle:0,wait:{},id:0,
+  async init(){try{for(const k of[...Store.k]){const m=/^mw:(\d+):(\d+)$/.exec(k);if(m){const v=await IDB.get(k);if(v&&v.v>=1)this.mem[m[1]+":"+m[2]]=v}}}catch(e){}
+    if(!CAN_ASR)return;try{const c=await caches.open("maqrati-asr");const n=(await c.keys()).filter(r=>/model\.onnx\.0\d$/.test(r.url)).length;this.have=n>=3;this.part=n}catch(e){}
+    if(this.have)setTimeout(()=>this.old(),3000)},
+  get(s,a){return this.mem[s+":"+a]||null},
+  nbad(s,a){const r=this.get(s,a);return r&&r.clear?Object.keys(r.bad).length:0},
+  async times(s,a){const r=this.get(s,a);return r&&r.ev&&r.ev.length?r.ev:null},
+  drop(s,a){delete this.mem[s+":"+a];IDB.del(`mw:${s}:${a}`);Store.k.delete(`mw:${s}:${a}`)},
+  /* recordings made before the listener was there (or by an older version of it) */
+  old(){let n=0;for(const k of Store.k){const m=/^me:(\d+):(\d+)$/.exec(k);if(m&&!this.mem[m[1]+":"+m[2]]&&this.add(+m[1],+m[2],true))n++}return n},
+  add(s,a,back){if(!CAN_ASR||!this.have)return false;if(this.cur&&this.cur.s===s&&this.cur.a===a){this.cur.again=true;return false}this.q=this.q.filter(x=>x.s!==s||x.a!==a);
+    if(back)this.q.push({s,a,back});else this.q.unshift({s,a});if(!this.cur){this.total=this.q.length;this.doneN=0}else this.total=this.doneN+1+this.q.length;this.run();return true},
+  worker(){if(this.W)return this.W;const w=this.W=new Worker("asr/worker.js");
+    w.onmessage=e=>{const m=e.data;if(m.t==="dl"){this.dl=m.p;this.box();return}const k=m.t==="res"||(m.t==="err"&&m.id)?m.id:"load";const p=this.wait[k];if(!p)return;delete this.wait[k];m.t==="err"?p.rej(new Error(m.m)):p.res(m.r)};
+    w.onerror=e=>{const all=this.wait;this.wait={};this.kill();Object.values(all).forEach(p=>p.rej(new Error("worker")))};return w},
+  kill(){clearTimeout(this.idle);if(this.W)this.W.terminate();this.W=null},
+  ask(m,id,tr){return new Promise((res,rej)=>{this.wait[id]={res,rej};this.worker().postMessage(m,tr||[])})},
+  async download(){if(this.dl>=0)return;this.dl=0;this.err="";this.box();try{await this.ask({t:"load",dl:true},"load");this.have=true;this.dl=-1;toast(T("Ready — it is now listening to your recordings","جاهز — يستمع الآن إلى تسجيلاتك"));this.old();this.sleep()}
+    catch(e){this.dl=-1;this.kill();this.err=navigator.onLine?T("The download stopped. Tap to continue.","توقّف التنزيل. اضغط للمتابعة."):T("No internet. Try again when you are online.","لا يوجد إنترنت. حاول عند الاتصال.")}this.box()},
+  sleep(){clearTimeout(this.idle);this.idle=setTimeout(()=>{if(!this.cur&&!this.q.length&&this.dl<0)this.kill()},45000)},
+  async run(){if(this.cur||!this.q.length)return;
+    if(mr&&mr.state==="recording"){setTimeout(()=>this.run(),1500);return}      /* do not slow the phone down while recording */
+    const j=this.cur=this.q.shift(),{s,a}=j;this.box();
+    try{const b=await IDB.get(`meo:${s}:${a}`)||await IDB.get(`me:${s}:${a}`);
+      if(b){const{y}=await decode(b,16000),x=new Float32Array(y),id="r"+(++this.id);const r=await this.ask({t:"go",id,x,text:Q.t[s-1][a-1],s,a},id,[x.buffer]);
+        if(!j.again&&Store.has("me",s,a)){this.mem[s+":"+a]=r;await IDB.put(`mw:${s}:${a}`,r);Store.k.add(`mw:${s}:${a}`);this.fails=0;
+          const n=this.nbad(s,a),here=C.rec.s===s&&C.rec.a===a;if(here)recShow();else if(!j.back)toast(!r.clear?T(`${sName(s)} ${a}: not heard clearly`,`${sName(s)} ${a}: لم تُسمع القراءة بوضوح`):n?T(`${sName(s)} ${a}: ${n} word(s) to check`,`${sName(s)} ${a}: ${n===1?"كلمة تحتاج":n===2?"كلمتان تحتاجان":n+" كلمات تحتاج"} إلى مراجعة`):T(`${sName(s)} ${a}: ✓`,`${sName(s)} ${a}: ✓`));
+          if(active&&active.fixed&&active.P&&active.P.list[active.P.i]&&active.P.list[active.P.i].s===s&&active.P.list[active.P.i].a===a){active.wr=r.ev;active.wt=null;active.hlKey=null;markBad(active.$("verse"),s,a)}}}}
+    catch(e){this.kill();if(String(e.message)==="nomodel"){this.have=false;this.q=[]}else if((this.fails=(this.fails||0)+1)>=3)this.q=[]}
+    this.cur=null;this.doneN++;if(j.again)this.add(s,a);this.box();if(this.q.length)setTimeout(()=>this.run(),30);else this.sleep()},
+  /* what the record tab says under the ayah */
+  box(){const el=$("asrBox");if(!el)return;if(!CAN_ASR){el.innerHTML="";return}
+    const{s,a}=C.rec,r=this.get(s,a),has=Store.has("me",s,a);
+    if(!this.have){if(this.dl>=0){const p=Math.round(this.dl*100);if(!el.querySelector(".asp"))el.innerHTML=`<div class="card asc"><b>${T("Downloading…","جارٍ التنزيل…")}</b><div class="asp"><i></i></div><p style="margin:0">${T("Keep the app open.","أبقِ التطبيق مفتوحًا.")} <span></span></p></div>`;el.querySelector(".asp i").style.width=p+"%";el.querySelector("p span").textContent=p+"%";return}
+      el.innerHTML=`<div class="card asc"><b>${T("Exact highlight and mistake check","تظليل دقيق وتنبيه على الأخطاء")}</b><p>${T("The app listens to your recordings on this phone: it highlights each word as you read it and marks in red the words that may be wrong. Your recordings are not sent anywhere.","يستمع التطبيق إلى تسجيلاتك داخل هاتفك، فيظلّل كل كلمة وقت قراءتها، ويلوّن بالأحمر ما قد يكون فيه خطأ. لا تُرسل تسجيلاتك إلى أي مكان.")}</p>${this.err?`<p style="color:var(--red)">${esc(this.err)}</p>`:""}<button class="btn gold wide">${this.part?T("Continue the download","متابعة التنزيل"):T("Download once (132 MB)","تنزيل مرة واحدة (132 م.ب)")}</button></div>`;
+      el.querySelector("button").onclick=()=>this.download();return}
+    const here=this.cur&&this.cur.s===s&&this.cur.a===a||this.q.some(x=>x.s===s&&x.a===a);let h="";
+    if(has&&here)h=`<p class="asl">${T("Listening to this recording…","جارٍ الاستماع إلى هذا التسجيل…")}</p>`;
+    else if(has&&r){const n=this.nbad(s,a);h=!r.clear?`<p class="asl bad">${T("This recording was not heard clearly. Record it again closer to the microphone, and check that it is this ayah.","لم تُسمع القراءة بوضوح. أعد التسجيل قرب الميكروفون، وتأكد أنها هذه الآية.")}</p>`
+      :n?`<p class="asl bad">${T(`${n} word(s) in red may be wrong. Listen again and compare with the reciter.`,`${n===1?"كلمة بالأحمر":n===2?"كلمتان بالأحمر":n+" كلمات بالأحمر"} قد يكون فيها خطأ. استمع وقارن بالقارئ.`)}</p>`
+      :`<p class="asl ok">${T("✓ No mistake noticed","✓ لم يُلحظ خطأ")}</p>`;
+      h+=`<p class="note" style="text-align:center;margin-top:2px">${T("An automatic hint. It does not replace your teacher.","تنبيه آلي لا يُغني عن المعلّم.")}</p>`}
+    if(this.cur&&this.total>1&&!(here&&this.total<2))h+=`<p class="note" style="text-align:center">${T(`Checking your recordings: ${Math.min(this.total,this.doneN+1)} of ${this.total}`,`مراجعة تسجيلاتك: ${Math.min(this.total,this.doneN+1)} من ${this.total}`)}</p>`;
+    el.innerHTML=h}
+};
+/* red words: from the last time each word was read, so a word you went back and corrected is not marked */
+function markBad(box,s,a){const r=ASRX.get(s,a),els=wordEls(box,s,a);els.forEach(e=>e.classList.remove("bad"));if(!r||!r.clear||!els.length)return;
+  for(const k in r.bad){const i=r.n===els.length?+k:Math.min(els.length-1,Math.round(+k*(els.length-1)/Math.max(1,r.n-1)));els[i].classList.add("bad")}}
+/* record tab: highlight while my recording, or the reciter, plays */
+let recRaf=0,recCur=null;
+function recHlStop(){cancelAnimationFrame(recRaf);if(recCur)recCur.classList.remove("hw");recCur=null}
+function recHl(s,a,ev){recHlStop();if(!ev||!ev.length)return;const box=$("rText"),n=Math.max(...ev.map(e=>e[1]))+1,nw=Math.max(n,ASR_N(s,a));let t0=Date.now(),key=null,els=[];
+  const step=()=>{if(C.rec.s!==s||C.rec.a!==a||$("t-record").classList.contains("hidden"))return recHlStop();
+    if(A2.ended||(A2.paused&&Date.now()-t0>4000))return recHlStop();
+    if(!A2.paused){t0=Date.now();if(key!==box._tok+box.className){key=box._tok+box.className;els=wordEls(box,s,a)}const t=pos(A2)+HL_LEAD;let j=0;while(j+1<ev.length&&ev[j+1][0]<=t)j++;const k=ev[j][1],el=els[nw===els.length?k:Math.min(els.length-1,Math.round(k*(els.length-1)/Math.max(1,nw-1)))];
+      if(el!==recCur){if(recCur)recCur.classList.remove("hw");recCur=el;if(el){el.classList.add("hw");followWord(el)}}}
+    recRaf=requestAnimationFrame(step)};recRaf=requestAnimationFrame(step)}
+const ASR_N=(s,a)=>Q.t[s-1][a-1].split(/\s+/).filter(t=>/[\u0621-\u064A\u0671]/.test(t)).length;
 /* ---------- recording clean-up: filter, noise gate, trim breath/silence, normalise ---------- */
 async function decode(blob,SR=22050){const buf=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer());return{y:buf.getChannelData(0),SR}}
 async function applyFx(blob){const fx=C.rec.fx||"studio";if(fx==="off")return blob;try{const r=await decode(blob);return wavBlob(await voiceFx(r.y,r.SR,fx),r.SR)}catch(e){return blob}}
 async function prepRec(blob){
   let orig=blob;if(C.rec.clean!==false){try{const r=await cleanAudio(blob);if(r)orig=wavBlob(r.y,r.SR)}catch(e){}}
   return{orig,out:await applyFx(orig)}}
-async function putRec(s,a,blob){await fxDrop(s,a);const p=await prepRec(blob);await IDB.put(`meo:${s}:${a}`,p.orig);await Store.put("me",s,a,p.out)}
+async function putRec(s,a,blob){await fxDrop(s,a);const p=await prepRec(blob);await IDB.put(`meo:${s}:${a}`,p.orig);await Store.put("me",s,a,p.out);ASRX.drop(s,a);ASRX.add(s,a)}
 let refxBusy=false;
 function syncFx(){document.querySelectorAll("[data-fx]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")))}
 const fxMem={};
@@ -1285,7 +1356,7 @@ function applyHash(){const h=location.hash.slice(1);if(!h)return false;const q=n
   players.listen=new Player("listen",document.querySelector('[data-player="listen"]'));
   players.voice=new Player("voice",document.querySelector('[data-player="voice"]'));
   recInit();applyQs();
-  await Store.init();await Store.loadT();
+  await Store.init();await Store.loadT();await ASRX.init();
   const fromUrl=applyHash();
   Object.values(players).forEach(p=>p.render());
   if(!fromUrl&&C.ui&&C.ui.tab&&C.ui.tab!=="listen")tab(C.ui.tab);
@@ -1300,7 +1371,7 @@ function applyHash(){const h=location.hash.slice(1);if(!h)return false;const q=n
     try{const t=await(await fetch("./index.html?u="+Date.now(),{cache:"no-store"})).text();const m=/const APP_V="([^"]+)"/.exec(t);
       if(!m||m[1]===APP_V)return;const k="maqrati-upd";let last={};try{last=JSON.parse(localStorage.getItem(k)||"{}")}catch(e){}
       if(last.v===m[1]&&Date.now()-last.t<6e5)return;
-      if(active&&active.P&&!A.paused)return;if(typeof mr!=="undefined"&&mr&&mr.state==="recording")return;
+      if(active&&active.P&&!A.paused)return;if(typeof mr!=="undefined"&&mr&&mr.state==="recording")return;if(ASRX.dl>=0||ASRX.cur)return;
       if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;try{localStorage.setItem(k,JSON.stringify({v:m[1],t:Date.now()}))}catch(e){}location.reload()}catch(e){}};
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)upd()});setTimeout(upd,4000);setInterval(upd,15*60*1000);
 })();

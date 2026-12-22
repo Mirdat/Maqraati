@@ -1,0 +1,29 @@
+name: Try the recitation listener in real Chrome
+on:
+  workflow_dispatch:
+  push:
+    branches: [asr-test]
+permissions:
+  contents: write
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q playwright && playwright install chrome --with-deps >/dev/null 2>&1 || true
+      - run: git clone -q --depth 1 -b asr-model https://github.com/${{ github.repository }} /tmp/m
+      - run: |
+          mkdir -p /tmp/a && cd /tmp/a; E=https://everyayah.com/data
+          curl -sSo 024_064.mp3 $E/Husary_128kbps/024064.mp3
+          curl -sSo 002_255.mp3 $E/Fares_Abbad_64kbps/002255.mp3
+          curl -sSo 002_123.mp3 $E/Nasser_Alqatami_128kbps/002048.mp3            # 2:48 read in place of 2:123: some words differ
+          curl -sSo x.mp3 $E/Nasser_Alqatami_128kbps/059023.mp3; ffmpeg -loglevel error -i x.mp3 -af "aselect='not(between(t,4,7))'" 059_023.wav   # three seconds left out
+          curl -sSo y.mp3 $E/Hani_Rifai_192kbps/024035.mp3; ffmpeg -loglevel error -t 9 -i y.mp3 y1.wav; ffmpeg -loglevel error -i y.mp3 y2.wav; printf "file y1.wav\nfile y2.wav\n" > l.txt; ffmpeg -loglevel error -f concat -i l.txt 024_035.wav   # the first 9 s read twice
+          curl -sSo 112_004.mp3 $E/Husary_128kbps/113002.mp3                       # another ayah altogether
+          rm -f x.mp3 y.mp3 y1.wav y2.wav l.txt; ls -la
+      - run: CHROME=1 python3 scripts/asr/e2e.py . /tmp/m /tmp/out /tmp/a/024_064.mp3 /tmp/a/002_255.mp3 /tmp/a/002_123.mp3 /tmp/a/059_023.wav /tmp/a/024_035.wav /tmp/a/112_004.mp3
+      - if: always()
+        run: |
+          mkdir /tmp/b && cd /tmp/b && git init -q && git checkout -q -b asr-shots && cp /tmp/out/*.png . && git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Screenshots"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} asr-shots

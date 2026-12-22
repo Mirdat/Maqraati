@@ -1,0 +1,43 @@
+/* Runs the recitation listener off the main thread. The model is downloaded once (three parts, checked) and kept on the phone. */
+importScripts("ort-1.24.2/ort.wasm.min.js","core.js");
+const CACHE="maqrati-asr",REV="c5bac6e2f3c323f49d4fe27fe6c3cc6f89f1c3ae",SIZE=131639144,PART=45000000,
+  SHA="f4c0951e9bbdd30d1b41e4c0a143f6a895d2207e7b82445144d6bd04e950e5c3",
+  URLS=[0,1,2].map(i=>`https://raw.githubusercontent.com/Mirdat/Maqraati/${REV}/model.onnx.0${i}`),
+  OWN=["ort-1.24.2/ort.wasm.min.js","ort-1.24.2/ort-wasm-simd-threaded.mjs","ort-1.24.2/ort-wasm-simd-threaded.wasm"];
+let sess=null,fb=null;
+async function model(dl){const c=await caches.open(CACHE),out=new Uint8Array(SIZE);let got=0;
+  for(let i=0;i<3;i++){let r=await c.match(URLS[i]);
+    if(!r){if(!dl)throw new Error("nomodel");
+      const net=await fetch(self.ASR_BASE?self.ASR_BASE+i:URLS[i]);if(!net.ok)throw new Error("HTTP "+net.status);
+      const want=Math.min(PART,SIZE-i*PART),buf=new Uint8Array(want),rd=net.body.getReader();let n=0,last=0;
+      for(;;){const{done,value}=await rd.read();if(done)break;if(n+value.length>want)throw new Error("size");buf.set(value,n);n+=value.length;if(n-last>5e5){last=n;postMessage({t:"dl",p:(got+n)/SIZE})}}
+      if(n!==want)throw new Error("size");
+      await c.put(URLS[i],new Response(buf,{headers:{"Content-Type":"application/octet-stream"}}));out.set(buf,i*PART)}
+    else out.set(new Uint8Array(await r.arrayBuffer()),i*PART);
+    got=Math.min(SIZE,(i+1)*PART);if(dl)postMessage({t:"dl",p:got/SIZE})}
+  if(dl){const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",out))].map(x=>x.toString(16).padStart(2,"0")).join("");
+    if(h!==SHA){for(const u of URLS)await c.delete(u);throw new Error("checksum")}
+    for(const f of OWN){const u=new URL(f,location.href).href;try{const r=await fetch(u);if(r.ok)await c.put(u,r)}catch(e){}}}
+  return out}
+async function load(dl){if(sess)return;const m=await model(dl);
+  ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL("ort-1.24.2/",location.href).href;
+  sess=await ort.InferenceSession.create(m,{executionProviders:["wasm"],graphOptimizationLevel:"all"});
+  fb=new Float32Array(await(await fetch("fb.bin")).arrayBuffer())}
+async function probs(x){const{M,T}=ASR.mel(x,fb);
+  const r=await sess.run({features:new ort.Tensor("float32",M,[1,80,T]),lengths:new ort.Tensor("int64",BigInt64Array.from([BigInt(T)]),[1])});
+  const o=r.log_probs,out={d:o.data,T:o.dims[1]};return out}
+/* long recordings are heard in windows of 40 s that overlap by 4 s on each side */
+async function hear(x){const SR=16000,T=Math.floor(x.length/640);if(x.length<=48*SR){const r=await probs(x);return{lp:r.d,T:Math.min(T,r.T)}}
+  const lp=new Float32Array(T*63).fill(-12);for(let f=0;f<T;f++)lp[f*63+62]=0;const HOP=32*25,CTX=4*25;
+  for(let a=0;a<T;a+=HOP){const s=Math.max(0,a-CTX),e=Math.min(T,a+HOP+CTX),r=await probs(x.subarray(s*640,Math.min(x.length,e*640))),b=Math.min(T,a+HOP,s+r.T);lp.set(r.d.subarray((a-s)*63,(b-s)*63),a*63)}
+  return{lp,T}}
+const PRE={ist:"أَعُوذُ بِٱللَّهِ مِنَ ٱلشَّيۡطَٰنِ ٱلرَّجِيمِ",bas:"بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ"};
+function check(lp,T,x,text,s,a){const W=ASR.words(text),opts=[[]];
+  if(a===1||T>75){const I=ASR.words(PRE.ist),B=ASR.words(PRE.bas);opts.push(I);if(a===1&&s!==1&&s!==9)opts.push(B,I.concat(B))}   /* the reader may open with these */
+  let best=null;for(const p of opts){const r=ASR.align(lp,T,p.concat(W));r.np=p.length;r.tot=r.score*T-(p.length?4:0);if(!best||r.tot>best.tot)best=r}
+  return ASR.judge(best,ASR.energy(x),T,W.length)}
+onmessage=async e=>{const m=e.data;try{
+  if(m.t==="has"){const c=await caches.open(CACHE);let n=0;for(const u of URLS)if(await c.match(u))n++;return postMessage({t:"has",n})}
+  if(m.t==="load"){await load(m.dl);return postMessage({t:"ready"})}
+  if(m.t==="go"){await load(false);const{lp,T}=await hear(m.x);return postMessage({t:"res",id:m.id,r:check(lp,T,m.x,m.text,m.s,m.a)})}
+}catch(err){postMessage({t:"err",id:m.id,m:String(err&&err.message||err)})}};

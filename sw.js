@@ -3,15 +3,16 @@
    - Mushaf fonts: cached after first use (or downloaded all at once from the app).
    - Reciter audio downloaded for offline: kept in AUDIO cache under the original URL
      and served with byte ranges so the player can seek inside a surah file. */
-const V = "maqrati-v14", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio";
+const V = "maqrati-v15", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio", ASR = "maqrati-asr";   /* ASR: the recitation listener, kept across updates */
 const SHELL = ["./", "./index.html", "./quran.json", "./mushaf.json", "./manifest.json", "./icon-192.png", "./icon-512.png",
-  "./data/yasser_saudi.json", "./data/usama.json", "./data/bandar.json", "./data/husary_iza3a.json", "./data/qarafi.json", "./data/badr.json", "./data/mustafa.json", "./data/juhani.json", "./data/burhaji.json", "./data/talib.json", "./data/ayyub.json", "./data/tafsir.json"];
+  "./data/yasser_saudi.json", "./data/usama.json", "./data/bandar.json", "./data/husary_iza3a.json", "./data/qarafi.json", "./data/badr.json", "./data/mustafa.json", "./data/juhani.json", "./data/burhaji.json", "./data/talib.json", "./data/ayyub.json", "./data/tafsir.json",
+  "./asr/worker.js", "./asr/core.js", "./asr/fb.bin"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![V, FONTS, AUDIO].includes(k)).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![V, FONTS, AUDIO, ASR].includes(k)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -59,6 +60,7 @@ self.addEventListener("fetch", e => {
   const r = e.request; if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (r.destination === "audio" || /\.(mp3|m4a|ogg|wav|opus)$/i.test(u.pathname)) { e.respondWith(audio(r)); return; }
+  if (u.origin === location.origin && u.pathname.includes("/asr/ort-")) { e.respondWith(caches.match(u.href).then(m => m || fetch(r))); return; }   // big and never changes
   if (u.origin === location.origin) { e.respondWith(appFile(r)); return; }
   if (/(^|\.)(jsdelivr\.net|gstatic\.com|googleapis\.com)$/.test(u.hostname)) {
     e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(FONTS).then(x => x.put(r, c)); } return res; })));
