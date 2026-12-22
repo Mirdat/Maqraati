@@ -401,7 +401,7 @@ def place_v3(em, W):
         f0 = int(en[k - 1]) if B else f0
     return starts, ends, scores
 
-PRAYER_FILES = {"talib", "ayyub"}   # collections whose surah files may hold only parts of the surah
+PRAYER_FILES = {"talib"}   # collections whose surah files may hold only parts of the surah
 
 def recited_pieces(em, s):
     """Which ayahs does the file hold, and where? Some 'complete' collections are put together from prayers: a surah's
@@ -713,6 +713,18 @@ def run_head(rec, tag, surahs):
     if flags: print("ayah starts moved to where they were heard plainly (the old timings after them may need a full re-run):", flags, flush=True)
     json.dump(out, open(f"data/parts/{rec}__{tag}.json", "w"), ensure_ascii=False, separators=(",", ":"))
 
+ENH = {"none": "", "band": "highpass=f=120,lowpass=f=6000", "denoise": "highpass=f=100,afftdn=nr=20:nf=-30:tn=1", "loud": "highpass=f=100,dynaudnorm=f=250:g=11",
+       "clear": "highpass=f=150,equalizer=f=300:t=q:w=1:g=-5,equalizer=f=2800:t=q:w=1:g=6", "gate": "highpass=f=120,compand=attacks=0.005:decays=0.12:points=-80/-120|-35/-60|-20/-26|0/0",
+       "slow": "atempo=0.85", "fast": "atempo=1.15", "low": "asetrate=16000*0.94,aresample=16000", "high": "asetrate=16000*1.06,aresample=16000"}
+def run_enh(rec, surahs):
+    """does cleaning the sound first (old, echoing recordings) let the model hear more? share of letters misheard per filter"""
+    for s in surahs:
+        x = decode(get(src_surah(rec, s)[0])); R = "".join("".join(words(s, a)) for a in range(1, len(QPC[s - 1]) + 1))
+        for name, af in ENH.items():
+            y = x
+            if af: y = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", af, "-ar", str(SR), "-f", "f32le", "-"], input=x.tobytes(), capture_output=True, check=True).stdout, np.float32).copy()
+            h, _ = greedy(emissions(y)); print(f"{s} {name:8s} misheard {edlib.align(h, R, mode='NW')['editDistance'] / len(R):.3f} heard {len(h)} of {len(R)}", flush=True)
+
 def run_hyp(rec, surahs):
     """print what the model hears in each file (letters, with the time every 2 s), to see what a recording holds"""
     D = json.load(open(f"data/{rec}.json")) if os.path.exists(f"data/{rec}.json") else {}
@@ -831,6 +843,7 @@ def run_reptest(rid, surahs, per_surah=40):
 
 if MODE == "surah": run_surah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "audit": run_audit(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
+elif MODE == "enh": run_enh(sys.argv[2], [int(v) for v in sys.argv[3].split(",") if v])
 elif MODE == "hyp": run_hyp(sys.argv[2], [int(v) for v in sys.argv[3].split(",") if v])
 elif MODE == "head": run_head(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "ayah": run_ayah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
