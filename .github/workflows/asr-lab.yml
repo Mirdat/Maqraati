@@ -1,0 +1,21 @@
+name: Calibrate the recitation listener
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q onnxruntime numpy pyarrow
+      - run: git clone -q --depth 1 -b asr-model https://github.com/${{ github.repository }} /tmp/m && cat /tmp/m/model.onnx.* > /tmp/model.onnx
+      - run: python3 scripts/asr/lab.py /tmp/model.onnx /tmp/m/fb.bin /tmp/m/vocab.json /tmp/lab
+      - if: always()
+        run: |
+          mkdir /tmp/b && cd /tmp/b && git init -q && git checkout -q -b asr-lab && tar czf - -C /tmp lab | split -b 45000000 -d - lab.tgz. && ls -la
+          git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Calibration data: letter probabilities only"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} asr-lab
