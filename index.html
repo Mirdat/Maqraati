@@ -195,9 +195,9 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 </main>
 
 <style>
-.recbig{display:grid;place-items:center;margin:18px 0 6px}
-.recbtn{width:124px;height:124px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;gap:0;box-shadow:0 14px 30px -12px rgba(200,73,63,.7);font-weight:600;font-size:14px;position:relative}
-.recbtn svg{width:42px;height:42px}
+.recbig{display:grid;place-items:center;margin:0 0 6px}
+.recbtn{width:96px;height:96px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;gap:0;box-shadow:0 14px 30px -12px rgba(200,73,63,.7);font-weight:600;font-size:14px;position:relative}
+.recbtn svg{width:32px;height:32px}
 .recbtn.on{animation:pulse 1.3s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 18px rgba(200,73,63,.16)}}
 .recstate{text-align:center;color:var(--mute);font-size:14px;min-height:21px;font-variant-numeric:tabular-nums}
@@ -249,10 +249,6 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
     <div><b id="rPos"></b><span id="rPosSub"></span></div>
     <button id="rPrev" aria-label="Previous ayah"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
-  <div class="mushaf"><div class="in">
-    <div class="meta"><span id="rMeta"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" id="rName"></span></div>
-    <div class="verse" id="rText"></div>
-  </div></div>
   <div class="recbig"><button id="recBtn" class="recbtn" aria-label="Record"><span><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><br><span id="recLbl">Record</span></span></button></div>
   <div class="meter hidden" id="meter"><i></i></div>
   <div class="recstate" id="recState"></div>
@@ -262,6 +258,10 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
     <button class="btn ghost" id="rMine"><span class="L-en">▶ My recording</span><span class="L-ar">▶ تسجيلي</span></button>
     <button class="btn ghost" id="rRef"><span class="L-en">🎧 Reciter</span><span class="L-ar">🎧 القارئ</span></button>
   </div>
+  <div class="mushaf" style="margin-top:12px"><div class="in">
+    <div class="meta"><span id="rMeta"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" id="rName"></span></div>
+    <div class="verse" id="rText"></div>
+  </div></div>
   <div class="row">
     <button class="btn ghost" id="rPick"><span class="L-en">Add several files</span><span class="L-ar">إضافة عدة ملفات</span></button>
     <button class="btn ghost" id="rDel"><span class="L-en">Delete</span><span class="L-ar">حذف</span></button>
@@ -413,7 +413,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-22.2";
+const APP_V="2026-12-22.3";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
