@@ -166,15 +166,15 @@ def span_scores(e, lab, allow2, off, starts):
         np.maximum(V, b, out=V); np.maximum(V, c, out=V); V += E[t]
     return V
 
-def refine_repeats(em, rms, thr, W, f0, f1):
+def refine_repeats(em, rms, thr, W, f0, f1, skip=(), always=False):
     """Waqf inside an ayah: after a waqf hasan or kafi the reciter often goes back a few words (i'adah), or reads the
     whole ayah again. The ayah's audio is split at its pauses (>= 0.3 s). Every piece is scored (CTC log-likelihood)
     against every stretch of the ayah's words it could be reading; one dynamic programme over the pieces then picks
     the reading that explains the audio best, where a piece either goes on from the next unread word, goes back
     (a repeat, which must win by REP_PEN nats), or is not part of the ayah at all (a cough, "amin", a takbir).
     Words are never skipped. Returns (events [(frame, word)], last frame) or None when nothing was repeated."""
-    ch = voiced_chunks(rms, thr, f0, f1)
-    if len(ch) < 2: return None
+    ch = [c for c in voiced_chunks(rms, thr, f0, f1) if not any(a <= (c[0] + c[1]) / 2 <= b for a, b in skip)]
+    if len(ch) < (1 if always else 2): return None
     n = len(W); off = np.cumsum([0] + [len(w) for w in W]); L = int(off[-1])
     if L == 0: return None
     toks = [vocab[c] for w in W for c in w]
@@ -222,13 +222,15 @@ def refine_repeats(em, rms, thr, W, f0, f1):
         j = jp
     spans.reverse(); REP_STATS["chunks"] += len(ch)
     if not spans or spans[0][2] != 0: return None
-    if not any(sp[2] <= spans[k - 1][3] for k, sp in enumerate(spans) if k): return None
+    if not always and not any(sp[2] <= spans[k - 1][3] for k, sp in enumerate(spans) if k): return None
     REP_STATS["repeats"] += sum(1 for k, sp in enumerate(spans) if k and sp[2] <= spans[k - 1][3])
-    ev = []
+    ev = []; ends = []
     for c0, c1, i, j in spans:
         res = force(em, max(0, c0 - 4), min(Tn, c1 + 4), W[i:j + 1])
         if res is None: return None
         ev += [(f, i + k) for k, f in enumerate(res[0])]
+        if always: ends += list(res[1])
+    if always: return ev, ends, [c1 for _, c1, _, _ in spans]
     ev.sort()
     return ev, spans[-1][1]
 
@@ -930,11 +932,153 @@ def run_listen(rec, list_):
             q = rms[int(k * FPS):int((k + 1) * FPS)]
             print(f"  {t0 + k:7.1f} {'in ' if g[0] <= t0 + k < g[1] else '   '} quiet {np.mean(q < thr) if len(q) else 0:.1f}  " + "".join(c for c, f in zip(hyp, hf) if k <= f / FPS < k + 1), flush=True)
 
+FATIHA = [norm(w) for a in range(1, 7) for w in QPC[0][a]]   # without its basmala (said silently in the Haram)
+
+def files_of(rec):
+    """the audio files of a finished mushaf -> [(key, url, [(surah, ayah), ...])]"""
+    D = json.load(open(f"data/{rec}.json")); F = collections.OrderedDict()
+    for s in sorted(D, key=int):
+        e = D[s]
+        for a, g in enumerate(e["segs"]):
+            if g is None: continue
+            u = e["fs"][e["f"][a]]["u"] if "fs" in e else e["u"]
+            F.setdefault(u, []).append((int(s), a + 1))
+    return D, [(f"{k:03d}", u, sorted(v, key=lambda sa: D[str(sa[0])]["segs"][sa[1] - 1][0])) for k, (u, v) in enumerate(F.items())]
+
+def file_sound(rec, key, u):
+    """letter probabilities and loudness of a file, kept in em/ so that a check can be run again without listening again"""
+    os.makedirs("em", exist_ok=True); fn = f"em/{rec}_{key}.npz"
+    if os.path.exists(fn):
+        z = np.load(fn); return torch.from_numpy(z["em"].astype(np.float32)), z["rms"].astype(np.float32), float(z["dur"])
+    x = decode(get(u)); em = emissions(x); rms = rms_frames(x)
+    np.savez_compressed(fn, em=np.maximum(em.numpy(), -30).round(2).astype(np.float16), rms=rms, dur=len(x) / SR); return em, rms, len(x) / SR
+
+def run_check(rec, tag, nums):
+    """Compare what is heard inside every ayah's cut with the ayah's own text (in the order its words are said to be read).
+    Where they do not agree - an ayah read twice over the border of the next one, al-Fatihah of the next rak'ah or the next
+    surah's basmala taken into the cut, a cut that ends early - the ayahs around it are laid out again together:
+    their words in one row, pieces of sound between pauses going on, going back, or belonging to none of them.
+    -> data/parts/<rec>__fix_<tag>.json {surah: {ayah: [cut, words, repeats]}}"""
+    D, files = files_of(rec); out = {}; os.makedirs("data/parts", exist_ok=True); every = []
+    for key, u, ays in [files[k] for k in nums if k < len(files)]:
+        t0 = time.time()
+        try: em, rms, dur = file_sound(rec, key, u)
+        except Exception as ex: print(key, "failed", ex, flush=True); continue
+        T = em.shape[0]; thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5); hyp, hf = greedy(em); hf = np.array(hf); nfr = len(rms)
+        heard = lambda t0_, t1_: hyp[int(np.searchsorted(hf, t0_ * FPS)):int(np.searchsorted(hf, t1_ * FPS))]
+        ed = lambda a, b: edlib.align(a, b)["editDistance"] if a and b else max(len(a), len(b))
+        cur = {}
+        for s, a in ays:
+            e = D[str(s)]; cur[(s, a)] = (e["segs"][a - 1], e["w"][a - 1], (e.get("r") or [[]] * 300)[a - 1] or [])
+        def text(sa, r):
+            W = words(*sa); return "".join(W[k] for _, k in r) if r else "".join(W)
+        # al-Fatihah of a new rak'ah inside the file
+        fat = []; F = "".join(FATIHA); i = 0
+        while i < len(hyp) - 40:
+            r = edlib.align(F, hyp[i:i + 400], mode="HW", task="locations")
+            if r["editDistance"] <= .5 * len(F):
+                a0, a1 = r["locations"][0]; f0, f1 = int(hf[i + a0]), int(hf[min(len(hf) - 1, i + a1)])
+                if not fat or f0 > fat[-1][1]: fat.append((f0, f1, round(r["editDistance"] / len(F), 2)))
+                i += a1 + 1
+            else: i += 200
+        fat = [q for q in fat if not any(s == 1 and cur[(s, a)][0][0] * FPS < q[1] and cur[(s, a)][0][1] * FPS > q[0] for s, a in ays)]
+        if fat: print(f"{key}: al-Fatihah of another rak'ah at", [(round(a / FPS), round(b / FPS), d) for a, b, d in fat], flush=True)
+        def cost(sa, c):
+            g, w, r = c; H = heard(g[0] - .06, g[1] + .1); X = text(sa, r); return ed(H, X), len(X), len(H)
+        def between(k, C):   # letters heard after ayah k's cut and before the next one, that are no basmala, Fatihah or amin
+            g1 = C[ays[k]][0][1]; g2 = C[ays[k + 1]][0][0] if k + 1 < len(ays) else min(dur, g1 + 6)
+            if any(a / FPS < g2 + 2 and b / FPS > g1 - 2 for a, b, _ in fat): return 0
+            H = heard(g1 + .1, g2 - .06); best = len(H)
+            for X in (["".join(BASMALA)] if k + 1 < len(ays) and ays[k + 1][1] == 1 else []) + ["امين", "اللهاكبر"]: best = min(best, max(0, ed(H, X) - int(.35 * len(X))))
+            return best
+        bad = set(); C0 = [cost(sa, cur[sa]) for sa in ays]; rate = [d / max(1, n) for d, n, _ in C0]; every += rate; med = float(np.median(rate))
+        for k, sa in enumerate(ays):
+            d, n, h = C0[k]; g = cur[sa][0]
+            if d - med * n >= 7 + .12 * n or h - n >= 8 + .1 * n: bad.add(k)
+            if any(a / FPS < g[1] - .3 and b / FPS > g[0] + .3 for a, b, _ in fat): bad.add(k)
+            if between(k, cur) >= 5: bad.add(k)
+            if k + 1 < len(ays) and ays[k + 1][0] != sa[0] and (h - n >= 5 or between(k, cur) >= 4): bad.add(k)
+        groups = []
+        for k in sorted(bad):
+            lo, hi_ = max(0, k - 1), min(len(ays) - 1, k + 1)
+            if groups and lo <= groups[-1][1]: groups[-1][1] = hi_
+            else: groups.append([lo, hi_])
+        nfix = 0; left = []
+        for lo, hi_ in groups:
+            sub = ays[lo:hi_ + 1]; f0 = max(0, int(cur[sub[0]][0][0] * FPS) - 5 if lo else 0)
+            f1 = min(nfr, int(cur[ays[hi_ + 1]][0][0] * FPS) - 2 if hi_ + 1 < len(ays) else int(cur[sub[-1]][0][1] * FPS) + 400)
+            if lo: f0 = max(f0, int(cur[ays[lo - 1]][0][1] * FPS) - 3)
+            skip = [(a - 25, b + 25) for a, b, _ in fat if b > f0 and a < f1]
+            def total(C):
+                t = sum(cost(sa, C[sa])[0] for sa in sub) + sum(between(k, C) for k in range(lo, hi_ + 1)); return t
+            old = total(cur); best = None
+            cross = [i for i, sa in enumerate(sub) if i and sa[1] == 1 and sa[0] not in (1, 9)]
+            for basm in ([True, False] if cross else [False]):
+                W, own = [], []
+                for i, sa in enumerate(sub):
+                    if basm and i in cross: W += BASMALA; own += [(-1, 0)] * len(BASMALA)
+                    w = words(*sa); W += w; own += [(i, j) for j in range(len(w))]
+                if len(W) > 420 or f1 - f0 > 420 * FPS: print("   too long to lay out again:", sub, flush=True); continue
+                res = refine_repeats(em, rms, thr, W, f0, f1, skip, True)
+                if not res: continue
+                ev, ends, _ = res; E_ = [(f, en, *own[k]) for (f, k), en in zip(ev, ends)]
+                runs = []
+                for x in E_:
+                    if runs and runs[-1][0][2] == x[2]: runs[-1].append(x)
+                    else: runs.append([x])
+                pick = {}; ok = True
+                for i, sa in enumerate(sub):
+                    n = len(words(*sa)); mine = [r for r in runs if r[0][2] == i]; full = [r for r in mine if {x[3] for x in r} == set(range(n))]
+                    if not full: ok = False; break
+                    pick[i] = full[-1]
+                if not ok: continue
+                new = dict(cur); prev_end = f0 / FPS
+                order = [x for r in runs for x in r]
+                for i, sa in enumerate(sub):
+                    r = pick[i]; st = max(prev_end, r[0][0] / FPS - .22, 0); after = next((x[0] for x in order if x[0] > r[-1][0] and x[2] != i), None)
+                    lim = after - 8 if after is not None else f1
+                    for a, b, _ in fat:
+                        if a > r[-1][0]: lim = min(lim, a - 8)
+                    f, q = int(r[-1][1]), 0; en = None
+                    while f < min(lim, nfr):
+                        q = q + 1 if rms[f] < thr else 0
+                        if q >= 8: en = (f - q + 1) / FPS; break
+                        f += 1
+                    en = (en if en is not None else min(lim, nfr) / FPS) + .12
+                    if after is not None: en = min(en, max(st + .3, after / FPS - .15))
+                    en = min(dur, max(en, st + .3)); n = len(words(*sa)); evs = [[round(max(st, x[0] / FPS + LEAD), 2), x[3]] for x in r]
+                    fst = {}
+                    for t, k in evs: fst.setdefault(k, t)
+                    back = any(evs[k][1] <= evs[k - 1][1] for k in range(1, len(evs)))
+                    new[sa] = ([round(st, 2), round(en, 2)], [fst[k] for k in range(n)], evs if back else []); prev_end = round(en, 2)
+                c = total(new)
+                if best is None or c < best[0]: best = (c, new, basm)
+            if best and best[0] <= old - 4:
+                nfix += 1; ch = []
+                for sa in sub:
+                    o, nw = cur[sa], best[1][sa]
+                    if abs(o[0][0] - nw[0][0]) > .25 or abs(o[0][1] - nw[0][1]) > .25 or len(o[2]) != len(nw[2]):
+                        out.setdefault(str(sa[0]), {})[str(sa[1])] = nw; ch.append(f"{sa[0]}:{sa[1]} {o[0]}{'r' if o[2] else ''} -> {nw[0]}{'r' if nw[2] else ''}")
+                        cur[sa] = nw
+                print(f"   fixed ({old} -> {best[0]} letters off{', basmala between' if best[2] else ''}): " + "; ".join(ch), flush=True)
+            else: left.append((sub[1] if len(sub) > 2 else sub[0], sub[-1], old, best[0] if best else None))
+        still = []
+        for k, sa in enumerate(ays):
+            d, n, h = cost(sa, cur[sa]); b = between(k, cur)
+            if d - med * n >= 7 + .12 * n or b >= 5: still.append((sa, d, n, h, b))
+        print(f"{key}: {len(ays)} ayahs {ays[0]}-{ays[-1]}, letters off {med:.2f} (median), looked at again {len(groups)}, fixed {nfix}, not better {left}, still odd {[(f'{sa[0]}:{sa[1]}', d, n, h, b) for sa, d, n, h, b in still]} ({time.time() - t0:.0f}s)", flush=True)
+        for sa, d, n, h, b in still[:12]:
+            g = cur[sa][0]; print(f"      {sa[0]}:{sa[1]} {g} text {text(sa, cur[sa][2])[:90]} | heard {heard(g[0] - .06, g[1] + .1)[:110]} | then {heard(g[1] + .1, g[1] + 4)[:30]}", flush=True)
+        json.dump(out, open(f"data/parts/{rec}__fix_{tag}.json", "w"), separators=(",", ":"))
+    if every: print(f"ALL {len(every)} ayahs: share of letters off, median {np.median(every):.2f} p90 {np.percentile(every, 90):.2f} p99 {np.percentile(every, 99):.2f}", flush=True)
+    json.dump(out, open(f"data/parts/{rec}__fix_{tag}.json", "w"), separators=(",", ":"))
+
 if MODE == "surah": run_surah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "juz": run_juz(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "audit": run_audit(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "enh": run_enh(sys.argv[2], [int(v) for v in sys.argv[3].split(",") if v])
 elif MODE == "hyp": run_hyp(sys.argv[2], [int(v) for v in sys.argv[3].split(",") if v])
+elif MODE == "check": run_check(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "listen": run_listen(sys.argv[2], sys.argv[3])
 elif MODE == "head": run_head(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
 elif MODE == "ayah": run_ayah(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split(",") if v])
