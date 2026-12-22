@@ -1,0 +1,14 @@
+name: File sizes of the surah recordings
+on: {workflow_dispatch: }
+permissions: {contents: write}
+jobs:
+  sizes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/sizes.py
+      - run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git commit -q -m "File sizes of the surah recordings"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep 20; done
