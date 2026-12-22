@@ -212,7 +212,6 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 #rText .w.hw{background:var(--hi);border-radius:8px}
 .chips button.rv{border-color:var(--red);color:var(--red)}.chips button.rv.cur{background:var(--red);color:#fff}
 .asl{text-align:center;font-size:14px;color:var(--mute);margin:10px 4px 0}.asl.bad{color:var(--red);font-weight:500}.asl.ok{color:var(--gold);font-weight:500}
-.offl{margin-top:10px}.offl:empty{display:none}.offt{font-size:14px;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}.offt.ok{color:var(--gold);font-weight:500}.offl .lp{margin:8px 0 4px}
 .str{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.str:first-child{border-top:0;padding-top:4px}.str small{display:block;color:var(--mute);font-size:13px;line-height:1.6}.str b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.str.big b{font-size:20px;color:var(--gold)}.str.tot{font-weight:600}
 .asc{margin:12px 0 0;padding:14px 16px}.asc b{font-size:16px}.asc p{margin:4px 0 12px;font-size:14px;color:var(--mute);line-height:1.6}.asp{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin:12px 0 8px}.asp i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s}
 .recbtn.on svg{display:none}.recbtn.on::before{content:"";width:24px;height:24px;border-radius:6px;background:#fff}
@@ -359,7 +358,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
   <div class="card"><div id="rList"></div></div>
   <div class="card" id="offCard">
     <div class="sh"><h3><span class="L-en">Offline — without internet</span><span class="L-ar">بدون إنترنت</span></h3></div>
-    <p><span class="L-en">The app itself, the mushaf text and your recordings already work without internet. Download any reciter's audio here to listen offline too.</span><span class="L-ar">التطبيق ونص المصحف وتسجيلاتك تعمل بدون إنترنت. حمّل صوت أي قارئ هنا لتستمع إليه بدون إنترنت أيضًا.</span></p>
+    <p><span class="L-en">The app itself, the mushaf text and your recordings already work without internet. Reciters are not saved on the phone unless you download them here.</span><span class="L-ar">التطبيق ونص المصحف وتسجيلاتك تعمل بدون إنترنت. أما القرّاء فلا يُحفظ صوتهم في الهاتف إلا إذا حمّلته من هنا.</span></p>
     <div class="lab"><span class="L-en">Reciter</span><span class="L-ar">القارئ</span></div>
     <div class="sel" style="margin:4px 0 8px"><select id="offRec"></select></div>
     <div class="lab"><span class="L-en">What to download</span><span class="L-ar">ما يُحمَّل</span></div>
@@ -431,7 +430,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-22.8";
+const APP_V="2026-12-22.9";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -700,7 +699,6 @@ class Player{
         </div>
         <div class="rg" data-r="m-juz"><div class="full"><div class="lab"><span class="L-en">Juz</span><span class="L-ar">الجزء</span></div>${stepHTML("juz","Juz")}</div></div>
         <div class="note" data-r="sum"></div>
-        ${this.fixed?"":`<div class="offl" data-r="offl"></div>`}
         <div class="pv" data-r="pv">
           <div class="pvb"><div class="lab"><span data-r="pv1l"></span></div><div data-r="pv1"></div></div>
           <div class="pvb" data-r="pv2b"><div class="lab"><span data-r="pv2l"></span></div><div data-r="pv2"></div></div>
@@ -780,7 +778,7 @@ class Player{
     this.el.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",!!S[b.dataset.t]));
     this.el.querySelectorAll("[data-inf]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.inf]===0));
     this.$("spd").textContent=S.speed.toFixed(2)+"×";
-    const L=this.listFor();this.preview(L);this.$("sum").textContent=L.length?`${L.length} ${T(L.length>1?"ayahs":"ayah","آية")} · ${sName(L[0].s)} ${L[0].s}:${L[0].a} ← ${sName(L[L.length-1].s)} ${L[L.length-1].s}:${L[L.length-1].a}`.replace("←",LANG==="ar"?"←":"→"):"";if(!this.fixed)offRow(this);
+    const L=this.listFor();this.preview(L);this.$("sum").textContent=L.length?`${L.length} ${T(L.length>1?"ayahs":"ayah","آية")} · ${sName(L[0].s)} ${L[0].s}:${L[0].a} ← ${sName(L[L.length-1].s)} ${L[L.length-1].s}:${L[L.length-1].a}`.replace("←",LANG==="ar"?"←":"→"):"";
   }
   preview(L){if(!L.length)return;const f=L[0],e=L[L.length-1],same=f.s===e.s&&f.a===e.a;
     const key=`${f.s}:${f.a}-${e.s}:${e.a}`;if(this.pvKey===key)return;this.pvKey=key;
@@ -976,8 +974,7 @@ const DLQ={run:null,
   text(R){return `${R.r.name} · ${sName(R.s)} · ${Math.min(R.n,R.d+1)}/${R.n}${R.bytes?" · "+MB(R.bytes):""}`},
   show(){const R=this.run,bar=$("offProg"),msg=$("offMsg"),btn=$("offGo");bar.classList.toggle("hidden",!R);
     if(R){bar.firstElementChild.style.width=(100*R.d/R.n)+"%";msg.textContent=T("Keep the app open. ","أبقِ التطبيق مفتوحًا. ")+this.text(R);btn.textContent=T("Stop","إيقاف")}
-    else{if(this.last){msg.textContent=this.last.msg;this.last=null}btn.textContent=T("⬇ Download for offline","⬇ تحميل للاستماع بدون إنترنت")}
-    if(typeof players!=="undefined"&&players.listen)offRow(players.listen)}};
+    else{if(this.last){msg.textContent=this.last.msg;this.last=null}btn.textContent=T("⬇ Download for offline","⬇ تحميل للاستماع بدون إنترنت")}}};
 function offPlan(){const sc=$("offScope").value;
   if(sc==="all")return Array.from({length:114},(_,i)=>i+1);
   if(sc==="range"){let f=+$("offFrom").value,t=+$("offTo").value;if(f>t)[f,t]=[t,f];return Array.from({length:t-f+1},(_,i)=>f+i)}
@@ -988,15 +985,6 @@ function offRun(){if(DLQ.run)return DLQ.stop();const r=reciters().find(x=>x.id==
   DLQ.start(r,offPlan())}
 /* how much a download takes, when known: 0 = not known */
 async function offSize(r,list){if(!r||r.type!=="json")return 0;const have=new Set(offList(r.id));let n=0;for(const s of list)if(!have.has(s))for(const f of await offFiles(r,s))n+=f.sz;return n}
-/* the line under the ayah range in the Listen tab: works offline, or one tap to make it so */
-async function offRow(p){const el=p.$("offl");if(!el)return;const r=p.rec();
-  if(!offOK()||!r||r.type==="store"||r.type==="surah"){el.innerHTML="";return}
-  if(DLQ.run){const R=DLQ.run;if(!el.querySelector(".lp"))el.innerHTML=`<div class="offt"></div><div class="lp"><i></i></div>`;el.querySelector(".offt").textContent=T("Downloading: ","جارٍ التحميل: ")+DLQ.text(R);el.querySelector(".lp i").style.width=(100*R.d/R.n)+"%";return}
-  const need=[...new Set(p.listFor().map(x=>x.s))],have=new Set(offList(r.id)),miss=need.filter(s=>!have.has(s)),k=el._k=(el._k||0)+1;
-  if(!miss.length){el.innerHTML=`<div class="offt ok">${T("✓ Works without internet","✓ يعمل بدون إنترنت")}</div>`;return}
-  const n=await offSize(r,miss);if(el._k!==k)return;
-  el.innerHTML=`<button class="btn ghost wide">⬇ ${miss.length===1?T(`Save ${sName(miss[0])} for offline`,`تحميل سورة ${sName(miss[0])} للاستماع بدون إنترنت`):T(`Save ${miss.length} surahs for offline`,`تحميل ${miss.length} سور للاستماع بدون إنترنت`)}${n?` · ${MB(n)}`:""}</button>`;
-  el.firstElementChild.onclick=()=>DLQ.start(r,miss)}
 async function offDelete(){if(DLQ.run)return;const r=reciters().find(x=>x.id===$("offRec").value);if(!r||!offOK())return;const list=offList(r.id);if(!list.length){$("offMsg").textContent=T("Nothing downloaded for this reciter.","لا توجد تنزيلات لهذا القارئ.");return}
   if(!confirm(T(`Delete the offline audio of ${r.name} (${list.length} surahs)?`,`حذف الصوت المحمَّل لـ ${r.name} (${list.length} سورة)؟`)))return;
   const cache=await caches.open(OFFC),keep=new Set();for(const o of reciters())if(o.id!==r.id&&o.alt&&r.data===o.alt.data||r.alt&&o.data===r.alt.data)for(const s of offList(o.id))for(const f of await offFiles(o,s))keep.add(f.u);
@@ -1015,10 +1003,11 @@ async function storShow(){const el=$("pStor");if(!el||IN_ART){if(el)el.closest("
   let o;try{o=await storCount()}catch(e){if(el._k===k)el.innerHTML="";return}if(el._k!==k)return;
   const dl=o.dl.reduce((a,x)=>a+x.b,0),row=(t,sub,b,cls)=>`<div class="str ${cls||""}"><span>${t}${sub?`<small>${sub}</small>`:""}</span><b>${MB(b)}</b></div>`;
   el.innerHTML=row(T("My recordings","تسجيلاتي"),`${o.recN} ${T("ayahs","آية")}`,o.rec,"big")
-    +row(T("Reciters saved for offline","القرّاء المحمَّلون بدون إنترنت"),o.dl.length?o.dl.map(x=>`${esc(x.r.name)}: ${x.n}/114 · ${MB(x.b)}`).join("<br>"):T("None yet","لا شيء بعد"),dl)
-    +(o.own?row(T("Reciters you added","قرّاء أضفتهم"),"",o.own):"")+(o.asr?row(T("Recitation checker","مدقّق القراءة"),"",o.asr):"")
+    +row(T("Reciters saved for offline","القرّاء المحمَّلون بدون إنترنت"),o.dl.length?o.dl.map(x=>`${esc(x.r.name)}: ${x.n}/114 · ${MB(x.b)}`).join("<br>"):T("Nothing is saved. They play over the internet.","لا يُحفظ شيء، ويُستمع إليها عبر الإنترنت."),dl)
+    +(o.dl.length?`<button class="btn ghost wide" data-dlx style="margin:2px 0 10px">${T("Delete all saved reciters","حذف كل القرّاء المحمَّلين")} · ${MB(dl)}</button>`:"")+(o.own?row(T("Reciters you added","قرّاء أضفتهم"),"",o.own):"")+(o.asr?row(T("Recitation checker","مدقّق القراءة"),"",o.asr):"")
     +row(T("The app and the mushaf","التطبيق والمصحف"),"",o.app)+row(T("Total","المجموع"),"",o.rec+dl+o.own+o.asr+o.app,"tot")
-    +`<p class="note" style="margin:10px 0 0">${T("Recording an ayah again deletes the old recording by itself.","عند إعادة تسجيل آية يُحذف تسجيلها القديم تلقائيًا.")}</p>`}
+    +`<p class="note" style="margin:10px 0 0">${T("Recording an ayah again deletes the old recording by itself.","عند إعادة تسجيل آية يُحذف تسجيلها القديم تلقائيًا.")}</p>`;
+  const x=el.querySelector("[data-dlx]");if(x)x.onclick=async()=>{if(DLQ.run)return;if(!confirm(T("Delete all saved reciters? Your own recordings stay.","حذف كل القرّاء المحمَّلين؟ تبقى تسجيلاتك كما هي.")))return;await caches.delete(OFFC);C.dl={};C.dlb={};saveCfg();toast(T("Deleted.","تم الحذف."));storShow();offStat()}}
 async function offFonts(){if(!offOK())return;if(!navigator.onLine){$("offMsg").textContent=T("Connect to the internet to download.","اتصل بالإنترنت للتحميل.");return}
   const names=[...new Set(Q.m.map(p=>fname(p.f))),"QCF4_QBSML"],bar=$("offProg"),msg=$("offMsg");bar.classList.remove("hidden");let d=0,fail=0;
   for(const n of names){try{const r=await fetch(`${FONT_BASE}${n}${n==="QCF4_QBSML"?"":"_W"}.woff2`,{mode:"cors"});if(!r.ok)fail++}catch(e){fail++}
