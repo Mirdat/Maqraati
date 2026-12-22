@@ -169,6 +169,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
         <div><b id="pGoing">0</b><span><span class="L-en">in progress</span><span class="L-ar">قيد التسجيل</span></span></div>
       </div>
     </div>
+    <div class="card"><div class="sh"><h3><span class="L-en">Storage on this phone</span><span class="L-ar">التخزين في الهاتف</span></h3></div><div id="pStor"></div></div>
     <div class="seg" id="pFilter" style="margin-top:0"><button data-f="started"><span class="L-en">Started</span><span class="L-ar">المبدوءة</span></button><button data-f="all"><span class="L-en">All 114</span><span class="L-ar">الكل</span></button><button data-f="juz30"><span class="L-en">Juz 30</span><span class="L-ar">جزء عمّ</span></button></div>
     <div class="card"><div id="surahProg" class="sprog"></div></div>
   </section>
@@ -211,6 +212,8 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 #rText .w.hw{background:var(--hi);border-radius:8px}
 .chips button.rv{border-color:var(--red);color:var(--red)}.chips button.rv.cur{background:var(--red);color:#fff}
 .asl{text-align:center;font-size:14px;color:var(--mute);margin:10px 4px 0}.asl.bad{color:var(--red);font-weight:500}.asl.ok{color:var(--gold);font-weight:500}
+.offl{margin-top:10px}.offl:empty{display:none}.offt{font-size:14px;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}.offt.ok{color:var(--gold);font-weight:500}.offl .lp{margin:8px 0 4px}
+.str{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.str:first-child{border-top:0;padding-top:4px}.str small{display:block;color:var(--mute);font-size:13px;line-height:1.6}.str b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.str.big b{font-size:20px;color:var(--gold)}.str.tot{font-weight:600}
 .asc{margin:12px 0 0;padding:14px 16px}.asc b{font-size:16px}.asc p{margin:4px 0 12px;font-size:14px;color:var(--mute);line-height:1.6}.asp{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin:12px 0 8px}.asp i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s}
 .recbtn.on svg{display:none}.recbtn.on::before{content:"";width:24px;height:24px;border-radius:6px;background:#fff}
 .recbtn{width:76px;height:76px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;gap:0;box-shadow:0 14px 30px -12px rgba(200,73,63,.7);font-weight:600;font-size:14px;position:relative}
@@ -356,7 +359,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
   <div class="card"><div id="rList"></div></div>
   <div class="card" id="offCard">
     <div class="sh"><h3><span class="L-en">Offline — without internet</span><span class="L-ar">بدون إنترنت</span></h3></div>
-    <p><span class="L-en">The app itself, the mushaf text and your recordings already work without internet. Download a reciter's audio here to listen offline too.</span><span class="L-ar">التطبيق ونص المصحف وتسجيلاتك تعمل بدون إنترنت. حمّل صوت القارئ هنا لتستمع بدون إنترنت أيضًا.</span></p>
+    <p><span class="L-en">The app itself, the mushaf text and your recordings already work without internet. Download any reciter's audio here to listen offline too.</span><span class="L-ar">التطبيق ونص المصحف وتسجيلاتك تعمل بدون إنترنت. حمّل صوت أي قارئ هنا لتستمع إليه بدون إنترنت أيضًا.</span></p>
     <div class="lab"><span class="L-en">Reciter</span><span class="L-ar">القارئ</span></div>
     <div class="sel" style="margin:4px 0 8px"><select id="offRec"></select></div>
     <div class="lab"><span class="L-en">What to download</span><span class="L-ar">ما يُحمَّل</span></div>
@@ -428,7 +431,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-22.7";
+const APP_V="2026-12-22.8";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -481,7 +484,7 @@ function saveCfg(){try{localStorage.setItem("maqrati2",JSON.stringify(C))}catch(
 /* ---------- storage: everything stays inside the app (IndexedDB) ---------- */
 const IDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open("maqrati2",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
 const tx=async(m,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction("f",m);const r=fn(t.objectStore("f"));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})};
-return{get:k=>tx("readonly",s=>s.get(k)).catch(()=>null),put:(k,v)=>tx("readwrite",s=>s.put(v,k)),del:k=>tx("readwrite",s=>s.delete(k)).catch(()=>{}),keys:()=>tx("readonly",s=>s.getAllKeys()).catch(()=>[])}})();
+return{get:k=>tx("readonly",s=>s.get(k)).catch(()=>null),put:(k,v)=>tx("readwrite",s=>s.put(v,k)),del:k=>tx("readwrite",s=>s.delete(k)).catch(()=>{}),keys:()=>tx("readonly",s=>s.getAllKeys()).catch(()=>[]),each:fn=>tx("readonly",s=>{const r=s.openCursor();r.onsuccess=()=>{const c=r.result;if(c){fn(String(c.key),c.value);c.continue()}};return r})}})();
 const Store={k:new Set(),ok:true,
   async init(){try{(await IDB.keys()).forEach(x=>this.k.add(String(x)))}catch(e){this.ok=false}},
   has(rid,s,a){return this.k.has(`${rid}:${s}:${a}`)},
@@ -621,9 +624,10 @@ async function wake(p){clearTimeout(wakeT);const want=!!(p&&p.P&&p.P.on&&p.S.wak
     else if(!want&&wakeL){const w=wakeL;wakeL=null;await w.release()}}catch(e){wakeL=null}}
 function wakeSoon(){clearTimeout(wakeT);wakeT=setTimeout(()=>{if(!active||!active.P||!active.P.on||(A.paused&&!active.P.gap))wake(null)},8000)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&active&&active.P&&active.P.on)wake(active)});
+function recData(r){if(!jsonMem[r.data]||jsonMem[r.data].bad&&Date.now()-jsonMem[r.data].bad>3e5){const m={};m.p=fetch(r.data+"?v="+Math.floor(Date.now()/36e5)).then(x=>x.ok?x.json():null).catch(()=>null).then(d=>{if(!d)m.bad=Date.now();return d});jsonMem[r.data]=m}
+  return jsonMem[r.data].p}
 async function srcOf(r,s,a){
-  if(r.type==="json"){if(!jsonMem[r.data]||jsonMem[r.data].bad&&Date.now()-jsonMem[r.data].bad>3e5){const m={};m.p=fetch(r.data+"?v="+Math.floor(Date.now()/36e5)).then(x=>x.ok?x.json():null).catch(()=>null).then(d=>{if(!d)m.bad=Date.now();return d});jsonMem[r.data]=m}
-    const d=await jsonMem[r.data].p;
+  if(r.type==="json"){const d=await recData(r);
     if(!d){if(r.alt)return srcOf(r.alt,s,a);if(Date.now()-(srcOf.prepT||0)>8000){srcOf.prepT=Date.now();toast(navigator.onLine?T("This reciter is still being prepared — try again later","هذا القارئ ما زال قيد التجهيز — حاول لاحقًا"):T("No internet — download this reciter in ☰ → Offline first","لا يوجد إنترنت — حمّل هذا القارئ أولًا من ☰ ← بدون إنترنت"))}return null}
     const e=d[s];if(!e)return r.alt?srcOf(r.alt,s,a):null;const g=e.segs[a-1];return g?{u:e.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,r:e.r?e.r[a-1]:null,b:e.b?e.b[a-1]:null,toc:e.toc||null,td:e.td||0}:null}
   if(r.type==="mp3q"){const t=await mqTiming(r.read,s);if(!t){toast(T("Couldn't load this reciter's ayah timings — check the internet","تعذّر تحميل توقيت الآيات لهذا القارئ — تحقق من الإنترنت"));return null}const x=t[a];return x?{u:`${r.folder}${pad(s)}.mp3`,st:x[0],en:x[1]}:null}
@@ -696,6 +700,7 @@ class Player{
         </div>
         <div class="rg" data-r="m-juz"><div class="full"><div class="lab"><span class="L-en">Juz</span><span class="L-ar">الجزء</span></div>${stepHTML("juz","Juz")}</div></div>
         <div class="note" data-r="sum"></div>
+        ${this.fixed?"":`<div class="offl" data-r="offl"></div>`}
         <div class="pv" data-r="pv">
           <div class="pvb"><div class="lab"><span data-r="pv1l"></span></div><div data-r="pv1"></div></div>
           <div class="pvb" data-r="pv2b"><div class="lab"><span data-r="pv2l"></span></div><div data-r="pv2"></div></div>
@@ -775,7 +780,7 @@ class Player{
     this.el.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",!!S[b.dataset.t]));
     this.el.querySelectorAll("[data-inf]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.inf]===0));
     this.$("spd").textContent=S.speed.toFixed(2)+"×";
-    const L=this.listFor();this.preview(L);this.$("sum").textContent=L.length?`${L.length} ${T(L.length>1?"ayahs":"ayah","آية")} · ${sName(L[0].s)} ${L[0].s}:${L[0].a} ← ${sName(L[L.length-1].s)} ${L[L.length-1].s}:${L[L.length-1].a}`.replace("←",LANG==="ar"?"←":"→"):"";
+    const L=this.listFor();this.preview(L);this.$("sum").textContent=L.length?`${L.length} ${T(L.length>1?"ayahs":"ayah","آية")} · ${sName(L[0].s)} ${L[0].s}:${L[0].a} ← ${sName(L[L.length-1].s)} ${L[L.length-1].s}:${L[L.length-1].a}`.replace("←",LANG==="ar"?"←":"→"):"";if(!this.fixed)offRow(this);
   }
   preview(L){if(!L.length)return;const f=L[0],e=L[L.length-1],same=f.s===e.s&&f.a===e.a;
     const key=`${f.s}:${f.a}-${e.s}:${e.a}`;if(this.pvKey===key)return;this.pvKey=key;
@@ -923,63 +928,112 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-fs]");if(!
 const players={};
 function tab(t){C.ui=C.ui||{};if(C.ui.tab!==t){C.ui.tab=t;saveCfg()}["listen","record","voice","tafsir","progress"].forEach(x=>$("t-"+x).classList.toggle("hidden",x!==t));
   document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===t));
-  if(t==="record")recShow();else recStopStream();if(t==="progress")renderProgress();if(t==="tafsir")renderTafsir();
+  if(t==="record")recShow();else recStopStream();if(t==="progress"){renderProgress();storShow()}if(t==="tafsir")renderTafsir();
   if(players[t])players[t].render();scrollTo({top:0})}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function openDrawer(){renderReciters();offInit();armBack();$("drawer").classList.remove("hidden")}
 
 /* ---------- Offline downloads: audio kept in Cache Storage, served by sw.js with byte ranges ---------- */
 const OFFC="maqrati-audio";
-const MIRROR={};
-const NO_OFF={ys_saudi:1,ys_haram:1,bandar_haram:1,qarafi:1,badr:1,juhani:1,ayyub:1}; /* haramain.smart-fingers.com: no CORS either */ /* media.altilawat.com does not let browsers save its audio (no CORS) */
 const offOK=()=>!IN_ART&&"caches"in window;
 function offList(rid){return (C.dl&&C.dl[rid])||[]}
-async function offUrls(r,s,ayahs){const set=new Set();for(const a of ayahs){const x=await srcOf(r,s,a);if(!x)continue;const u=typeof x==="object"?x.u:x;if(u&&!/^(blob|data):/.test(u))set.add(u)}return[...set]}
-function offPlan(){const sc=$("offScope").value;let items=[];
-  const all=s=>({s,ayahs:Array.from({length:Q.s[s-1][3]},(_,i)=>i+1)});
-  if(sc==="cur"){items=[all(+C.listen.surah||1)]}
-  else if(sc==="all")items=Array.from({length:114},(_,i)=>all(i+1));
-  else if(sc==="range"){let f=+$("offFrom").value,t=+$("offTo").value;if(f>t)[f,t]=[t,f];for(let s=f;s<=t;s++)items.push(all(s))}
-  else if(sc==="juz"){const m={};JUZ[+$("offJuz").value].forEach(x=>(m[x.s]=m[x.s]||[]).push(x.a));items=Object.keys(m).map(s=>({s:+s,ayahs:m[s]}))}
-  return items}
-async function offRun(){if(!offOK())return toast(T("Offline downloads work in the installed app (GitHub version)","التحميل بدون إنترنت يعمل في نسخة GitHub المثبّتة"));
-  const r=reciters().find(x=>x.id===$("offRec").value);if(!r)return;
+const MB=n=>{const m=n/1048576;return m>=1000?`${(m/1024).toFixed(1)} ${T("GB","غ.ب")}`:`${m>=10||m===0?Math.round(m):m.toFixed(1)} ${T("MB","م.ب")}`};
+/* the audio files of one surah: [{u, dur, sz}] */
+async function offFiles(r,s){
+  if(r.type==="json"){const d=await recData(r),e=d&&d[s];if(!e)return r.alt?offFiles(r.alt,s):[];return[{u:e.u,dur:e.dur||0,sz:e.sz||0}]}
+  const set=new Set();for(let a=1;a<=N(s);a++){const x=await srcOf(r,s,a);const u=x&&typeof x==="object"?x.u:x;if(u&&!/^(blob|data):/.test(u))set.add(u)}return[...set].map(u=>({u,dur:0,sz:0}))}
+/* these servers send no permission for a page to read the file. The browser may still keep it and play it: it is saved unread
+   ("opaque"), so what was saved is checked by opening it and comparing its length */
+const NO_READ=/altilawat\.com|smart-fingers\.com|top4top\.io|tilawatalharamain/;
+function offCheck(u,dur){return new Promise(res=>{const a=new Audio(),done=v=>{clearTimeout(t);a.onloadedmetadata=a.onerror=null;a.removeAttribute("src");try{a.load()}catch(e){}res(v)},t=setTimeout(()=>done(false),30000);
+  a.preload="metadata";a.muted=true;a.onloadedmetadata=()=>done(!dur||Math.abs(a.duration-dur)<Math.max(5,dur*.05));a.onerror=()=>done(false);a.src=u})}
+async function offSave(cache,x,sig){const h=await cache.match(x.u,{ignoreVary:true});if(h)return 0;
+  let res=null;if(!NO_READ.test(x.u))try{res=await fetch(x.u,{signal:sig})}catch(e){if(sig.aborted)throw e}
+  if(res){if(!res.ok)throw new Error("HTTP "+res.status);const b=await res.blob();if(/html/.test(b.type))throw new Error("html");
+    await cache.put(x.u,new Response(b,{headers:{"Content-Type":b.type&&b.type!=="application/octet-stream"?b.type:"audio/mpeg"}}));return b.size}
+  if(!navigator.serviceWorker?.controller)throw new Error("sw");
+  await cache.put(x.u,await fetch(x.u,{mode:"no-cors",signal:sig}));
+  if(!(await offCheck(x.u,x.dur))){await cache.delete(x.u);throw new Error("bad")}
+  return x.sz}
+/* one download at a time; it goes on while other tabs are open, and carries on where it stopped when started again */
+const DLQ={run:null,
+  async start(r,list){if(this.run)return;if(!offOK()){toast(T("Offline downloads work in the installed app (GitHub version)","التحميل بدون إنترنت يعمل في نسخة GitHub المثبّتة"));return}
+    if(!navigator.onLine){toast(T("Connect to the internet to download.","اتصل بالإنترنت للتحميل."));return}
+    navigator.storage?.persist?.().catch(()=>{});const ac=new AbortController(),R=this.run={r,n:list.length,d:0,bytes:0,fail:[],ac,s:list[0]};this.show();
+    let wl=null;const lock=async()=>{try{if(!document.hidden&&navigator.wakeLock)wl=await navigator.wakeLock.request("screen")}catch(e){}};lock();document.addEventListener("visibilitychange",lock);
+    try{const cache=await caches.open(OFFC);
+      for(const f of[r.data,r.words,r.alt&&r.alt.data])if(f)try{const x=await fetch(f);if(x.ok)await cache.put(new URL(f,location.href).href,x)}catch(e){}   /* ayah and word times */
+      const ok=new Set(offList(r.id));let quota=false;
+      for(const s of list){if(ac.signal.aborted||quota)break;R.s=s;this.show();let bad=0,got=0;const fs=await offFiles(r,s);if(!fs.length)bad++;let q=fs.slice();
+        const one=async()=>{while(q.length&&!ac.signal.aborted&&!quota){const x=q.shift();let e1=null;for(let k=0;k<3;k++)try{const b=await offSave(cache,x,ac.signal);got+=b;R.bytes+=b;e1=null;break}catch(e){e1=e;if(ac.signal.aborted)break;if(e.name==="QuotaExceededError"){quota=true;break}if(k<2)await new Promise(z=>setTimeout(z,1500*(k+1)))}if(e1)bad++;this.show()}};
+        await Promise.all(Array.from({length:fs.length>3?4:1},one));if(ac.signal.aborted)break;
+        if(bad)R.fail.push(s);else{ok.add(s);C.dl=C.dl||{};C.dl[r.id]=[...ok].sort((a,b)=>a-b);if(got){C.dlb=C.dlb||{};if(C.dlb[r.id]!=null||ok.size===1)C.dlb[r.id]=(C.dlb[r.id]||0)+got}saveCfg()}
+        R.d++;this.show()}
+      R.msg=ac.signal.aborted?T("Stopped. Start again to continue.","توقّف. اضغط التحميل للمتابعة."):quota?T("The phone has no space left for this app. Delete some downloads and try again.","لم تبقَ مساحة للتطبيق في الهاتف. احذف بعض التنزيلات ثم أعد المحاولة."):R.fail.length?T(`Not downloaded: ${R.fail.slice(0,6).map(sName).join(", ")}${R.fail.length>6?"…":""}. Try again later.`,`لم يُحمَّل: ${R.fail.slice(0,6).map(sName).join("، ")}${R.fail.length>6?"…":""}. أعد المحاولة لاحقًا.`):T("Done ✓ You can listen without internet.","تم ✓ يمكنك الاستماع بدون إنترنت.");
+    }catch(e){R.msg=T("The download stopped. Try again.","توقّف التحميل. أعد المحاولة.")}
+    document.removeEventListener("visibilitychange",lock);if(wl)wl.release().catch(()=>{});this.run=null;this.last=R;toast(R.msg);this.show();offStat();if(!$("t-progress").classList.contains("hidden"))storShow()},
+  stop(){if(this.run)this.run.ac.abort()},
+  text(R){return `${R.r.name} · ${sName(R.s)} · ${Math.min(R.n,R.d+1)}/${R.n}${R.bytes?" · "+MB(R.bytes):""}`},
+  show(){const R=this.run,bar=$("offProg"),msg=$("offMsg"),btn=$("offGo");bar.classList.toggle("hidden",!R);
+    if(R){bar.firstElementChild.style.width=(100*R.d/R.n)+"%";msg.textContent=T("Keep the app open. ","أبقِ التطبيق مفتوحًا. ")+this.text(R);btn.textContent=T("Stop","إيقاف")}
+    else{if(this.last){msg.textContent=this.last.msg;this.last=null}btn.textContent=T("⬇ Download for offline","⬇ تحميل للاستماع بدون إنترنت")}
+    if(typeof players!=="undefined"&&players.listen)offRow(players.listen)}};
+function offPlan(){const sc=$("offScope").value;
+  if(sc==="all")return Array.from({length:114},(_,i)=>i+1);
+  if(sc==="range"){let f=+$("offFrom").value,t=+$("offTo").value;if(f>t)[f,t]=[t,f];return Array.from({length:t-f+1},(_,i)=>f+i)}
+  if(sc==="juz")return[...new Set(JUZ[+$("offJuz").value].map(x=>x.s))];
+  return[+C.listen.surah||1]}
+function offRun(){if(DLQ.run)return DLQ.stop();const r=reciters().find(x=>x.id===$("offRec").value);if(!r)return;
   if(r.type==="store"||r.type==="surah"){$("offMsg").textContent=T("This reciter's files are already inside the app — they work offline.","ملفات هذا القارئ داخل التطبيق — تعمل بدون إنترنت.");return}
-  if(NO_OFF[r.id]){$("offMsg").textContent=T("This reciter's server doesn't allow saving its audio, so it can only be played online. Choose another reciter to download.","خادم هذا القارئ لا يسمح بحفظ الصوت، لذا يُستمع إليه عبر الإنترنت فقط. اختر قارئًا آخر للتحميل.");return}
-  if(!navigator.onLine){$("offMsg").textContent=T("Connect to the internet to download.","اتصل بالإنترنت للتحميل.");return}
-  navigator.storage?.persist?.().catch(()=>{});
-  const items=offPlan(),cache=await caches.open(OFFC),bar=$("offProg"),msg=$("offMsg"),btn=$("offGo");
-  [r.words,r.data].forEach(f=>{if(f)fetch(f).catch(()=>{})});
-  btn.disabled=true;bar.classList.remove("hidden");let done=0,bytes=0,fail=0,okS=new Set(offList(r.id));
-  for(const it of items){let sf=0;
-    try{const urls=await offUrls(r,it.s,it.ayahs);
-      console.log("OFF urls",urls.length);for(const u of urls){console.log("OFF u",u);try{if(!(await cache.match(u))){const src=MIRROR[r.id]?MIRROR[r.id](it.s):u;const res=await fetch(src);if(!res.ok)throw 0;const b=await res.blob();await cache.put(u,new Response(b,{headers:{"Content-Type":b.type&&b.type!=="application/octet-stream"?b.type:"audio/mpeg"}}));bytes+=b.size}}catch(e){console.log("OFF err",e);fail++;sf++}}
-      if(!urls.length)sf++}catch(e){fail++;sf++}
-    if(!sf)okS.add(it.s);
-    done++;bar.firstElementChild.style.width=(100*done/items.length)+"%";
-    msg.textContent=`${T("Downloading","جارٍ التحميل")} ${done}/${items.length} · ${(bytes/1048576).toFixed(1)} MB`}
-  C.dl=C.dl||{};C.dl[r.id]=[...okS].sort((a,b)=>a-b);saveCfg();btn.disabled=false;
-  msg.textContent=fail?T(`Done with ${fail} file(s) not downloaded — try again later.`,`انتهى، ولم يُحمَّل ${fail} ملف — حاول لاحقًا.`):T(`Done ✓ ${(bytes/1048576).toFixed(1)} MB downloaded. You can listen without internet.`,`تم ✓ حُمِّل ${(bytes/1048576).toFixed(1)} ميغابايت. يمكنك الاستماع بدون إنترنت.`);
-  offStat()}
-async function offDelete(){const r=reciters().find(x=>x.id===$("offRec").value);if(!r||!offOK())return;const list=offList(r.id);if(!list.length){$("offMsg").textContent=T("Nothing downloaded for this reciter.","لا توجد تنزيلات لهذا القارئ.");return}
+  DLQ.start(r,offPlan())}
+/* how much a download takes, when known: 0 = not known */
+async function offSize(r,list){if(!r||r.type!=="json")return 0;const have=new Set(offList(r.id));let n=0;for(const s of list)if(!have.has(s))for(const f of await offFiles(r,s))n+=f.sz;return n}
+/* the line under the ayah range in the Listen tab: works offline, or one tap to make it so */
+async function offRow(p){const el=p.$("offl");if(!el)return;const r=p.rec();
+  if(!offOK()||!r||r.type==="store"||r.type==="surah"){el.innerHTML="";return}
+  if(DLQ.run){const R=DLQ.run;if(!el.querySelector(".lp"))el.innerHTML=`<div class="offt"></div><div class="lp"><i></i></div>`;el.querySelector(".offt").textContent=T("Downloading: ","جارٍ التحميل: ")+DLQ.text(R);el.querySelector(".lp i").style.width=(100*R.d/R.n)+"%";return}
+  const need=[...new Set(p.listFor().map(x=>x.s))],have=new Set(offList(r.id)),miss=need.filter(s=>!have.has(s)),k=el._k=(el._k||0)+1;
+  if(!miss.length){el.innerHTML=`<div class="offt ok">${T("✓ Works without internet","✓ يعمل بدون إنترنت")}</div>`;return}
+  const n=await offSize(r,miss);if(el._k!==k)return;
+  el.innerHTML=`<button class="btn ghost wide">⬇ ${miss.length===1?T(`Save ${sName(miss[0])} for offline`,`تحميل سورة ${sName(miss[0])} للاستماع بدون إنترنت`):T(`Save ${miss.length} surahs for offline`,`تحميل ${miss.length} سور للاستماع بدون إنترنت`)}${n?` · ${MB(n)}`:""}</button>`;
+  el.firstElementChild.onclick=()=>DLQ.start(r,miss)}
+async function offDelete(){if(DLQ.run)return;const r=reciters().find(x=>x.id===$("offRec").value);if(!r||!offOK())return;const list=offList(r.id);if(!list.length){$("offMsg").textContent=T("Nothing downloaded for this reciter.","لا توجد تنزيلات لهذا القارئ.");return}
   if(!confirm(T(`Delete the offline audio of ${r.name} (${list.length} surahs)?`,`حذف الصوت المحمَّل لـ ${r.name} (${list.length} سورة)؟`)))return;
-  const cache=await caches.open(OFFC);for(const s of list){for(const u of await offUrls(r,s,Array.from({length:Q.s[s-1][3]},(_,i)=>i+1)))await cache.delete(u)}
-  delete C.dl[r.id];saveCfg();$("offMsg").textContent=T("Deleted.","تم الحذف.");offStat()}
+  const cache=await caches.open(OFFC),keep=new Set();for(const o of reciters())if(o.id!==r.id&&o.alt&&r.data===o.alt.data||r.alt&&o.data===r.alt.data)for(const s of offList(o.id))for(const f of await offFiles(o,s))keep.add(f.u);
+  for(const s of list)for(const f of await offFiles(r,s))if(!keep.has(f.u))await cache.delete(f.u,{ignoreVary:true});
+  delete C.dl[r.id];if(C.dlb)delete C.dlb[r.id];saveCfg();$("offMsg").textContent=T("Deleted.","تم الحذف.");offStat();DLQ.show()}
+/* ---------- how much of the phone's storage the app uses ---------- */
+async function dlBytes(r){C.dlb=C.dlb||{};if(r.type!=="json"&&C.dlb[r.id]!=null)return C.dlb[r.id];let n=0;const cache=await caches.open(OFFC);
+  for(const s of offList(r.id))for(const f of await offFiles(r,s)){if(f.sz){n+=f.sz;continue}const m=await cache.match(f.u,{ignoreVary:true});if(m)n+=(await m.blob()).size}
+  C.dlb[r.id]=n;saveCfg();return n}
+async function storCount(){const o={rec:0,recN:0,own:0,dl:[],asr:0,app:0};
+  await IDB.each((k,v)=>{const z=v instanceof Blob?v.size:0;if(/^(me|meo|mefx:\w+):\d+:\d+$/.test(k)){o.rec+=z;if(/^me:/.test(k))o.recN++}else o.own+=z});
+  if(offOK()){for(const r of reciters())if(offList(r.id).length)o.dl.push({r,n:offList(r.id).length,b:await dlBytes(r)});
+    for(const name of await caches.keys()){if(name===OFFC)continue;const c=await caches.open(name);let n=0;for(const q of await c.keys()){const m=await c.match(q);if(m&&m.type!=="opaque")n+=(await m.blob()).size}if(name==="maqrati-asr")o.asr+=n;else o.app+=n}}
+  return o}
+async function storShow(){const el=$("pStor");if(!el||IN_ART){if(el)el.closest(".card").classList.add("hidden");return}const k=el._k=(el._k||0)+1;if(!el.firstElementChild)el.innerHTML=`<p class="note" style="margin:0">${T("Counting…","جارٍ الحساب…")}</p>`;
+  let o;try{o=await storCount()}catch(e){if(el._k===k)el.innerHTML="";return}if(el._k!==k)return;
+  const dl=o.dl.reduce((a,x)=>a+x.b,0),row=(t,sub,b,cls)=>`<div class="str ${cls||""}"><span>${t}${sub?`<small>${sub}</small>`:""}</span><b>${MB(b)}</b></div>`;
+  el.innerHTML=row(T("My recordings","تسجيلاتي"),`${o.recN} ${T("ayahs","آية")}`,o.rec,"big")
+    +row(T("Reciters saved for offline","القرّاء المحمَّلون بدون إنترنت"),o.dl.length?o.dl.map(x=>`${esc(x.r.name)}: ${x.n}/114 · ${MB(x.b)}`).join("<br>"):T("None yet","لا شيء بعد"),dl)
+    +(o.own?row(T("Reciters you added","قرّاء أضفتهم"),"",o.own):"")+(o.asr?row(T("Recitation checker","مدقّق القراءة"),"",o.asr):"")
+    +row(T("The app and the mushaf","التطبيق والمصحف"),"",o.app)+row(T("Total","المجموع"),"",o.rec+dl+o.own+o.asr+o.app,"tot")
+    +`<p class="note" style="margin:10px 0 0">${T("Recording an ayah again deletes the old recording by itself.","عند إعادة تسجيل آية يُحذف تسجيلها القديم تلقائيًا.")}</p>`}
 async function offFonts(){if(!offOK())return;if(!navigator.onLine){$("offMsg").textContent=T("Connect to the internet to download.","اتصل بالإنترنت للتحميل.");return}
   const names=[...new Set(Q.m.map(p=>fname(p.f))),"QCF4_QBSML"],bar=$("offProg"),msg=$("offMsg");bar.classList.remove("hidden");let d=0,fail=0;
   for(const n of names){try{const r=await fetch(`${FONT_BASE}${n}${n==="QCF4_QBSML"?"":"_W"}.woff2`,{mode:"cors"});if(!r.ok)fail++}catch(e){fail++}
     d++;bar.firstElementChild.style.width=(100*d/names.length)+"%";msg.textContent=`${T("Mushaf pages","صفحات المصحف")} ${d}/${names.length}`}
   if(!fail){C.fontsDl=1;saveCfg()}msg.textContent=fail?T("Some pages didn't download — try again.","لم تُحمَّل بعض الصفحات — حاول مرة أخرى."):T("Mushaf ready offline ✓","المصحف جاهز بدون إنترنت ✓");offStat()}
-async function offStat(){const r=reciters().find(x=>x.id===$("offRec").value);const n=r?offList(r.id).length:0;let st="";
-  try{const e=await navigator.storage.estimate();st=` · ${T("Used","المستخدم")}: ${(e.usage/1048576).toFixed(0)} MB`}catch(e){}
-  $("offStat").textContent=(r&&(r.type==="store"||r.type==="surah")?T("Stored inside the app ✓","محفوظ داخل التطبيق ✓"):`${T("Downloaded","المحمَّل")}: ${n}/114 ${T("surahs","سورة")}`)+` · ${T("Mushaf","المصحف")}: ${C.fontsDl?"✓":"—"}`+st}
+async function offStat(){const r=reciters().find(x=>x.id===$("offRec").value);const n=r?offList(r.id).length:0,own=r&&(r.type==="store"||r.type==="surah");
+  const line=x=>$("offStat").textContent=(own?T("Stored inside the app ✓","محفوظ داخل التطبيق ✓"):`${T("Downloaded","المحمَّل")}: ${n}/114 ${T("surahs","سورة")}`)+` · ${T("Mushaf","المصحف")}: ${C.fontsDl?"✓":"—"}`+x;line("");
+  if(r&&!own&&!DLQ.run){const z=await offSize(r,offPlan());if($("offRec").value===r.id)line(z?` · ${T("This download","حجم هذا التحميل")}: ${MB(z)}`:"")}}
 function offInit(){const so=Array.from({length:114},(_,i)=>`<option value="${i+1}">${i+1}. ${C.lang==="ar"?Q.s[i][0]:Q.s[i][1]}</option>`).join("");
   const keep=$("offRec").value;$("offRec").innerHTML=reciters().filter(r=>r.id!=="me").map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");$("offRec").value=keep||C.listen.reciter||"";if(!$("offRec").value)$("offRec").selectedIndex=0;
   const ks=$("offScope").value;$("offScope").innerHTML=[["cur",T("Current surah (Listen tab)","السورة الحالية (تبويب الاستماع)")],["juz",T("A juz","جزء")],["range",T("Surah from … to …","من سورة … إلى سورة …")],["all",T("Whole Quran (114 surahs)","القرآن كاملًا (١١٤ سورة)")]].map(([v,t])=>`<option value="${v}">${t}</option>`).join("");if(ks)$("offScope").value=ks;
   if(!$("offFrom").options.length){$("offFrom").innerHTML=so;$("offTo").innerHTML=so;$("offTo").value="114";$("offJuz").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">${T("Juz","جزء")} ${i+1}</option>`).join("")}
   const sc=$("offScope").value;$("offRange").classList.toggle("hidden",sc!=="range");$("offRange").style.display=sc==="range"?"grid":"none";$("offJuzBox").classList.toggle("hidden",sc!=="juz");
   $("offCard").classList.toggle("hidden",!offOK());offStat()}
-$("offScope").onchange=offInit;$("offRec").onchange=offStat;$("offGo").onclick=offRun;$("offDel").onclick=offDelete;$("offFonts").onclick=offFonts;
+$("offScope").onchange=offInit;$("offRec").onchange=offStat;["offFrom","offTo","offJuz"].forEach(i=>$(i).onchange=offStat);$("offGo").onclick=offRun;$("offDel").onclick=offDelete;$("offFonts").onclick=offFonts;
 /* ---------- Tafsir tab: the Madinah mushaf page and its tafsir video ("حول مائدة التنزيل", YouTube) ---------- */
 let TF=null;
 function tfLoad(){if(!TF)TF=fetch("data/tafsir.json").then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{if(!d)setTimeout(()=>TF=null,5000);return d});return TF}
@@ -1364,7 +1418,7 @@ function applyHash(){const h=location.hash.slice(1);if(!h)return false;const q=n
   players.listen=new Player("listen",document.querySelector('[data-player="listen"]'));
   players.voice=new Player("voice",document.querySelector('[data-player="voice"]'));
   recInit();applyQs();
-  await Store.init();await Store.loadT();await ASRX.init();
+  await Store.init();await Store.loadT();await ASRX.init();for(const k of[...Store.k]){const m=/^mefx:(\w+):/.exec(k);if(m&&m[1]!==(C.rec.fx||"studio")){IDB.del(k);Store.k.delete(k)}}
   const fromUrl=applyHash();
   Object.values(players).forEach(p=>p.render());
   if(!fromUrl&&C.ui&&C.ui.tab&&C.ui.tab!=="listen")tab(C.ui.tab);
