@@ -23,6 +23,11 @@ with sync_playwright() as p:
     t = time.time(); g.locator("#asrBox button").click(); g.wait_for_timeout(400); g.screenshot(path=f"{out}/2_dl.png")
     g.wait_for_function("__g('ASRX.have')", timeout=240000); print("ready after", round(time.time() - t, 1), "s", flush=True)
     g.wait_for_function("__g('!ASRX.cur&&!ASRX.q.length')", timeout=600000); print("all checked after", round(time.time() - t, 1), "s")
+    for f in files:
+        s, a = map(int, re.search(r"(\d+)_(\d+)[^/]*\.\w+$", f).groups())
+        print("TRIM", s, a, g.evaluate("""async([s,a,u])=>{const D=__g('decode'),I=__g('IDB'),c=await D(await I.get(`meo:${s}:${a}`)),r=await D(new Blob([Uint8Array.from(atob(u),x=>x.charCodeAt(0))]));
+          const W=441,en=(y,n)=>{const o=[];const F=Math.floor(y.length/W);for(let f=Math.max(0,F-n);f<F;f++){let e=0,z=0;for(let i=f*W;i<(f+1)*W;i++){e+=y[i]*y[i];if(i>f*W&&(y[i]>=0)!==(y[i-1]>=0))z++}o.push(Math.round(Math.sqrt(e/W)*1000)+"/"+Math.round(z/W*100))}return o.join(" ")};
+          return "raw "+(r.y.length/r.SR).toFixed(2)+"s kept "+(c.y.length/c.SR).toFixed(2)+"s | raw end: "+en(r.y,90)}""", [s, a, __import__("base64").b64encode(open(f, "rb").read()).decode()]))
     print(json.dumps(g.evaluate("__g('ASRX.mem')"), ensure_ascii=False))
     for i, f in enumerate(files):
         s, a = map(int, re.search(r"(\d+)_(\d+)[^/]*\.\w+$", f).groups()); show(s, a); print(s, a, g.inner_text("#asrBox")[:120].replace("\n", " / "), "| red:", g.evaluate("[...document.querySelectorAll('#rText .bad')].length")); g.screenshot(path=f"{out}/3_{s}_{a}.png")
