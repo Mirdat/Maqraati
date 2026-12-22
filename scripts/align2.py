@@ -996,14 +996,28 @@ def run_check(rec, tag, nums):
         def ends_off(sa, c):   # (first letters, last letters) of the ayah that are not heard at the edges of the cut
             g, w, r = c[:3]; H = thin(heard(g[0] - .06, g[1] + .1)); X = thin(text(sa, r)); return edge(X[::-1], H[::-1]), edge(X, H)
         full_text = lambda i: thin("".join(words(*ays[i]))) if 0 <= i < len(ays) else ""
-        def between(k, C):   # letters heard after ayah k's cut and before the next one, that are no basmala, Fatihah, amin or second reading of the ayahs around
+        def between(k, C, pen=True):   # letters heard after ayah k's cut and before the next one, that are no basmala, Fatihah, amin or second reading of the ayahs around
             g1 = C[ays[k]][0][1]; g2 = C[ays[k + 1]][0][0] if k + 1 < len(ays) else min(dur, g1 + 6)
             if any(a / FPS < g2 + 2 and b / FPS > g1 - 2 for a, b, _ in fat): return 0
             H = thin(heard(g1 + .1, g2 - .06)); best = len(H)
             if best < 4: return best
             for X in (["".join(BASMALA)] if k + 1 < len(ays) and ays[k + 1][1] == 1 else []) + ["امين", "اللهاكبر"]: best = min(best, max(0, ed(H, X) - int(.35 * len(X))))
             near = "".join(full_text(i) for i in range(k - 1, k + 3))
-            return min(best, 2 + max(0, edlib.align(H, near, mode="HW")["editDistance"] - int(.35 * len(H))))
+            return min(best, (2 + int(.3 * len(H)) if pen else 0) + max(0, edlib.align(H, near, mode="HW")["editDistance"] - int(.35 * len(H))))
+        def safe(C, lo, hi_):   # a cut may only get shorter at a side where the ayah's own first (last) letters are heard
+            for sa in ays[lo:hi_ + 1]:
+                (a0, a1), (b0, b1) = cur[sa][0], C[sa][0]; e_ = ends_off(sa, C[sa]); m = .5 * min(8, len(full_text(ays.index(sa))))
+                if (b0 > a0 + .6 and e_[0] > m) or (b1 < a1 - .6 and e_[1] > m): return False
+            return True
+        def to_quiet():   # a cut that stops while the voice goes on: let it run to the pause, if one comes before the next ayah
+            for k, sa in enumerate(ays):
+                g, w, r = cur[sa][:3]; nx = cur[ays[k + 1]][0][0] if k + 1 < len(ays) else dur; e = int((g[1] - .1) * FPS); f, q = e, 0
+                if nx - g[1] < .35 or any(a / FPS < nx and b / FPS > g[1] for a, b, _ in fat): continue
+                lim = min(nfr, int(nx * FPS) - 3, e + 5 * int(FPS))
+                while f < lim and q < 8: q = q + 1 if rms[f] < thr else 0; f += 1
+                en = round((f - q + 1) / FPS + .12, 2)
+                if q >= 8 and en > g[1] + .3 and len(thin(heard(g[1], en))) <= 9:
+                    print(f"   voice still running at the end: {sa[0]}:{sa[1]} {g} -> {en} (heard {heard(g[1], en)})", flush=True); cur[sa] = ([g[0], en], w, r); out.setdefault(str(sa[0]), {})[str(sa[1])] = cur[sa]
         def basmala_cut():   # the next surah's basmala inside the last ayah of a surah
             for k in range(len(ays) - 1):
                 (s1, a1), nx = ays[k], ays[k + 1]
@@ -1053,7 +1067,7 @@ def run_check(rec, tag, nums):
             bad = []
             for k, sa in enumerate(ays):
                 if spelled(sa): continue
-                d, n, h = cost(sa, cur[sa]); g = cur[sa][0]; b = between(k, cur)
+                d, n, h = cost(sa, cur[sa]); g = cur[sa][0]; b = between(k, cur, False)
                 if max(ends_off(sa, cur[sa])) >= .74 * min(8, n): bad.append(k); continue
                 if d - med * n >= 6 + .1 * n or h - n >= 7 + .1 * n or b >= 4 or any(a / FPS < g[1] - .3 and b_ / FPS > g[0] + .3 for a, b_, _ in fat) \
                    or (k + 1 < len(ays) and ays[k + 1][0] != sa[0] and h - n >= 5): bad.append(k)
@@ -1124,6 +1138,7 @@ def run_check(rec, tag, nums):
                     old = tot(cur)
                     for new, basm in lay(lo, hi_) + ([(c_, False) for c_ in alone(k)] if lo == hi_ else []):
                         if key in WATCH and ays[k] in WATCH[key] and lo == hi_: print("      alone", new[ays[k]][0], "r" * bool(new[ays[k]][2]), cost(ays[k], new[ays[k]]), between(k, new), ends_off(ays[k], new[ays[k]]), tot(new) - old, flush=True)
+                        if not safe(new, lo, hi_): continue
                         c = tot(new)
                         if best is None or c - old < best[0]: best = (c - old, new, basm, lo, hi_, old)
                 if best and best[0] <= -4:
@@ -1135,9 +1150,9 @@ def run_check(rec, tag, nums):
                             cur[sa] = nw
                     print(f"   fixed ({best[5]} -> {best[5] + best[0]} letters off{', basmala between' if best[2] else ''}): " + "; ".join(ch), flush=True)
             if not changed: break
-        still = []
+        to_quiet(); still = []
         for k, sa in enumerate(ays):
-            d, n, h = cost(sa, cur[sa]); b = between(k, cur); eo = ends_off(sa, cur[sa])
+            d, n, h = cost(sa, cur[sa]); b = between(k, cur, False); eo = ends_off(sa, cur[sa])
             if not spelled(sa) and (d - med * n >= 7 + .12 * n or b >= 4 or max(eo) >= .74 * min(8, n)): still.append((sa, d, n, h, f'{b} edges {eo}'))
         print(f"{key}: {len(ays)} ayahs {ays[0]}-{ays[-1]}, letters off {med:.2f} (median), looked at again {len(looked)}, fixed {nfix}, still odd {[(f'{sa[0]}:{sa[1]}', d, n, h, b) for sa, d, n, h, b in still]} ({time.time() - t0:.0f}s)", flush=True)
         for sa, d, n, h, b in still[:30]:

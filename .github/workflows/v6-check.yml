@@ -1,5 +1,5 @@
 name: Check repeat finder v6 (synthetic i'adah + real recitations)
-# run 10: what is heard in the odd-length ayahs of the juz mushaf
+# run 11: what is heard in the odd-length ayahs of the juz mushaf
 on:
   workflow_dispatch:
   push:
@@ -12,8 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         job:
-          - {name: la, src: '0', cmd: "listen yasser_juz 71:20,75:23,75:24,75:21,6:19,37:182"}
-          - {name: lb, src: '0', cmd: "listen yasser_juz 13:29,52:49,56:16,56:94,56:96,27:9"}
+          - {name: la, src: '0', cmd: "listen yasser_juz 38:67,37:182"}
+          - {name: lb, src: '0', cmd: "listen yasser_juz 13:28,13:36,14:31"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
