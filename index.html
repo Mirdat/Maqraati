@@ -430,7 +430,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-23.1";
+const APP_V="2026-12-23.2";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -546,16 +546,23 @@ let segT=null,segT2=null;
    while it reports the time asked for. seg.toc says where it really lands (scripts/toc.py): seek so the sound starts
    at R, and keep el._o = real time - reported time for the highlight and the ayah's end. */
 function tocSeek(seg,R){const E=seg&&!String(seg.u).startsWith("blob:")&&seg.toc,D=seg&&seg.td;if(!E||!D)return{t:R,o:0};
-  for(let i=0;i<E.length;i++){const t=R-E[i];if(t>=D*i-1e-6&&(t<D*(i+1)-.03||i===E.length-1))return{t:Math.max(0,t),o:E[i]}}
+  for(let i=0;i<E.length;i++){const t=R-E[i];if(t>=D*i-1e-6&&(t<D*(i+1)-.03||i===E.length-1))return{t:Math.max(0,t),o:E[i],i}}
   let b=0;for(let i=0;i<E.length;i++)if(D*i+E[i]<=R)b=i;   /* R can't be reached directly: start just before it, silent */
-  return{t:Math.max(0,Math.min(D*(b+1)-.06,R-E[b])),o:E[b],hold:R}}
+  return{t:Math.max(0,Math.min(D*(b+1)-.06,R-E[b])),o:E[b],i:b,hold:R}}
 function pos(el){return el.currentTime+(el._o||0)}
-function seekSeg(el,seg,R){const k=tocSeek(seg,R);el._o=k.o;el._hold=k.hold||0;el.muted=!!k.hold;try{el.currentTime=k.t}catch(e){}
+/* What Chrome has read since the file was opened goes into its table of contents with the time it was reading at. If that
+   reading ran over the start of another entry, a later seek to there lands by the old entry: open the file again then. */
+function tocClean(el,seg,k){const src=el.getAttribute("src");if(k.i==null){el._rd=null;return}
+  let h=el._rd;if(!h||h.src!==src)h=el._rd={src,l:[]};
+  if(h.cur)h.l.push([h.cur[0],Math.max(h.cur[1],el.currentTime)+8,h.cur[2]]);
+  if(h.l.some(([a,b,o])=>a<=k.t&&b>seg.td*k.i&&Math.abs(o-k.o)>.02)){el.src=src;h.l=[]}
+  h.cur=[seg.td*k.i,k.t,k.o]}
+function seekSeg(el,seg,R){const k=tocSeek(seg,R);tocClean(el,seg,k);el._o=k.o;el._hold=k.hold||0;el.muted=!!k.hold;try{el.currentTime=k.t}catch(e){}
   if(k.hold){const h=k.hold,spd=()=>el===A&&active?active.S.speed:1,id=setInterval(()=>{if(el._hold!==h){clearInterval(id);return}
     /* silent, and fast while far from the ayah's start; normal speed for the last 0.5 s, so the sound opens on time */
     const p=pos(el);if(p>=h-.03){clearInterval(id);el._hold=0;el.muted=false;el.playbackRate=spd()}
     else{const r=p<h-.5?6:spd();if(el.playbackRate!==r)el.playbackRate=r}},15)}}
-async function loadAt(el,u,st,seg){if(el.getAttribute("src")!==u){el.src=u;await new Promise(r=>{el.addEventListener("loadedmetadata",r,{once:true});el.addEventListener("error",r,{once:true})})}seekSeg(el,seg,st)}
+async function loadAt(el,u,st,seg){if(el.getAttribute("src")!==u){el._rd=null;el.src=u;await new Promise(r=>{el.addEventListener("loadedmetadata",r,{once:true});el.addEventListener("error",r,{once:true})})}seekSeg(el,seg,st)}
 function watchSeg(el,en,cb,which){const id=setInterval(()=>{if(!el.paused&&pos(el)>=en){clearInterval(id);el.pause();cb()}},30);if(which===2){clearInterval(segT2);segT2=id}else{clearInterval(segT);segT=id}}
 
 /* ---------- Madinah mushaf 1441H (KFGQPC QCF4) ---------- */
@@ -662,7 +669,7 @@ const silentCache={},SIL=new Audio();
 function silentUrl(sec){const k=Math.max(1,Math.round(sec*10));if(silentCache[k])return silentCache[k];const SR=8000,n=Math.round(k/10*SR),b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,"data");v.setUint32(40,n,true);
   for(let i=0;i<n;i++)v.setUint8(44+i,128);return silentCache[k]=URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
-function setSrc(u){if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}if(u&&u.startsWith("blob:"))objUrl=u;A._o=0;A._hold=0;A.muted=false;A.src=u}
+function setSrc(u){if(objUrl){URL.revokeObjectURL(objUrl);objUrl=null}if(u&&u.startsWith("blob:"))objUrl=u;A._o=0;A._hold=0;A.muted=false;A._rd=null;A.src=u}
 function useEl(p){const el=p.fixed?AV:AA;if(A!==el){A.pause();A=el}}
 
 /* ---------- player ---------- */
