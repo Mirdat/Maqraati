@@ -953,6 +953,10 @@ def file_sound(rec, key, u):
     x = decode(get(u)); em = emissions(x); rms = rms_frames(x)
     np.savez_compressed(fn, em=np.maximum(em.numpy(), -30).round(2).astype(np.float16), rms=rms, dur=len(x) / SR); return em, rms, len(x) / SR
 
+WATCH = {}   # file key -> ayahs whose tries are printed (env WATCH="012:13-29,012:13-28")
+for w_ in os.environ.get("WATCH", "").split(","):
+    if w_: k_, a_ = w_.split(":"); WATCH.setdefault(k_, set()).add(tuple(map(int, a_.split("-"))))
+
 def run_check(rec, tag, nums):
     """Compare what is heard inside every ayah's cut with the ayah's own text (in the order its words are said to be read).
     Where they do not agree - an ayah read twice over the border of the next one, al-Fatihah of the next rak'ah or the next
@@ -983,12 +987,14 @@ def run_check(rec, tag, nums):
             else: i += 200
         fat = [q for q in fat if not any(s == 1 and cur[(s, a)][0][0] * FPS < q[1] and cur[(s, a)][0][1] * FPS > q[0] for s, a in ays)]
         if fat: print(f"{key}: al-Fatihah of another rak'ah at", [(round(a / FPS), round(b / FPS), d) for a, b, d in fat], flush=True)
+        thin = lambda z: re.sub(r"(.)\1+", r"\1", re.sub(r"[مغ]{3,}", "", z))   # long echoes come out as rows of one letter
+        spelled = lambda sa: (sa[1] == 1 or sa == (42, 2)) and norm(QPC[sa[0] - 1][sa[1] - 1][0]) in SPELL and len(QPC[sa[0] - 1][sa[1] - 1]) == 1   # alif lam mim ... alone: long drawn, heard badly
         def cost(sa, c):
-            g, w, r = c; H = heard(g[0] - .06, g[1] + .1); X = text(sa, r); return ed(H, X), len(X), len(H)
+            g, w, r = c; H = thin(heard(g[0] - .06, g[1] + .1)); X = thin(text(sa, r)); return ed(H, X), len(X), len(H)
         def between(k, C):   # letters heard after ayah k's cut and before the next one, that are no basmala, Fatihah or amin
             g1 = C[ays[k]][0][1]; g2 = C[ays[k + 1]][0][0] if k + 1 < len(ays) else min(dur, g1 + 6)
             if any(a / FPS < g2 + 2 and b / FPS > g1 - 2 for a, b, _ in fat): return 0
-            H = heard(g1 + .1, g2 - .06); best = len(H)
+            H = thin(heard(g1 + .1, g2 - .06)); best = len(H)
             for X in (["".join(BASMALA)] if k + 1 < len(ays) and ays[k + 1][1] == 1 else []) + ["امين", "اللهاكبر"]: best = min(best, max(0, ed(H, X) - int(.35 * len(X))))
             return best
         C0 = [cost(sa, cur[sa]) for sa in ays]; rate = [d / max(1, n) for d, n, _ in C0]; every += rate; med = float(np.median(rate))
@@ -1013,7 +1019,9 @@ def run_check(rec, tag, nums):
                     w = words(*sa); W += w; own += [(i, j) for j in range(len(w))]
                 if len(W) > 260 or f1 - f0 > 300 * FPS: continue
                 res = refine_repeats(em, rms, thr, W, f0, f1, skip, True)
-                if not res: continue
+                if not res:
+                    if key in WATCH and any(sa in WATCH[key] for sa in sub): print("      nothing laid:", sub, f0, f1, voiced_chunks(rms, thr, f0, f1), flush=True)
+                    continue
                 ev, ends, last = res; E_ = [(f, en, *own[k], c1) for (f, k), en, c1 in zip(ev, ends, last)]; runs = []
                 for x in E_:
                     if runs and runs[-1][0][2] == x[2]: runs[-1].append(x)
@@ -1023,7 +1031,9 @@ def run_check(rec, tag, nums):
                     full = [r for r in runs if r[0][2] == i and {x[3] for x in r} == set(range(len(words(*sa))))]
                     if not full: break
                     pick[i] = full[-1]
-                if len(pick) < len(sub): continue
+                if len(pick) < len(sub):
+                    if key in WATCH and any(sa in WATCH[key] for sa in sub): print("      no full reading:", sub, [[(x[2], x[3]) for x in r] for r in runs], flush=True)
+                    continue
                 new = dict(cur); prev_end = f0 / FPS
                 for i, sa in enumerate(sub):
                     r = pick[i]; st = max(prev_end, r[0][0] / FPS - .22, 0); after = next((x[0] for x in E_ if x[0] > r[-1][0] and x[2] != i), None)
@@ -1043,6 +1053,8 @@ def run_check(rec, tag, nums):
                     for t_, k_ in evs: fst.setdefault(k_, t_)
                     back = any(evs[k_][1] <= evs[k_ - 1][1] for k_ in range(1, len(evs)))
                     new[sa] = ([round(st, 2), round(en, 2)], [fst[k_] for k_ in range(len(fst))], evs if back else []); prev_end = round(en, 2)
+                if any(spelled(sa) and (abs(new[sa][0][0] - cur[sa][0][0]) > .4 or abs(new[sa][0][1] - cur[sa][0][1]) > .4) for sa in sub): continue
+                if key in WATCH and any(sa in WATCH[key] for sa in sub): print("      try", [(sa, new[sa][0], "r" * bool(new[sa][2]), cost(sa, new[sa])) for sa in sub], flush=True)
                 res_.append((new, basm))
             return res_
         nfix = 0; tried = set(); looked = set()
@@ -1073,8 +1085,8 @@ def run_check(rec, tag, nums):
             d, n, h = cost(sa, cur[sa]); b = between(k, cur)
             if d - med * n >= 7 + .12 * n or b >= 4: still.append((sa, d, n, h, b))
         print(f"{key}: {len(ays)} ayahs {ays[0]}-{ays[-1]}, letters off {med:.2f} (median), looked at again {len(looked)}, fixed {nfix}, still odd {[(f'{sa[0]}:{sa[1]}', d, n, h, b) for sa, d, n, h, b in still]} ({time.time() - t0:.0f}s)", flush=True)
-        for sa, d, n, h, b in still[:12]:
-            g = cur[sa][0]; print(f"      {sa[0]}:{sa[1]} {g} text {text(sa, cur[sa][2])[:90]} | heard {heard(g[0] - .06, g[1] + .1)[:110]} | then {heard(g[1] + .1, g[1] + 4)[:30]}", flush=True)
+        for sa, d, n, h, b in still[:25]:
+            g = cur[sa][0]; print(f"      {sa[0]}:{sa[1]} {g} text {text(sa, cur[sa][2])[:300]} | heard {heard(g[0] - .06, g[1] + .1)[:400]} | then {heard(g[1] + .1, g[1] + 4)[:30]}", flush=True)
         json.dump(out, open(f"data/parts/{rec}__fix_{tag}.json", "w"), separators=(",", ":"))
     if every: print(f"ALL {len(every)} ayahs: share of letters off, median {np.median(every):.2f} p90 {np.percentile(every, 90):.2f} p99 {np.percentile(every, 99):.2f}", flush=True)
     json.dump(out, open(f"data/parts/{rec}__fix_{tag}.json", "w"), separators=(",", ":"))

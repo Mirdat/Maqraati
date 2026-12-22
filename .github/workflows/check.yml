@@ -4,6 +4,7 @@ on:
     inputs:
       rec: {required: true}
       em_run: {description: "id of an earlier run whose letter probabilities are used again", default: ""}
+      watch: {description: "print the tries for these ayahs (file:surah-ayah,...)", default: ""}
       apply: {description: "yes: put the repairs into data/", default: "no"}
       jobs: {description: "file numbers per job, as a JSON list", default: '["0,15","1,16","2,17","3,18","4,19","5,20","6,21","7,22","8,23","9,24","10,25","11,26","12,27","13,28","14,29"]'}
 permissions: {contents: write, actions: read}
@@ -26,7 +27,8 @@ jobs:
       - if: inputs.em_run != ''
         uses: actions/download-artifact@v4
         with: {name: "${{ inputs.rec }}-em-${{ strategy.job-index }}", path: em, run-id: "${{ inputs.em_run }}", github-token: "${{ github.token }}"}
-      - run: python3 scripts/align2.py check ${{ inputs.rec }} "c${{ strategy.job-index }}" "${{ matrix.j }}"
+      - env: {WATCH: "${{ inputs.watch }}"}
+        run: python3 scripts/align2.py check ${{ inputs.rec }} "c${{ strategy.job-index }}" "${{ matrix.j }}"
       - if: inputs.em_run == '' && always()
         uses: actions/upload-artifact@v4
         with: {name: "${{ inputs.rec }}-em-${{ strategy.job-index }}", path: em/, retention-days: 7}
