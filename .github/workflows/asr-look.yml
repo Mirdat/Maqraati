@@ -1,0 +1,15 @@
+name: Look at a speech model's files
+on:
+  workflow_dispatch:
+    inputs:
+      repo: {required: true}
+      show: {description: "regex of text files to print", required: true}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 -q https://huggingface.co/${{ inputs.repo }} m && cd m
+          find . -path ./.git -prune -o -type f -print | xargs ls -la
+          for f in $(find . -path ./.git -prune -o -type f -print | grep -E "${{ inputs.show }}"); do echo "=====FILE $f"; head -c 60000 $f; echo; done
+          curl -sIL -H "Origin: https://mirdat.github.io" https://huggingface.co/${{ inputs.repo }}/resolve/main/README.md | grep -iE "^HTTP|allow-origin|location"
