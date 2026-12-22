@@ -101,11 +101,14 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 .btn[disabled]{opacity:.4;pointer-events:none}
 </style>
 <style>
-.sess .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.lp{position:relative;height:3px;border-radius:3px;background:var(--line);margin:4px 2px 14px}.lp i{position:absolute;top:0;bottom:0;inset-inline-start:0;width:0;border-radius:3px;background:var(--gold);transition:width .25s linear}.lp span{display:none}.lp.inf{margin-top:20px}.lp.inf i{width:100%;opacity:.45}.lp.inf span{display:block;position:absolute;top:-19px;inset-inline:0;text-align:center;font-size:17px;line-height:1;font-weight:700;color:var(--gold)}
+.pl{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 16px 16px;margin-bottom:12px;box-shadow:0 10px 30px -18px rgba(40,30,10,.35)}
+.plr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+.pli{line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}.pli small{display:block;font-size:13px;color:var(--mute)}.pli b{font-size:22px;font-weight:600;direction:ltr;unicode-bidi:isolate;display:inline-block}.pli i{font-style:normal;font-size:14px;font-weight:500;color:var(--mute);margin-inline-start:2px}
+.plc{margin-top:10px;text-align:center;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}.plc[hidden]{display:none}.plc b{color:var(--gold);font-weight:600}.plc .dot{margin:0 8px}
+.lp{position:relative;height:3px;border-radius:3px;background:var(--line);margin:14px 0 0}.lp i{position:absolute;top:0;bottom:0;inset-inline-start:0;width:0;border-radius:3px;background:var(--gold);transition:width .25s linear}.lp span{display:none}.lp.inf i{width:100%;opacity:.45}.lp.inf span{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-52%);background:var(--card);padding:0 10px;font-size:19px;line-height:1;font-weight:700;color:var(--gold)}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .chip b{color:var(--gold);font-weight:600}
-.sess .x{margin-inline-start:auto;width:42px;height:42px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center}
+.sess .x{justify-self:end;width:40px;height:40px;margin-inline-end:-8px;color:var(--mute);display:grid;place-items:center}.sess .x svg{width:20px;height:20px}
 .mushaf{background:var(--card);border-radius:22px;padding:6px;border:1px solid var(--line);box-shadow:0 10px 30px -18px rgba(40,30,10,.35)}
 .mushaf .in{overflow:hidden;border:2px solid var(--gold);border-radius:17px;padding:16px 16px 18px;position:relative;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--gold) 9%,transparent),transparent 60%)}
 .mushaf .in::before{content:"";position:absolute;inset:4px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:13px;pointer-events:none}
@@ -136,10 +139,10 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 .mq1 .w.hw,.mqp .w.hw{background:var(--hi);box-shadow:inset 0 -3px 0 var(--gold)}
 .tr{font-size:17px;line-height:1.6;border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
 .tr b{color:var(--gold)}
-.ctrl{display:flex;align-items:center;justify-content:center;gap:26px;margin:0 0 14px}
-.ctrl .sm{width:54px;height:54px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.ctrl{display:flex;align-items:center;justify-content:center;gap:14px;margin:0}
+.ctrl .sm{width:44px;height:44px;border-radius:50%;color:var(--pri);display:grid;place-items:center}
 .ctrl .sm svg{width:24px;height:24px}
-.ctrl .play{width:86px;height:86px}.ctrl .play .ic{width:32px;height:32px}
+.ctrl .play{width:64px;height:64px;box-shadow:none}.ctrl .play .ic{width:26px;height:26px}.ctrl .play svg.ring{inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px)}
 .opt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;min-height:50px;font-size:14px;font-weight:500;text-align:start}
 .tg small{display:block;font-family:Amiri,serif;color:var(--mute);font-size:13px;font-weight:400;line-height:1.1}
@@ -195,12 +198,20 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 </main>
 
 <style>
-.recbig{display:grid;place-items:center;margin:0 0 6px}
-.recbtn{width:96px;height:96px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;gap:0;box-shadow:0 14px 30px -12px rgba(200,73,63,.7);font-weight:600;font-size:14px;position:relative}
+.rc{padding:14px 14px 12px;margin-bottom:12px}
+.rcn{display:flex;align-items:center;justify-content:space-between;direction:ltr}.rcn>div{direction:ltr;text-align:center;min-width:0}html[dir=rtl] .rcn>div{direction:rtl}
+.rcn>button{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--pri)}.rcn>button svg{width:24px;height:24px}.rcn>button:disabled{opacity:.25}
+.rcs{position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;color:var(--ink)}.rcs b{font-size:20px;font-weight:600;line-height:1.5}.rcs svg{width:16px;height:16px;color:var(--gold)}.rcs select{position:absolute;inset:-4px 0;width:100%;opacity:0;font-size:16px;border:0}.rcs select option{color:#1b2640;background:#fff}
+.rca{display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}.rca input{width:52px;height:30px;text-align:center;border:0;border-radius:9px;background:var(--bg);color:var(--ink);font-size:17px;font-weight:600;padding:0}
+.rcb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;margin-top:14px}
+.rcx{display:grid;justify-items:center;gap:4px;min-width:84px;color:var(--pri)}.rcx>span{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center}.rcx svg{width:21px;height:21px}.rcx small{font-size:13px;color:var(--mute);line-height:1.2}.rcx:disabled{opacity:.35}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.recbtn.on svg{display:none}.recbtn.on::before{content:"";width:24px;height:24px;border-radius:6px;background:#fff}
+.recbtn{width:76px;height:76px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;gap:0;box-shadow:0 14px 30px -12px rgba(200,73,63,.7);font-weight:600;font-size:14px;position:relative}
 .recbtn svg{width:32px;height:32px}
 .recbtn.on{animation:pulse 1.3s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 18px rgba(200,73,63,.16)}}
-.recstate{text-align:center;color:var(--mute);font-size:14px;min-height:21px;font-variant-numeric:tabular-nums}
+.recstate{text-align:center;color:var(--mute);font-size:13px;min-height:20px;margin-top:8px;font-variant-numeric:tabular-nums}
 .recstate.ok{color:var(--gold);font-weight:600}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
@@ -238,26 +249,23 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 </style>
 <template id="tplRecord">
   <div class="tabtitle"><h2><span class="L-en">Record</span><span class="L-ar">التسجيل</span></h2></div>
-  <div class="card" id="rRange">
-    <div class="rg">
-      <div><div class="lab"><span class="L-en">Surah</span><span class="L-ar">السورة</span></div><div class="sel"><select data-r="surah"></select></div></div>
-      <div><div class="lab"><span class="L-en">Ayah</span><span class="L-ar">الآية</span></div><div class="step" data-k="ayah"><button aria-label="Previous ayah">−</button><input inputmode="numeric" aria-label="Ayah"><button aria-label="Next ayah">+</button></div></div>
+  <div class="card rc" id="rRange">
+    <div class="rcn">
+      <button id="rNext" aria-label="Next ayah"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div><div class="rcs"><select data-r="surah" aria-label="Surah"></select><b id="rcS"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="rca"><span class="L-en">Ayah</span><span class="L-ar">الآية</span><input data-k="ayah" inputmode="numeric" aria-label="Ayah"><span id="rPos"></span></div></div>
+      <button id="rPrev" aria-label="Previous ayah"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
+    <div class="rcb">
+      <button class="rcx" id="rMine"><span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a.9.9 0 001.4.75l9.6-6.4a.9.9 0 000-1.5L9.400 4.850A.9.9 0 008 5.6z"/></svg></span><small class="L-en">My recording</small><small class="L-ar">تسجيلي</small></button>
+      <button id="recBtn" class="recbtn" aria-label="Record"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span id="recLbl" class="vh">Record</span></button>
+      <button class="rcx" id="rRef"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4.500" height="6.500" rx="2"/><rect x="16.500" y="14" width="4.500" height="6.500" rx="2"/></svg></span><small class="L-en">Reciter</small><small class="L-ar">القارئ</small></button>
+    </div>
+    <div class="meter hidden" id="meter"><i></i></div>
+    <div class="recstate" id="recState"></div>
   </div>
-  <div class="nav">
-    <button id="rNext" aria-label="Next ayah"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <div><b id="rPos"></b><span id="rPosSub"></span></div>
-    <button id="rPrev" aria-label="Previous ayah"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
-  </div>
-  <div class="recbig"><button id="recBtn" class="recbtn" aria-label="Record"><span><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><br><span id="recLbl">Record</span></span></button></div>
-  <div class="meter hidden" id="meter"><i></i></div>
-  <div class="recstate" id="recState"></div>
   <input type="file" id="capIn" accept="audio/*" multiple class="hidden">
   <input type="file" id="pickIn" accept="audio/*" multiple class="hidden">
-  <div class="row">
-    <button class="btn ghost" id="rMine"><span class="L-en">▶ My recording</span><span class="L-ar">▶ تسجيلي</span></button>
-    <button class="btn ghost" id="rRef"><span class="L-en">🎧 Reciter</span><span class="L-ar">🎧 القارئ</span></button>
-  </div>
   <div class="mushaf" style="margin-top:12px"><div class="in">
     <div class="meta"><span id="rMeta"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" id="rName"></span></div>
     <div class="verse" id="rText"></div>
@@ -413,7 +421,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-22.4";
+const APP_V="2026-12-22.5";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -695,13 +703,14 @@ class Player{
       </div>
     </div>
     <div data-r="sess" class="sess hidden">
-      <div class="top"><span class="chip" data-r="c1"></span><span class="chip" data-r="c2"></span><span class="chip" data-r="c3"></span><button class="x" data-r="close" aria-label="Close">✕</button></div>
-      <div class="lp" data-r="prog"><i></i><span></span></div>
+      <div class="pl"><div class="plr"><div class="pli" data-r="c1"></div>
       <div class="ctrl">
         <button class="sm" data-r="prev" aria-label="Previous ayah"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5.8v12.4a.8.8 0 01-1.2.7L9.5 12.7a.8.8 0 010-1.4l9.3-6.2a.8.8 0 011.2.7z"/></svg></button>
         <button class="play" data-r="pp" aria-label="Play or pause"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" stroke="var(--line)"/><circle data-r="arc" cx="50" cy="50" r="47" stroke="var(--gold)" stroke-dasharray="295.3" stroke-dashoffset="295.3" stroke-linecap="round"/></svg>${ICON.play}</button>
         <button class="sm" data-r="next" aria-label="Next ayah"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5.8v12.4a.8.8 0 001.2.7l9.3-6.2a.8.8 0 000-1.4L5.2 5.1A.8.8 0 004 5.8z"/></svg></button>
       </div>
+      <button class="x" data-r="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="lp" data-r="prog"><i></i><span></span></div><div class="plc" data-r="c2"></div></div>
       <div class="mushaf"><div class="in">
         <div class="meta"><span data-r="pinfo"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" data-r="sname"></span></div>
         <div class="verse" data-r="verse"></div>
@@ -832,9 +841,10 @@ class Player{
     const pc=Math.max(0,Math.min(100,done/tot*100));el.firstElementChild.style.width=pc+"%"}
   chips(){const P=this.P,l=P.list,f=l[0],e=l[l.length-1];
     const cur=l[P.i];
-    this.$("c1").innerHTML=cur&&cur.k?`${T("Build-up","تراكمي")} <b>1–${cur.k}</b>/${P.base} · ${T("ayah","آية")} ${cur.j}`:`${T("Ayah","الآية")} <b>${P.i+1}</b>/${l.length}`;
-    this.$("c2").innerHTML=`${T("Each","تكرار")} <b>${P.ar}</b>/${this.S.repAyah||"∞"}`;
-    this.$("c3").innerHTML=`${T("Round","الدورة")} <b>${P.all}</b>/${this.S.repAll||"∞"}`;this.prog()}
+    this.$("c1").innerHTML=cur&&cur.k?`<small>${T("Build-up","تراكمي")} 1–${cur.k}</small><b>${cur.j}<i>/${cur.k}</i></b>`:`<small>${T("Ayah","الآية")}</small><b>${P.i+1}<i>/${l.length}</i></b>`;
+    /* repeats are shown only when there are any */
+    const c=[];if(this.S.repAyah!==1)c.push(`${T("Repeat","التكرار")} <b>${P.ar}</b>/${this.S.repAyah||"∞"}`);if(this.S.repAll!==1)c.push(`${T("Round","الدورة")} <b>${P.all}</b>/${this.S.repAll||"∞"}`);
+    this.$("c2").innerHTML=c.join('<span class="dot">·</span>');this.$("c2").hidden=!c.length;this.prog()}
   show(){const P=this.P,{s,a}=P.list[P.i],S=this.S;this.chips();
     const pg=Q.p[s-1][a-1];
     this.$("pinfo").textContent=`${s}:${a} · ${T("Page","صفحة")} ${pg} · ${T("Juz","جزء")} ${Q.j[s-1][a-1]}`;
@@ -1078,9 +1088,8 @@ function recInit(){
   const R=$("rRange");
   R.querySelector('[data-r="surah"]').innerHTML=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${esc(T(x[1],x[0]))}</option>`).join("");
   R.querySelector('[data-r="surah"]').onchange=e=>{const s=+e.target.value;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged()};
-  {const st=R.querySelector('[data-k="ayah"]'),inp=st.querySelector("input"),[m,p]=st.querySelectorAll("button");
-   const setA=v=>{C.rec.a=Math.min(N(C.rec.s),Math.max(1,v|0||1));saveCfg();recShow()};
-   m.onclick=()=>setA(C.rec.a-1);p.onclick=()=>setA(C.rec.a+1);inp.onfocus=()=>inp.select();inp.onchange=()=>setA(+inp.value)}
+  {const inp=R.querySelector('[data-k="ayah"]'),setA=v=>{C.rec.a=Math.min(N(C.rec.s),Math.max(1,v|0||1));saveCfg();recShow()};
+   inp.onfocus=()=>inp.select();inp.onchange=()=>{inp.blur();setA(+inp.value)}}
   $("rPrev").onclick=()=>moveRec(-1);$("rNext").onclick=()=>moveRec(1);
   $("rAuto").checked=C.rec.auto;$("rClean").checked=C.rec.clean!==false;
   const fxShow=()=>$("rFx").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")));fxShow();
@@ -1115,16 +1124,16 @@ async function recShow(){
   Object.assign(C.rec,{mode:"surah",from:1,to:N(C.rec.surah)});
   if(recIdx()<0){const L=recList();if(L.length){C.rec.s=L[0].s;C.rec.a=L[0].a}}
   const s=C.rec.s,a=C.rec.a,R=$("rRange");
-  R.querySelector('[data-r="surah"]').value=C.rec.surah;R.querySelector('[data-k="ayah"] input').value=a;
+  R.querySelector('[data-r="surah"]').value=C.rec.surah;R.querySelector('[data-k="ayah"]').value=a;$("rcS").textContent=T(`${s}. ${Q.s[s-1][1]}`,`سورة ${Q.s[s-1][0]}`);
   const L=recList(),i=recIdx(),recd=L.filter(x=>Store.has("me",x.s,x.a));
-  $("rPos").textContent=T(`Ayah ${i+1} of ${L.length}`,`الآية ${i+1} من ${L.length}`);$("rPosSub").textContent=`${sName(s)} ${s}:${a}`;
+  $("rPos").textContent=T(`of ${L.length}`,`من ${L.length}`);
   $("rPrev").disabled=i<=0;$("rNext").disabled=i>=L.length-1;
   $("rMeta").textContent=`${s}:${a} · ${T("Page","صفحة")} ${Q.p[s-1][a-1]}`;$("rName").textContent="سورة "+Q.s[s-1][0];
   renderAyah($("rText"),s,a);
   const has=Store.has("me",s,a);
   $("rMine").disabled=!has;$("rDel").disabled=!has;$("rDel").dataset.sure="";$("rDel").textContent=T("Delete","حذف");
   if(!(mr&&mr.state==="recording")&&CAN_MIC)$("recLbl").textContent=has?T("Re-record","إعادة التسجيل"):T("Record","تسجيل");
-  if(!(mr&&mr.state==="recording")){$("recState").textContent=has?T("✓ Recorded — recording again replaces the old one","✓ مسجَّلة — التسجيل مرة أخرى يستبدل القديم"):(CAN_MIC?T("Tap to start, tap again to stop","اضغط للبدء، واضغط مرة أخرى للإيقاف"):T("Tap Import and pick the recording for this ayah","اضغط استيراد واختر تسجيل هذه الآية"));$("recState").className="recstate"+(has?" ok":"")}
+  if(!(mr&&mr.state==="recording")){$("recState").textContent=has?T("✓ Recorded","✓ مسجَّلة"):(CAN_MIC?T("Tap to record","اضغط للتسجيل"):T("Tap Import and pick the recording for this ayah","اضغط استيراد واختر تسجيل هذه الآية"));$("recState").className="recstate"+(has?" ok":"")}
   const multi=new Set(L.map(x=>x.s)).size>1;
   $("rChips").innerHTML=recd.length?recd.map(x=>`<button data-s="${x.s}" data-a="${x.a}" class="${x.s===s&&x.a===a?"cur":""}">${multi?x.s+":":""}${x.a}</button>`).join(""):`<span class="note" style="margin:0">${T("Nothing yet.","لا شيء بعد.")}</span>`;
   $("rGo").disabled=!recd.length;
