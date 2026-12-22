@@ -136,7 +136,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 .mq1 .w.hw,.mqp .w.hw{background:var(--hi);box-shadow:inset 0 -3px 0 var(--gold)}
 .tr{font-size:17px;line-height:1.6;border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
 .tr b{color:var(--gold)}
-.ctrl{display:flex;align-items:center;justify-content:center;gap:26px;margin:20px 0 14px}
+.ctrl{display:flex;align-items:center;justify-content:center;gap:26px;margin:0 0 14px}
 .ctrl .sm{width:54px;height:54px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
 .ctrl .sm svg{width:24px;height:24px}
 .ctrl .play{width:86px;height:86px}.ctrl .play .ic{width:32px;height:32px}
@@ -413,7 +413,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-22.1";
+const APP_V="2026-12-22.2";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -696,17 +696,17 @@ class Player{
     <div data-r="sess" class="sess hidden">
       <div class="top"><span class="chip" data-r="c1"></span><span class="chip" data-r="c2"></span><span class="chip" data-r="c3"></span><button class="x" data-r="close" aria-label="Close">✕</button></div>
       <div class="lp" data-r="prog"><i></i><span></span></div>
-      <div class="mushaf"><div class="in">
-        <div class="meta"><span data-r="pinfo"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" data-r="sname"></span></div>
-        <div class="verse" data-r="verse"></div>
-        <div class="tr" data-r="tr"></div>
-      </div></div>
       <div class="ctrl">
         <button class="sm" data-r="prev" aria-label="Previous ayah"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5.8v12.4a.8.8 0 01-1.2.7L9.5 12.7a.8.8 0 010-1.4l9.3-6.2a.8.8 0 011.2.7z"/></svg></button>
         <button class="play" data-r="pp" aria-label="Play or pause"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" stroke="var(--line)"/><circle data-r="arc" cx="50" cy="50" r="47" stroke="var(--gold)" stroke-dasharray="295.3" stroke-dashoffset="295.3" stroke-linecap="round"/></svg>${ICON.play}</button>
         <button class="sm" data-r="next" aria-label="Next ayah"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5.8v12.4a.8.8 0 001.2.7l9.3-6.2a.8.8 0 000-1.4L5.2 5.1A.8.8 0 004 5.8z"/></svg></button>
       </div>
-      <div class="opt">
+      <div class="mushaf"><div class="in">
+        <div class="meta"><span data-r="pinfo"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" data-r="sname"></span></div>
+        <div class="verse" data-r="verse"></div>
+        <div class="tr" data-r="tr"></div>
+      </div></div>
+      <div class="opt" style="margin-top:14px">
         <div class="tg"><span><span class="L-en">Speed</span><span class="L-ar">السرعة</span></span><span class="spd"><button data-r="s-" aria-label="Slower">−</button><span data-r="spd"></span><button data-r="s+" aria-label="Faster">+</button></span></div>
         <button class="tg" data-t="page"><span><span class="L-en">Page view</span><span class="L-ar">عرض الصفحة</span></span><span class="sw"></span></button>
         <button class="tg L-en" data-t="tr"><span><span class="L-en">Translation</span><span class="L-ar">الترجمة</span></span><span class="sw"></span></button>
