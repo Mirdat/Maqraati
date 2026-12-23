@@ -1,8 +1,8 @@
 name: Look at the tafsir sources
-on: {workflow_dispatch: }
+on: {workflow_dispatch: {inputs: {script: {description: "script to run", default: tafsir_probe2}}}}
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/tafsir_probe2.py
+      - run: python3 scripts/${{ inputs.script }}.py
