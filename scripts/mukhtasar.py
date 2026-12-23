@@ -121,10 +121,10 @@ elif mode == "place":
             """the voice starts where the pause before a letter ends"""
             k = np.searchsorted(re_, f0 + 8) - 1; return max(0, (re_[k] if k >= 0 and f0 - re_[k] < 60 else f0 - 10) - 8)
         def voice1(f1, a=0):
-            """... and stops where the next pause starts; the last syllable may be held long, but not into the English"""
+            """... and stops where the next pause starts; the last syllable may be held long: then no other letters are heard in it, and no English"""
             k = np.searchsorted(rs, f1 - 3); g1 = f1 + 25
             if k < len(rs) and rs[k] - f1 < 100: g1 = rs[k]
-            elif k < len(rs) and rs[k] - f1 < 300 and ((es > f1 / FPS + .3) & (es < rs[k] / FPS - .2)).sum() < 2:
+            elif k < len(rs) and rs[k] - f1 < 300 and np.searchsorted(hf, rs[k]) - np.searchsorted(hf, f1 + 5) < 2 and ((es > f1 / FPS + .3) & (es < rs[k] / FPS - .2)).sum() < 2:
                 g1 = rs[k]
                 if a: held.append((a, round(float(rs[k] - f1) / FPS, 1)))
             return int(min(T, g1 + 6))
