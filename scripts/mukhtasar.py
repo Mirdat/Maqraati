@@ -78,25 +78,42 @@ elif mode == "place":
             if k >= 0 and re_[k] - rs[k] >= 17 and (j == 0 or hf[j - 1] <= rs[k] + 6): sb[j] = 4
             k = np.searchsorted(rs, f - 6)
             if k < len(rs) and re_[k] - rs[k] >= 17 and (j == len(hf) - 1 or hf[j + 1] >= re_[k] - 6): eb[j] = 4
+        EN = json.load(open(f"en/{s}.json")); et = np.array([(p[0] + p[1]) / 2 for p in EN]); es, ee = np.array([p[0] for p in EN]), np.array([p[1] for p in EN])
+        def english(f0, f1):
+            """frames of the first and the last English word between two frames, when an explanation is read there; else None"""
+            i = np.nonzero((es > f0 / FPS + .1) & (ee < f1 / FPS + .3))[0]; dense = [v for v in i if ((es >= es[v] - .01) & (es < es[v] + 4)).sum() >= 6]
+            if len(dense) < 8: return None
+            back = [v for v in i if ((ee <= ee[v] + .01) & (ee > ee[v] - 4)).sum() >= 6]; return int(es[dense[0]] * FPS), int(ee[back[-1]] * FPS)
         jmin = int(np.searchsorted(hf, 14 * FPS)); os_, oe_ = np.zeros(N + K, np.int32), np.zeros(N + K, np.int32); sc = ctypes.c_float()
         bad = lib.chain(np.array([al[c] for c in hyp], np.int32), len(hyp), np.array([al[c] for c in ref0 + ref], np.int32), off0, N + K, sb, eb, jmin, os_, oe_, ctypes.byref(sc))
         if bad: print(s, "NO CHAIN at", bad); continue
         bs = [round(float(hf[os_[0]]) / FPS, 1), round(float(hf[oe_[0]]) / FPS, 1), round(1 - edlib.align(ref0, hyp[os_[0]:oe_[0] + 1], task="distance")["editDistance"] / len(ref0), 2)] if K else None; os_, oe_ = os_[K:], oe_[K:]
-        # the reader may begin an ayah, stop and go back; or a phrase of it is said again inside its explanation: look for an earlier beginning after the ayah before
-        first = {}; os0 = os_.copy()
-        j00 = int(np.searchsorted(hf, bs[1] * FPS)) + 1 if K else jmin
+        # the reader may begin an ayah, stop and go back; the explanation may be read between two parts of it; or a phrase of it is said again inside the explanation:
+        # look for an earlier beginning after the ayah before, and for a last part before the ayah after
+        two = {}; os0, oe0 = os_.copy(), oe_.copy(); j00 = int(np.searchsorted(hf, bs[1] * FPS)) + 1 if K else jmin
+        def find(X, H):
+            """X a list of texts, the longest that is heard in H -> (letters, wrong, first, last)"""
+            best = None
+            for y in X:
+                n = len(y); z_ = edlib.align(y, H, mode="HW", task="locations"); d = z_["editDistance"]
+                if d <= (.2 if n < 20 else .3) * n and (best is None or n - 2 * d > best[0] - 2 * best[1]): best = (n, d, *z_["locations"][0])
+            return best
         for a in range(N):
-            j0 = oe_[a - 1] + 1 if a else j00; H = hyp[j0:os_[a]]; tx_ = ref[off[a]:off[a + 1]]; best = None
-            if len(H) < 6: continue
-            for n in sorted({min(len(tx_), v) for v in (8, 11, 15, 20, 28, 40, 60, 90, 130)}):
-                if n < min(8, len(tx_)) or n < 5: continue
-                z_ = edlib.align(tx_[:n], H, mode="HW", task="locations"); d = z_["editDistance"]
-                if d <= (.13 if n < 11 else .22 if n < 20 else .3) * n and (best is None or n - 2 * d > best[0]): best = (n - 2 * d, n, d, z_["locations"][0])
-            if best:
-                e0, e1 = int(j0 + best[3][0]), int(j0 + best[3][1]); whole = best[1] == len(tx_) or best[1] >= .9 * len(tx_)
-                print(f"   earlier beginning {s}:{a + 1}: {hf[os_[a]] / FPS:.1f} -> {hf[e0] / FPS:.1f} ({best[1]} letters, {best[2]} wrong{', the whole ayah' if whole else ''}; ends {hf[e1] / FPS:.1f}) heard {hyp[e0:e1 + 1]}")
-                first[a] = (e0, e1, whole); os_[a] = e0
-                if whole: oe_[a] = e1
+            tx_ = ref[off[a]:off[a + 1]]; j0 = oe_[a - 1] + 1 if a else j00; n_ = len(tx_); H = hyp[j0:os_[a]]
+            m_ = find([tx_[:v] for v in (15, 20, 28, 40, 60, 90, 130) if v < n_] + ([tx_] if n_ >= 8 else []), H) if len(H) > 6 else None
+            if m_:
+                e0, e1 = int(j0 + m_[2]), int(j0 + m_[3]); whole = m_[0] >= .9 * n_; eng_ = english(hf[e1], hf[os_[a]])
+                print(f"   earlier beginning {s}:{a + 1}: {hf[os_[a]] / FPS:.1f} -> {hf[e0] / FPS:.1f} ({m_[0]} letters, {m_[1]} wrong{', the whole ayah' if whole else ''}{', then an explanation' if eng_ else ''}) heard {hyp[e0:e1 + 1]}")
+                if whole and eng_: oe_[a] = e1
+                elif eng_: two[a] = eng_
+                os_[a] = e0
+            j1 = os_[a + 1] if a + 1 < N else len(hyp); H = hyp[oe_[a] + 1:j1]
+            m_ = find([tx_[-v:] for v in (15, 20, 28, 40, 60, 90, 130) if v < n_], H) if len(H) > 14 and a not in two and not (m_ and whole and eng_) else None
+            if m_:
+                e0, e1 = int(oe_[a] + 1 + m_[2]), int(oe_[a] + 1 + m_[3]); eng_ = english(hf[os_[a]] + 100, hf[e0])
+                print(f"   a last part after it {s}:{a + 1}: ended {hf[oe_[a]] / FPS:.1f}, heard again {hf[e0] / FPS:.1f}-{hf[e1] / FPS:.1f} ({m_[0]} letters, {m_[1]} wrong{', after an explanation' if eng_ else ''}) {hyp[e0:e1 + 1]}")
+                if eng_: two[a] = eng_
+                oe_[a] = e1
         segs, w, r, x_, q, rec = [], [], [], [], [], []
         for a in range(N):
             h = hyp[os_[a]:oe_[a] + 1]; t = ref[off[a]:off[a + 1]]; q.append(1 - edlib.align(t, h, task="distance")["editDistance"] / max(len(t), len(h), 1))
@@ -108,15 +125,14 @@ elif mode == "place":
             g0, g1 = rec[a]; g1 = min(g1, rec[a + 1][0] + 4) if a + 1 < N else g1; wl = W[a]; one = force2(em, g0, g1, wl)
             if one is None: w.append(None); r.append(None); x_.append(round(g1 / FPS, 2)); continue
             st = one[0]; ev = None
-            if a in first and not first[a][2]:
-                f_ = int(hf[first[a][1]]); k_ = np.searchsorted(rs, f_ - 3); p1 = min(g1, (rs[k_] if k_ < len(rs) and rs[k_] - f_ < 60 else f_ + 10) + 6); nx = [int(v) for v in hf[(hf > p1)][:400] if v < g1]
-                gap = [(b_ - a_) for a_, b_ in runs if p1 - 10 <= a_ < g1]                  # English between two parts of it: its words are laid on the two parts
-                lens = np.cumsum([len(v) for v in wl]); done = int(np.searchsorted(lens, first[a][1] - first[a][0] - 1)) + 1
-                o1 = int(hf[os0[a]]) if os0[a] > first[a][1] else None
-                if o1 and done < len(wl) and o1 - p1 > 8 * FPS:
-                    A1, A2 = force2(em, g0, p1, wl[:done]), force2(em, max(p1, o1 - 200), g1, wl[done:])
-                    if A1 and A2 and A1[2] + A2[2] > one[2]:
-                        ev = [[round(max(g0 / FPS, f / FPS + LEAD), 2), k] for k, f in enumerate(A1[0])] + [[round(p1 / FPS, 2), -1]] + [[round(f / FPS + LEAD, 2), done + k] for k, f in enumerate(A2[0])]; print(f"   {s}:{a + 1} read in two parts: words 1-{done} till {p1 / FPS:.1f}, the rest from {ev[done + 1][0]}")
+            if a in two:                                              # each part takes the words that are heard in it
+                p1, p2 = min(two[a][0], g1 - 50), max(two[a][1], g0 + 50); ed = lambda u, v: edlib.align(u, v)["editDistance"] if u and v else max(len(u), len(v))
+                L1, L2 = (hyp[int(np.searchsorted(hf, u)):int(np.searchsorted(hf, v))] for u, v in ((g0, p1), (p2, g1)))
+                m = min(range(1, len(wl) + 1), key=lambda v: ed(L1, "".join(wl[:v]))); k0 = min(range(len(wl)), key=lambda v: ed(L2, "".join(wl[v:])))
+                A1, A2 = force2(em, g0, p1, wl[:m]), force2(em, p2, g1, wl[k0:])
+                if A1 and A2 and k0 <= m:
+                    ev = [[round(max(g0 / FPS, f / FPS + LEAD), 2), k] for k, f in enumerate(A1[0])] + [[round(p1 / FPS, 2), -1]] + [[round(f / FPS + LEAD, 2), k0 + k] for k, f in enumerate(A2[0])]
+                    print(f"   {s}:{a + 1} read in two parts: words 1-{m} from {g0 / FPS:.1f}, explanation {p1 / FPS:.1f}-{p2 / FPS:.1f}, words {k0 + 1}-{len(wl)} till {g1 / FPS:.1f}")
             rep = refine_repeats(em, rms, thr, wl, g0, g1) if not ev else None
             if rep:
                 two = force2(em, g0, g1, [wl[k] for _, k in rep[0]])
@@ -133,7 +149,6 @@ elif mode == "place":
         rep_, off_ = {}, None
         try:
             tx = json.load(urllib.request.urlopen(f"https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/en-tafsir-al-mukhtasar/{s}.json", timeout=60)); tx = {v["ayah"]: v["text"] for v in tx.get("ayahs", tx) if v} if isinstance(tx, dict) else {v["ayah"]: v["text"] for v in tx}
-            EN = json.load(open(f"en/{s}.json")); et = np.array([(p[0] + p[1]) / 2 for p in EN])
             B = [bag(tx.get(a + 1, "")) for a in range(N)]; df = {}
             for b in B:
                 for v in set(b): df[v] = df.get(v, 0) + 1
@@ -175,9 +190,27 @@ elif mode == "place":
         sys.stdout.flush(); json.dump(out, open(f"data/parts/mukhtasar__{tag}.json", "w"), separators=(",", ":"))
 
 elif mode == "merge":
+    # after listening. st, x, w, en: where the ayah starts, where its recitation ends, its words, its end
+    FIX = {(45, 1): dict(st=58.55, x=64.9, w=[58.65]),                       # ha mim, not the "in the name of Allah" before it
+           (69, 2): dict(st=59.45, x=63.45, w=[59.55, 60.0]),                # ma l-haqqah, said right after the explanation of 69:1
+           (28, 30): dict(en_x=.35)}                                          # the episode has the explanation of 26:218 here by mistake: only the recitation is kept
+    # in the episode of surah 43 each explanation from ayah 62 on comes after the recitation of the next ayah; at 85 two follow each other (the second starts at 2374.1)
+    LATE = {43: (62, 85, 2374.1)}
     D = {}
     for f in glob.glob("parts/**/mukhtasar__*.json", recursive=True): D.update(json.load(open(f)))
     for e in D.values():
         e.pop("q", None)
         if not e.get("r"): e.pop("r", None)
+    for (s, a), c in FIX.items():
+        e = D[str(s)]; i = a - 1
+        if "st" in c: e["segs"][i][0] = c["st"]; e["x"][i] = c["x"]; e["w"][i] = c["w"]
+        if "st" in c and i: e["segs"][i - 1][1] = c["st"]
+        if "en_x" in c: e["segs"][i][1] = round(e["x"][i] + c["en_x"], 2)
+    for s, (a0, a1, cut) in LATE.items():
+        e = D[str(s)]; S0 = [list(g) for g in e["segs"]]; J = e["j"] = {}
+        for a in range(a0, a1 + 1):
+            i = a - 1; frm, to = (e["x"][i + 1], S0[i + 1][1]) if a < a1 else (cut, S0[i][1])
+            if a == a1 - 1: to = cut
+            J[str(a)] = [round(e["x"][i] + .1, 2), round(frm - .05, 2)]; e["segs"][i] = [S0[i][0], to]
+        print("explanations put with their ayahs:", s, {k: (v, e["segs"][int(k) - 1]) for k, v in list(J.items())[:3] + list(J.items())[-3:]})
     D = {str(s): D[str(s)] for s in range(1, 115) if str(s) in D}; json.dump(D, open("data/mukhtasar_en.json", "w"), ensure_ascii=False, separators=(",", ":")); print(len(D), "surahs,", sum(len(e["segs"]) for e in D.values()), "ayahs, missing", [s for s in range(1, 115) if str(s) not in D])
