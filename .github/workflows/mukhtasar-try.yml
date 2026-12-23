@@ -1,0 +1,22 @@
+name: Al-Mukhtasar in English - try on a few surahs
+on:
+  workflow_dispatch:
+    inputs:
+      s: {required: true, description: "surahs"}
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy faster-whisper
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - run: python3 scripts/mukhtasar.py hear ${{ inputs.s }}
+      - uses: actions/upload-artifact@v4
+        with: {name: "mkh-try", path: "e[mn]/", retention-days: 5}
+      - env: {SHOW: "150"}
+        run: python3 scripts/mukhtasar.py place try ${{ inputs.s }}

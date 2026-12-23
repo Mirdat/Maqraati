@@ -1,0 +1,139 @@
+"""Al-Mukhtasar in English, read aloud (Dar Al-Mukhtasar's own podcast, one episode per surah): every ayah is recited in Arabic, then
+explained in English. This finds where each ayah's recitation starts, so the app can play it ayah by ayah, and its word times.
+  mukhtasar.py hear <surahs>      listen: letter probabilities of the Arabic model, loudness, and the English words (em/<s>.npz, en/<s>.json)
+  mukhtasar.py place <tag> <surahs>   find the ayahs in what was heard -> data/parts/mukhtasar__<tag>.json, with a report
+  mukhtasar.py merge              the parts -> data/mukhtasar_en.json"""
+import ctypes, glob, json, os, re, subprocess, sys, time, urllib.request, urllib.parse
+mode, args, sys.argv = sys.argv[1], sys.argv[2:], ["mukhtasar", "-"]
+import numpy as np
+FEED = "https://anchor.fm/s/10a3af13c/podcast/rss"; SR, FPS = 16000, 50.0
+
+def episodes():
+    t = urllib.request.urlopen(urllib.request.Request(FEED, headers={"User-Agent": "Mozilla/5.0"}), timeout=120).read().decode("utf-8", "replace"); E = {}
+    for q in re.findall(r"<item>(.*?)</item>", t, re.S):
+        n = re.search(r"\((\d+)\)", re.search(r"<title>(.*?)</title>", q, re.S)[1]); u = re.search(r'<enclosure[^>]*url="([^"]+)"', q)
+        if n and u: E[int(n[1])] = u[1].replace("&amp;", "&")
+    return E
+
+def mp3_frames(b):
+    """a constant 192 kbps file: where the first frame is, how many there are, and whether they are all alike"""
+    p = 10 + ((b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127)) if b[:3] == b"ID3" else 0
+    from align2 import mp3_index
+    offs, sr = mp3_index(b); d = np.diff(offs); return offs, sr, sorted(set(d.tolist()))
+
+if mode == "hear":
+    sys.path.insert(0, "scripts"); from align2 import get, decode, emissions, rms_frames
+    from faster_whisper import WhisperModel
+    wm = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=os.cpu_count()); E = episodes(); os.makedirs("em", exist_ok=True); os.makedirs("en", exist_ok=True)
+    for s in map(int, args[0].split(",")):
+        t0 = time.time(); b = get(E[s]); x = decode(b); offs, sr, sizes = mp3_frames(b); t1 = time.time()
+        tag = [t.decode() for t in (b"Xing", b"Info", b"VBRI", b"LAME") if t in b[offs[0] - 1500 if offs[0] > 1500 else 0:offs[0] + 400]]
+        info = {"u": E[s], "sz": len(b), "frames": len(offs), "sr": sr, "dur": round(len(offs) * 1152 / sr, 2), "first": int(offs[0]), "sizes": sizes[:6]}
+        print(s, info, tag, "decoded", round(len(x) / SR, 2), flush=True)
+        em = emissions(x); t2 = time.time(); np.savez(f"em/{s}.npz", em=em.numpy().astype(np.float16), rms=rms_frames(x).astype(np.float32), info=json.dumps(info))
+        segs, _ = wm.transcribe(x, language="en", condition_on_previous_text=False, word_timestamps=True, vad_filter=False, beam_size=1)
+        W = [[round(w.start, 2), round(w.end, 2), w.word.strip(), round(w.probability, 2)] for g in segs for w in g.words]
+        json.dump(W, open(f"en/{s}.json", "w"), ensure_ascii=False); print(f"   {len(x) / SR / 60:.1f} min of sound: download {t1 - t0:.0f}s, Arabic {t2 - t1:.0f}s, English {time.time() - t2:.0f}s, {len(W)} words", flush=True)
+
+elif mode == "place":
+    sys.path.insert(0, "scripts"); import torch
+    from align2 import greedy, force, force2, refine_repeats, words, QPC, LEAD
+    so = "/tmp/chain.so"; subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "-o", so, "scripts/chain.c"], check=True); lib = ctypes.CDLL(so)
+    fp, ip = np.ctypeslib.ndpointer(np.float32), np.ctypeslib.ndpointer(np.int32)
+    lib.chain.argtypes = [ip, ctypes.c_int, ip, ip, ctypes.c_int, fp, fp, ctypes.c_int, ip, ip, ctypes.POINTER(ctypes.c_float)]
+    import edlib
+    def quiet_runs(rms):
+        """for every frame: how long the quiet has lasted when it starts, and when quiet starts after it (frames)"""
+        thr = max(np.percentile(rms, 75) * .06, np.percentile(rms, 8) * 2.0); q = rms < thr; n = len(q); runs = []; i = 0
+        while i < n:
+            if q[i]:
+                j = i
+                while j < n and q[j]: j += 1
+                if j - i >= 8: runs.append((i, j))
+                i = j
+            else: i += 1
+        return runs, thr
+    WORD = re.compile(r"[a-z']+"); STOP = set("the of and to a in is that he his him they them their it for with as on who will you be your are not have has which was from this i my me or by said say o an all those were do did if when than we our us but no so what there these at any had then".split())
+    def bag(t): return [w for w in WORD.findall(t.lower().replace("’", "'")) if w not in STOP and len(w) > 2]
+    out = {}; tag = args[0]; os.makedirs("data/parts", exist_ok=True)
+    for s in map(int, args[1].split(",")):
+        t0 = time.time(); z = np.load(f"em/{s}.npz"); em = torch.from_numpy(z["em"].astype(np.float32)); rms = z["rms"]; info = json.loads(str(z["info"])); T = em.shape[0]; rms = np.pad(rms, (0, max(0, T - len(rms))))[:T]
+        N = len(QPC[s - 1]); W = [words(s, a) for a in range(1, N + 1)]; ref = "".join(w for wl in W for w in wl); off = np.cumsum([0] + [sum(map(len, wl)) for wl in W]).astype(np.int32)
+        hyp, hf = greedy(em); hf = np.array(hf); al = {c: k for k, c in enumerate(sorted(set(ref) | set(hyp)))}; runs, thr = quiet_runs(rms)
+        rs, re_ = np.array([a for a, _ in runs]), np.array([b for _, b in runs])
+        sb = np.zeros(len(hyp), np.float32); eb = np.zeros(len(hyp), np.float32)
+        for j, f in enumerate(hf):                                   # a pause of 0.35 s or more just before / after this letter
+            k = np.searchsorted(re_, f + 6) - 1
+            if k >= 0 and re_[k] - rs[k] >= 17 and (j == 0 or hf[j - 1] <= rs[k] + 6): sb[j] = 4
+            k = np.searchsorted(rs, f - 6)
+            if k < len(rs) and re_[k] - rs[k] >= 17 and (j == len(hf) - 1 or hf[j + 1] >= re_[k] - 6): eb[j] = 4
+        jmin = int(np.searchsorted(hf, 14 * FPS)); os_, oe_ = np.zeros(N, np.int32), np.zeros(N, np.int32); sc = ctypes.c_float()
+        bad = lib.chain(np.array([al[c] for c in hyp], np.int32), len(hyp), np.array([al[c] for c in ref], np.int32), off, N, sb, eb, jmin, os_, oe_, ctypes.byref(sc))
+        if bad: print(s, "NO CHAIN at", bad); continue
+        segs, w, r, x_, q, rec = [], [], [], [], [], []
+        for a in range(N):
+            h = hyp[os_[a]:oe_[a] + 1]; t = ref[off[a]:off[a + 1]]; q.append(1 - edlib.align(t, h, task="distance")["editDistance"] / max(len(t), len(h), 1))
+            f0, f1 = int(hf[os_[a]]), int(hf[oe_[a]])
+            k = np.searchsorted(re_, f0 + 8) - 1; g0 = max(0, (re_[k] if k >= 0 and f0 - re_[k] < 60 else f0 - 10) - 8)       # the voice starts where the pause before it ends
+            k = np.searchsorted(rs, f1 - 3); g1 = min(T, (rs[k] if k < len(rs) and rs[k] - f1 < 100 else f1 + 25) + 6)      # ... and stops where the next pause starts
+            rec.append((g0, g1))
+        for a in range(N):
+            g0, g1 = rec[a]; g1 = min(g1, rec[a + 1][0] + 4) if a + 1 < N else g1; wl = W[a]; one = force2(em, g0, g1, wl)
+            if one is None: w.append(None); r.append(None); x_.append(round(g1 / FPS, 2)); continue
+            st = one[0]; ev = None
+            rep = refine_repeats(em, rms, thr, wl, g0, g1)
+            if rep:
+                two = force2(em, g0, g1, [wl[k] for _, k in rep[0]])
+                if two and two[2] - 10 > one[2]: ev = [[round(max(g0 / FPS, f / FPS + LEAD), 2), k] for f, (_, k) in zip(two[0], rep[0])]
+            starts = [round(max(g0 / FPS, f / FPS + LEAD), 2) for f in st]
+            if ev:
+                first = {}
+                for t_, k in ev: first.setdefault(k, t_)
+                starts = [first[k] for k in range(len(wl))]
+            w.append(starts); r.append(ev); x_.append(round(g1 / FPS, 2))
+        last = max((b for b in (np.nonzero(rms > thr)[0][-1:] + 25)), default=T); end = min(info["dur"], last / FPS)
+        for a in range(N): segs.append([round(rec[a][0] / FPS, 2), round(rec[a + 1][0] / FPS if a + 1 < N else end, 2)])
+        # the English after each recitation must be about that ayah: compared with the book's text (another edition, so only roughly alike)
+        rep_, off_ = {}, None
+        try:
+            tx = json.load(urllib.request.urlopen(f"https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/en-tafsir-al-mukhtasar/{s}.json", timeout=60)); tx = {v["ayah"]: v["text"] for v in tx.get("ayahs", tx) if v} if isinstance(tx, dict) else {v["ayah"]: v["text"] for v in tx}
+            EN = json.load(open(f"en/{s}.json")); et = np.array([(p[0] + p[1]) / 2 for p in EN])
+            B = [bag(tx.get(a + 1, "")) for a in range(N)]; df = {}
+            for b in B:
+                for v in set(b): df[v] = df.get(v, 0) + 1
+            V = {v: k for k, v in enumerate(df)}; idf = np.array([np.log(1 + N / df[v]) for v in V]) if V else np.zeros(0)
+            def vec(b):
+                v = np.zeros(len(V))
+                for c in b:
+                    if c in V: v[V[c]] += 1
+                v = np.sqrt(v) * idf; n = np.linalg.norm(v); return v / n if n else v
+            R = np.array([vec(b) for b in B]); said = []
+            for a in range(N):
+                i0, i1 = np.searchsorted(et, x_[a]), np.searchsorted(et, segs[a][1]); said.append(" ".join(p[2] for p in EN[i0:i1]))
+            Hh = np.array([vec(bag(t)) for t in said]); C = Hh @ R.T; off_ = C
+        except Exception as ex: print("   no text check:", repr(ex)[:200])
+        eng = [round(segs[a][1] - x_[a], 1) for a in range(N)]
+        low = [(a + 1, round(q[a], 2)) for a in range(N) if q[a] < .7]; short = [a + 1 for a in range(N) if eng[a] < 2.0]; miss = []
+        if off_ is not None:
+            for a in range(N):
+                lo, hi = max(0, a - 3), min(N, a + 4); b = lo + int(off_[a, lo:hi].argmax())
+                if b != a and off_[a, b] > off_[a, a] + .12: miss.append((a + 1, b + 1, round(float(off_[a, a]), 2), round(float(off_[a, b]), 2)))
+        rr = [len(W[a]) and (x_[a] - segs[a][0]) / max(1, off[a + 1] - off[a]) for a in range(N)]
+        print(f"{s}: {N} ayahs, letters right p5/p50 {np.percentile(q, 5):.2f}/{np.percentile(q, 50):.2f}, first at {segs[0]}, repeats {sum(v is not None for v in r)}, own text likeness p50 {np.median([off_[a, a] for a in range(N)]) if off_ is not None else -1:.2f} ({time.time() - t0:.0f}s)")
+        if low: print("   letters doubtful:", low[:60])
+        if short: print("   recited with hardly any explanation after it:", short[:80])
+        if miss: print("   explanation looks like another ayah's (ayah, looks like, own, other):", miss[:60])
+        slow = [(a + 1, round(rr[a] / np.median(rr), 1)) for a in range(N) if rr[a] > 2.2 * np.median(rr)]
+        if slow: print("   recitation much longer than usual:", slow[:40])
+        if os.environ.get("SHOW"):
+            for a in range(N): print(f"   {a + 1:3d} {segs[a][0]:8.2f} arabic to {x_[a]:8.2f} next {segs[a][1]:8.2f} q {q[a]:.2f} {'R' if r[a] else ' '} | {(said[a] if off_ is not None else '')[:int(os.environ['SHOW'])]}")
+        out[str(s)] = {"u": info["u"], "segs": segs, "w": w, "r": r if any(r) else None, "x": x_, "dur": info["dur"], "frames": info["frames"], "sz": info["sz"], "q": [round(v, 2) for v in q]}
+        sys.stdout.flush(); json.dump(out, open(f"data/parts/mukhtasar__{tag}.json", "w"), separators=(",", ":"))
+
+elif mode == "merge":
+    D = {}
+    for f in glob.glob("parts/**/mukhtasar__*.json", recursive=True): D.update(json.load(open(f)))
+    for e in D.values():
+        e.pop("q", None)
+        if not e.get("r"): e.pop("r", None)
+    D = {str(s): D[str(s)] for s in range(1, 115) if str(s) in D}; json.dump(D, open("data/mukhtasar_en.json", "w"), ensure_ascii=False, separators=(",", ":")); print(len(D), "surahs,", sum(len(e["segs"]) for e in D.values()), "ayahs, missing", [s for s in range(1, 115) if str(s) not in D])
