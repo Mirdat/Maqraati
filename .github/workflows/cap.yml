@@ -1,0 +1,23 @@
+name: Words of the English Mukhtasar (captions)
+on:
+  workflow_dispatch:
+    inputs:
+      cmd: {required: true, description: "script and arguments"}
+      show: {default: "", description: "print so many lines"}
+      name: {default: "cap", description: "name of the result"}
+permissions: {contents: write, actions: read}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg tesseract-ocr && pip install -q numpy opencv-python-headless && mkdir -p /tmp/tess && curl -sL -o /tmp/tess/eng.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata && ls -la /tmp/tess
+      - env: {CMD: "${{ inputs.cmd }}", SHOW: "${{ inputs.show }}", GH_TOKEN: "${{ github.token }}"}
+        run: bash -euo pipefail -c "$CMD"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "${{ inputs.name }}", path: cap/, if-no-files-found: ignore, retention-days: 14}
