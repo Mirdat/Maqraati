@@ -188,8 +188,9 @@ if mode == "place":
             if dr - dh >= 12 and not (ua is ub and ua[0] == "r"): unread.append((round(float(hf[min(h1, len(hf) - 1)]) / FPS, 1), dr - dh, nm(unit(a1)), ref[a1:b0][:90]))
         qa, qb, thr = quiet_runs(rms); soft = np.convolve(rms, np.ones(5) / 5, "same"); B = []; LEAD_IN = {}                # B: (end of the unit before, start of the unit, length of the pause) at every border
         def ends(k):
-            """frames of the first and the last letter heard of a unit, and where they are among the letters heard"""
-            i = [v for v in at[off[k]:off[k + 1]] if v >= 0]; return (int(hf[i[0]]), int(hf[i[-1]]), i[0], i[-1]) if i else None
+            """frames of the first and the last letter surely heard of a unit, where they are among the letters heard, and how many letters of the unit stand before and after them"""
+            i = [v for v in range(off[k], off[k + 1]) if right[v]] or [v for v in range(off[k], off[k + 1]) if at[v] >= 0]
+            return (int(hf[at[i[0]]]), int(hf[at[i[-1]]]), int(at[i[0]]), int(at[i[-1]]), i[0] - off[k], off[k + 1] - 1 - i[-1]) if i else None
         E_ = [ends(k) for k in range(len(U))]
         def border(p, f):
             """between the last letter of one thing at frame p and the first of the next at f: the longest pause, or the quietest place"""
@@ -198,9 +199,10 @@ if mode == "place":
             u_, v_ = p + 4, max(p + 6, f - 2); m = u_ + int(soft[u_:v_].argmin()); return m, min(m + 2, f), 0
         for k in range(1, len(U)):
             jp = next((j for j in range(k - 1, -1, -1) if E_[j]), None); jf = next((j for j in range(k, len(U)) if E_[j]), None)
-            p, hp = (E_[jp][1], E_[jp][3]) if jp is not None else (0, 0); f, hq = (E_[jf][0], E_[jf][2]) if jf is not None else (T - 1, len(hyp) - 1)
-            if hq - hp > 16 and U[k][0] == "r" and U[k - 1][0] in "tb" and U[k][1] > 0:                                    # something is said between them: a sentence that leads to the next ayah
-                x0 = int(hf[hp + 1]); e = border(p, x0); g = border(int(hf[hq - 1]), f); B.append((e[0], g[1], g[2])); LEAD_IN[U[k][1]] = [e[1], g[0], hyp[hp + 1:hq]]
+            p, hp, after = (E_[jp][1], E_[jp][3], E_[jp][5]) if jp is not None else (0, 0, 0); f, hq, before = (E_[jf][0], E_[jf][2], E_[jf][4]) if jf is not None else (T - 1, len(hyp) - 1, 0)
+            h0, h1 = hp + 1 + after, hq - before                                                                           # the letters that belong to neither
+            if h1 - h0 >= 14 and U[k][0] == "r" and U[k - 1][0] in "tb" and U[k][1] > 0:                                   # something is said between them: a sentence that leads to the next ayah
+                e = border(int(hf[max(hp, h0 - 4)]), int(hf[min(h0 + 3, hq)])); g = border(int(hf[max(h1 - 4, hp)]), int(hf[min(h1 + 3, hq)])); B.append((e[0], g[1], g[2])); LEAD_IN[U[k][1]] = [e[1], g[0], hyp[h0:h1]]
             else: B.append(border(p, f))
         f0 = E_[0][0] if E_[0] else 0; i = np.searchsorted(qb, f0 + 8) - 1; first = int(qb[i]) if i >= 0 else 0; last = int(np.nonzero(rms > thr)[0][-1]) + 20
         S0 = [first] + [b[1] for b in B]; S1 = [b[0] for b in B] + [min(T, last)]
@@ -243,6 +245,7 @@ if mode == "place":
         allq = [v for c in cap.values() for v in c[2]]; rq = [sure[k] for k, u in enumerate(U) if u[0] == "r"]; tq = [sure[k] for k, u in enumerate(U) if u[0] == "t"]
         print(f"MP {s}: {n_} ayahs, {len(cap)} explanations, letters wrong {dist / len(ref):.3f}, heard right: recitation p5/p50 {np.percentile(rq, 5):.2f}/{np.median(rq):.2f}, explanation {np.percentile(tq, 5):.2f}/{np.median(tq):.2f}; words sure {np.mean(allq):.2f}, unsure {100 * np.mean(np.array(allq) < .1):.1f} % of {len(allq)}; from {first / FPS:.1f}s, ends {S1[-1] / FPS:.1f} of {info['dur']}, repeats {sum(v is not None for v in r_)}, leading sentences {len(LEAD_IN)}, jumps {hop} ({time.time() - t0:.0f}s)")
         if low: print("MP    hardly heard:", low[:40])
+        for a, v in LEAD_IN.items(): print(f"MP    leads to {s}:{a} {v[0] / FPS:.1f}-{v[1] / FPS:.1f} {v[2]}")
         if extra: print(f"MP    said but not in the text ({len(extra)}):"); [print("MP       ", e) for e in extra[:60]]
         if unread: print(f"MP    in the text but not said ({len(unread)}):"); [print("MP       ", e) for e in unread[:60]]
         if weak: print(f"MP    words not heard ({sum(len(v) for _, v in weak)}):", [(a, v[:5]) for a, v in weak[:60]])
