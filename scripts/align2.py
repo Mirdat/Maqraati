@@ -573,6 +573,8 @@ def src_surah(rec, s):
     if rec == "kurdi": return f"https://archive.org/download/abo-alhasan-mohyy-aldeen-alkordy-128kb-114sora-islamway.com/{s:03d}.mp3", True   # Muhyi ad-Din Al-Kurdi, 128 kbps: the recording at midad.com/collection/35068
     if rec == "khalid_ghamdi": return f"https://cdn.mp3quran.net/audio/khalid-ghamdi/r1/{s:03d}.mp3", True   # Khalid bin Ali Al-Ghamdi, 128 kbps
     if rec == "masarawi": return f"https://cdn.mp3quran.net/audio/ahmad-masarawi/r1/{s:03d}.mp3", True      # Ahmad Isa Al-Ma'sarawi, Hafs, murattal: mp3quran moshaf 289, the recording at surahquran.com/sheikh-qari-5.html
+    if rec == "sufi": return f"https://cdn.mp3quran.net/audio/abdulrasheed-sufi/r3/{s:03d}.mp3", True      # Abdul Rashid Sufi, Hafs, murattal: mp3quran moshaf 258
+    if rec == "sufi_khalaf": return f"https://cdn.mp3quran.net/audio/abdulrasheed-sufi/r1/{s:03d}.mp3", True   # ... Khalaf 'an Hamzah (Kufi ayah count, like Hafs): moshaf 64, the recording at surahquran.com/sheikh-qari-65.html
     if rec == "shaheen": return f"https://cdn.mp3quran.net/audio/ahmad-shaheen/r1/{s:03d}.mp3", True      # Ahmad Khalil Shaheen, murattal, 128 kbps
     if rec == "tablawi": return f"https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/{s:03d}.mp3", True   # Muhammad At-Tablawi, murattal, 128 kbps
     if rec == "tablawi_mjw": return f"https://cdn.mp3quran.net/audio/muhammad-tablawi/r2/{s:03d}.mp3", True   # ... mujawwad (way2quran has the same at 16 kbps)
