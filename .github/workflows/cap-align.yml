@@ -1,0 +1,42 @@
+name: When each word of the explanations is said
+on:
+  workflow_dispatch:
+    inputs:
+      tasks: {required: true, description: "a JSON list: surahs or parts of them for each job"}
+      save: {default: "yes"}
+permissions: {contents: write}
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix: {s: "${{ fromJSON(inputs.tasks) }}"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q numpy
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/torch, key: w2v2-960h}
+      - run: python3 scripts/cap_align.py align ${{ strategy.job-index }} ${{ matrix.s }}
+      - uses: actions/upload-artifact@v4
+        with: {name: "al-${{ strategy.job-index }}", path: cap/, retention-days: 14}
+  pack:
+    needs: align
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - uses: actions/download-artifact@v4
+        with: {path: parts, pattern: "al-*"}
+      - run: pip install -q numpy && python3 scripts/cap_align.py pack && rm -rf parts
+      - if: inputs.save == 'yes'
+        run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git commit -q -m "English explanations: when each word is said"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 20 + 5)); done
