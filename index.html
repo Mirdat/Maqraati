@@ -83,13 +83,17 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 .seg button[aria-pressed=true] small{color:inherit;opacity:.8}
 .rg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .rg .full{grid-column:1/-1}
-.step{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:14px;margin-top:4px;height:52px}
-.step button{width:46px;height:50px;font-size:24px;color:var(--gold);font-weight:600}
+.step{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:14px;margin-top:4px;height:52px;overflow:hidden}
+.step button{width:46px;height:50px;font-size:24px;color:var(--gold);font-weight:600;touch-action:manipulation}
+/* + and - take all the room, the number only what it needs, so a thumb does not land on the number */
+.step[data-k] button{flex:1 1 0;width:auto;font-size:28px;background:color-mix(in srgb,var(--gold) 12%,transparent)}
+.step[data-k] button:active{background:color-mix(in srgb,var(--gold) 34%,transparent)}
 .step input{width:100%;text-align:center;border:0;background:none;font-size:22px;font-weight:600;padding:0;font-variant-numeric:tabular-nums}
-.reps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.reps .lab{flex-direction:column;gap:0;align-items:center;text-align:center;line-height:1.2}
-.reps .step button{width:34px}
-.reps .step input{font-size:20px}
+.step[data-k] input{flex:0 0 46px;width:46px;font-size:19px}
+.reps{display:grid;gap:8px}
+.reps>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.reps .lab{font-size:15px;color:var(--ink);line-height:1.25}html[data-lang=ar] .reps .lab{font-size:17px}
+.reps .step{flex:0 0 66%;margin:0}
 .note{font-size:13px;color:var(--mute);margin:12px 2px 0}
 .empty{text-align:center;padding:22px 10px}
 .empty p{color:var(--mute);margin:6px 0 14px}
@@ -441,7 +445,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-23.4";
+const APP_V="2026-12-23.5";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
