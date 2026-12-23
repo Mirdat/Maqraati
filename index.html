@@ -445,7 +445,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-23.13";
+const APP_V="2026-12-23.14";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -457,7 +457,7 @@ ONLINE.push({id:"ys_juz",name:T("Yasser Ad-Dosari · Juz mushaf","ياسر ال�
 ONLINE.push({id:"bandar_haram",name:T("Bandar Baleela · Masjid al-Haram","بندر بليلة — المسجد الحرام"),type:"json",data:"data/bandar_haram.json",src:"haramain",where:["Masjid al-Haram","المسجد الحرام"],builtin:1,alt:{type:"json",data:"data/bandar.json"},
   note:["some surahs are from his other recording","بعض السور من تسجيله الآخر"]});
 ONLINE.push({id:"qarafi",name:T("Abdullah Al-Qarafi · Madinah","عبدالله القرافي — المسجد النبوي"),type:"json",data:"data/qarafi.json",src:"haramain",where:["Prophet's Mosque 1445","المسجد النبوي ١٤٤٥"],builtin:1});
-ONLINE.push({id:"burhaji",name:T("Muhammad Burhaji · Prophet's Mosque","محمد برهجي — المسجد النبوي"),type:"json",data:"data/burhaji.json",src:"archive.org",builtin:1});
+ONLINE.push({id:"burhaji",name:T("Muhammad Burhaji · Prophet's Mosque","محمد برهجي — المسجد النبوي"),type:"json",data:"data/burhaji.json",src:"burhaji",builtin:1});
 ONLINE.push({id:"ayyub",name:T("Muhammad Ayyub · Prophet's Mosque","محمد أيوب — المسجد النبوي"),type:"json",data:"data/ayyub.json",src:"haramain",where:["his official site's mushaf","المصحف المميز لموقعه الرسمي"],builtin:1});
 ONLINE.push({id:"juhani",name:T("Abdullah Al-Juhani · Masjid al-Haram","عبدالله الجهني — المسجد الحرام"),type:"json",data:"data/juhani.json",src:"haramain",where:["Masjid al-Haram","المسجد الحرام"],builtin:1});
 ONLINE.push({id:"badr",name:T("Badr Al-Turki · Murattal","بدر التركي — المصحف المرتل"),type:"json",data:"data/badr.json",src:"haramain",where:["Murattal mushaf","المصحف المرتل"],builtin:1});
@@ -470,6 +470,16 @@ ONLINE.splice(ONLINE.findIndex(r=>r.id==="ea_Ahmed_Neana_128kbps")+1,0,
   {id:"tablawi",name:T("At-Tablawi · Murattal","الطبلاوي — مرتل"),type:"json",data:"data/tablawi.json",src:"mp3quran.net",builtin:1},
   {id:"tablawi_mjw",name:T("At-Tablawi · Mujawwad","الطبلاوي — مجود"),type:"json",data:"data/tablawi_mjw.json",src:"mp3quran.net",builtin:1},
   {id:"shaheen",name:T("Ahmad Khalil Shaheen","أحمد خليل شاهين"),type:"json",data:"data/shaheen.json",src:"mp3quran.net",builtin:1});
+/* Karim Rajih, shaykh of the reciters of Damascus: Hafs, and Khallad 'an Hamzah (same ayah count as Hafs; the mushaf on screen is Hafs) */
+ONLINE.push({id:"rajih",name:T("Karim Rajih","محمد كريم راجح"),type:"json",data:"data/rajih.json",src:"archive.org",builtin:1});
+ONLINE.push({id:"rajih_khallad",name:T("Karim Rajih · Khallad 'an Hamzah","محمد كريم راجح — خلاد عن حمزة"),type:"json",data:"data/rajih_khallad.json",src:"way2quran.com",builtin:1,
+  tip:["Recited in the riwayah of Khallad from Hamzah. The text on screen is Hafs, so some words are read differently.","برواية خلاد عن حمزة، والنص المعروض برواية حفص، فتختلف قراءة بعض الكلمات."]});
+ONLINE.push({id:"khalid_ghamdi",name:T("Khalid bin Ali Al-Ghamdi","خالد بن علي الغامدي"),type:"json",data:"data/khalid_ghamdi.json",src:"mp3quran.net",builtin:1,
+  tip:["Not in his recording: Sad, Ad-Dukhan, Al-Fath, Al-Waqi'ah, Al-Jinn, Al-Muddaththir, An-Naba', An-Nazi'at, At-Takwir, Al-Inshiqaq, Al-'Alaq, Al-'Adiyat.","ليست في تسجيله: ص، الدخان، الفتح، الواقعة، الجن، المدثر، النبأ، النازعات، التكوير، الانشقاق، العلق، العاديات."]});
+ONLINE.push({id:"kurdi",name:T("Muhyi ad-Din Al-Kurdi","محيي الدين الكردي"),type:"json",data:"data/kurdi.json",src:"archive.org",builtin:1,soon:1});
+/* Al-Mukhtasar read aloud in English: the publisher's own podcast, one episode per surah; each ayah is recited, then explained */
+ONLINE.push({id:"mukhtasar_en",name:T("Al-Mukhtasar · English","المختصر — الإنجليزية"),type:"json",data:"data/mukhtasar_en.json",src:"mokhtasr",tafsir:1,builtin:1,soon:1,
+  tip:["Each ayah is recited, then explained in English.","تُتلى الآية ثم يُقرأ تفسيرها بالإنجليزية."]});
 /* word-by-word timings found by listening to each reciter (scripts/align2.py) */
 ONLINE.forEach(r=>{if(r.type==="url")r.words=`data/w/${r.id}.json`});
 /* ayahs that start with the ۞ (rub' al-hizb) glyph in the Madinah mushaf: it is not a word */
@@ -577,7 +587,10 @@ let segT=null,segT2=null;
 /* Chrome seeks in a VBR MP3 by the file's table of contents and can land seconds away from the time asked for,
    while it reports the time asked for. seg.toc says where it really lands (scripts/toc.py): seek so the sound starts
    at R, and keep el._o = real time - reported time for the highlight and the ayah's end. */
-function tocSeek(seg,R){const E=seg&&!String(seg.u).startsWith("blob:")&&seg.toc,D=seg&&seg.td;if(!E||!D)return{t:R,o:0};
+function tocSeek(seg,R){const E=seg&&!String(seg.u).startsWith("blob:")&&seg.toc,D=seg&&seg.td;
+  /* a file with no table: Chrome counts bytes at the rate named in its frames; when they are a little smaller than that (seg.k), it lands late, more so the further in */
+  if(seg&&seg.k&&!String(seg.u).startsWith("blob:")){const t=Math.max(0,(R+.035)/seg.k);return{t,o:R-t}}
+  if(!E||!D)return{t:R,o:0};
   for(let i=0;i<E.length;i++){const t=R-E[i];if(t>=D*i-1e-6&&(t<D*(i+1)-.03||i===E.length-1))return{t:Math.max(0,t),o:E[i],i}}
   let b=0;for(let i=0;i<E.length;i++)if(D*i+E[i]<=R)b=i;   /* R can't be reached directly: start just before it, silent */
   return{t:Math.max(0,Math.min(D*(b+1)-.06,R-E[b])),o:E[b],i:b,hold:R}}
@@ -642,8 +655,11 @@ addEventListener("resize",()=>document.querySelectorAll(".mqp").forEach(fitPage)
 
 /* all recordings of one reciter stand together: the plain name first, then the others in their order */
 const imamOf=n=>String(n).split(/\s+[—·–-]\s+|\s*\(/)[0].replace(/^(الشيخ|محمود(?= الحصري))\s+/,"").trim();
-const reciters=()=>{const G=new Map();for(const r of [...(IN_ART?[]:ONLINE),...C.custom]){const k=imamOf(r.name);if(!G.has(k))G.set(k,[]);G.get(k).push(r)}
+const reciters=()=>{const G=new Map();for(const r of [...(IN_ART?[]:ONLINE.filter(r=>!r.soon)),...C.custom]){const k=imamOf(r.name);if(!G.has(k))G.set(k,[]);G.get(k).push(r)}
   return[...G].flatMap(([k,l])=>[...l.filter(r=>r.name===k),...l.filter(r=>r.name!==k)])};
+/* the reciters as options; the tafsir read aloud stands apart, under its own heading */
+const recOpts=rs=>{const o=r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`,t=rs.filter(r=>r.tafsir);
+  return rs.filter(r=>!r.tafsir).map(o).join("")+(t.length?`<optgroup label="${T("Audio tafsir","التفسير الصوتي")}">${t.map(o).join("")}</optgroup>`:"")};
 const jsonMem={},wMem={};
 /* word starts for reciters with one file per ayah (seconds from the start of the file) */
 function wordTimes(r,s,a){if(!r||!r.words||IN_ART)return Promise.resolve(null);
@@ -672,7 +688,7 @@ async function srcOf(r,s,a){
   if(r.type==="json"){const d=await recData(r);
     if(!d){if(r.alt)return srcOf(r.alt,s,a);if(Date.now()-(srcOf.prepT||0)>8000){srcOf.prepT=Date.now();toast(navigator.onLine?T("This reciter is still being prepared — try again later","هذا القارئ ما زال قيد التجهيز — حاول لاحقًا"):T("No internet — download this reciter in ☰ → Offline first","لا يوجد إنترنت — حمّل هذا القارئ أولًا من ☰ ← بدون إنترنت"))}return null}
     const e=d[s];if(!e)return r.alt?srcOf(r.alt,s,a):null;const g=e.segs[a-1];if(!g)return r.alt?srcOf(r.alt,s,a):null;const F=e.fs?e.fs[e.f[a-1]]:e;   /* fs: a mushaf with one file per juz, so a surah can be in several files */
-    return{u:F.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,r:e.r?e.r[a-1]:null,b:e.b?e.b[a-1]:null,toc:F.toc||null,td:F.td||0}}
+    return{u:F.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,r:e.r?e.r[a-1]:null,b:e.b?e.b[a-1]:null,toc:F.toc||null,td:F.td||0,k:F.k||0,x:e.x?e.x[a-1]:0}}
   if(r.type==="mp3q"){const t=await mqTiming(r.read,s);if(!t){toast(T("Couldn't load this reciter's ayah timings — check the internet","تعذّر تحميل توقيت الآيات لهذا القارئ — تحقق من الإنترنت"));return null}const x=t[a];return x?{u:`${r.folder}${pad(s)}.mp3`,st:x[0],en:x[1]}:null}
   if(r.type==="surah")return Store.seg(r.id,s,a);
   if(r.type==="url")return r.pattern.replace(/\{sss\}/g,pad(s)).replace(/\{aaa\}/g,pad(a)).replace(/\{s\}/g,s).replace(/\{a\}/g,a);
@@ -726,7 +742,7 @@ class Player{
           <button class="play" data-r="go" aria-label="Start"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" stroke="var(--line)"/></svg>${ICON.play}</button>
           <div>
             <div class="lab"><span class="L-en">Reciter</span><span class="L-ar">القارئ</span></div>
-            ${this.fixed?`<div class="fixedrec"><span class="L-en">🎙 My recordings</span><span class="L-ar">🎙 تسجيلاتي</span></div><div class="note" style="margin-top:2px"><span class="L-en">Ayahs you haven't recorded are skipped.</span><span class="L-ar">تُتخطّى الآيات التي لم تُسجَّل.</span></div>`:`<div class="sel"><select data-r="rec"></select></div>`}
+            ${this.fixed?`<div class="fixedrec"><span class="L-en">🎙 My recordings</span><span class="L-ar">🎙 تسجيلاتي</span></div><div class="note" style="margin-top:2px"><span class="L-en">Ayahs you haven't recorded are skipped.</span><span class="L-ar">تُتخطّى الآيات التي لم تُسجَّل.</span></div>`:`<div class="sel"><select data-r="rec"></select></div><div class="note hidden" data-r="tip" style="margin-top:7px"></div>`}
           </div>
         </div>
         ${this.fixed?`<div class="fxrow" data-r="fxrow"><span><span class="L-en">Voice effect</span><span class="L-ar">تحسين الصوت</span></span><div class="seg" data-r="fx" style="margin:0"><button data-fx="off"><span class="L-en">Off</span><span class="L-ar">بدون</span></button><button data-fx="studio"><span class="L-en">Studio</span><span class="L-ar">استوديو</span></button><button data-fx="masjid"><span class="L-en">Masjid</span><span class="L-ar">مسجد</span></button></div></div><div class="note" data-r="fxmsg"></div>`:""}
@@ -789,7 +805,7 @@ class Player{
       inp.onfocus=()=>inp.select();inp.onchange=()=>this.set(k,inp.value.trim()==="∞"?0:parseFloat(inp.value))});
     this.$("mode").onclick=e=>{const b=e.target.closest("[data-m]");if(b){this.S.mode=b.dataset.m;saveCfg();this.render()}};
     this.$("surah").onchange=e=>{this.S.surah=+e.target.value;this.S.from=1;this.S.to=N(this.S.surah);saveCfg();this.render()};
-    if(!this.fixed){this.$("rec").onchange=e=>{this.$("rec2").value=this.S.reciter=e.target.value;saveCfg()};this.$("rec2").onchange=e=>this.swap(e.target.value)}
+    if(!this.fixed){this.$("rec").onchange=e=>{this.$("rec2").value=this.S.reciter=e.target.value;this.tip();saveCfg()};this.$("rec2").onchange=e=>this.swap(e.target.value)}
     this.$("add").onclick=openDrawer;
     if(this.fixed)this.$("fx2").onclick=async e=>{const b=e.target.closest("[data-fx]");if(!b||b.dataset.fx===(C.rec.fx||"studio"))return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();
       const P=this.P;if(!P)return;const{s,a}=P.list[P.i],was=!A.paused,t=A.currentTime;
@@ -812,8 +828,8 @@ class Player{
     const S=this.S;if(k==="from"&&S.to<v)S.to=v;if(k==="to"&&S.from>v)S.from=v;if(k==="pf"&&S.pt<v)S.pt=v;if(k==="pt"&&S.pf>v)S.pf=v;saveCfg();this.render()}
   render(){
     const S=this.S;if(S.wake===undefined)S.wake=true;
-    if(!this.fixed){const rs=reciters();this.$("rec2").innerHTML=this.$("rec").innerHTML=rs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");
-      if(!rs.find(r=>r.id===S.reciter)&&rs.length){S.reciter=rs[0].id}this.$("rec").value=this.$("rec2").value=S.reciter;this.$("rec2b").classList.toggle("hidden",rs.length<2);
+    if(!this.fixed){const rs=reciters();this.$("rec2").innerHTML=this.$("rec").innerHTML=recOpts(rs);
+      if(!rs.find(r=>r.id===S.reciter)&&rs.length){S.reciter=rs[0].id}this.$("rec").value=this.$("rec2").value=S.reciter;this.tip();this.$("rec2b").classList.toggle("hidden",rs.length<2);
       this.$("empty").classList.toggle("hidden",!!rs.length);this.$("rec").closest(".sel").classList.toggle("hidden",!rs.length)}
     this.$("mode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));
     if(this.fixed)this.el.querySelectorAll("[data-fx]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")));
@@ -825,6 +841,7 @@ class Player{
     this.$("spd").textContent=S.speed.toFixed(2)+"×";
     const L=this.listFor();this.preview(L);this.$("sum").textContent=L.length?`${L.length} ${T(L.length>1?"ayahs":"ayah","آية")} · ${sName(L[0].s)} ${L[0].s}:${L[0].a} ← ${sName(L[L.length-1].s)} ${L[L.length-1].s}:${L[L.length-1].a}`.replace("←",LANG==="ar"?"←":"→"):"";
   }
+  tip(){const r=this.rec(),el=this.$("tip");if(!el)return;el.textContent=r&&r.tip?T(r.tip[0],r.tip[1]):"";el.classList.toggle("hidden",!el.textContent)}
   preview(L){if(!L.length)return;const f=L[0],e=L[L.length-1],same=f.s===e.s&&f.a===e.a;
     const key=`${f.s}:${f.a}-${e.s}:${e.a}`;if(this.pvKey===key)return;this.pvKey=key;
     this.$("pv1l").textContent=`${same?T("Ayah","الآية"):T("From","من")} · ${sName(f.s)} ${f.s}:${f.a}`;renderAyah(this.$("pv1"),f.s,f.a);
@@ -853,7 +870,7 @@ class Player{
     l=l.filter(x=>hasAudio(r,x.s,x.a));if(!l.length){S.reciter=was;this.$("rec2").value=was;return toast(T("No files for this range","لا توجد ملفات لهذا المقطع"))}
     const base=l.length;l=this.buildUp(l);let i=l.findIndex(x=>x.s===c.s&&x.a===c.a&&x.k===c.k&&x.j===c.j);if(i<0)i=l.findIndex(x=>gid(x.s,x.a)>=gid(c.s,c.a));if(i<0)i=0;
     const on=P.on&&(P.gap?!SIL.paused:!A.paused||A.readyState<3&&!A.ended);clearTimeout(P.t);clearInterval(segT);SIL.pause();if(active===this)A.pause();
-    this.P={...P,list:l,base,i,t:null,miss:0,gap:false,ending:false,on};this.seg=null;this.wt=this.wr=null;saveCfg();this.$("rec").value=id;
+    this.P={...P,list:l,base,i,t:null,miss:0,gap:false,ending:false,on};this.seg=null;this.wt=this.wr=null;saveCfg();this.$("rec").value=id;this.tip();
     if(on)this.play();else{this.show();this.icon(false)}}
   stop(close){clearInterval(segT);SIL.pause();wake(null);if(this.P)this.P.gap=false;if(this.P){clearTimeout(this.P.t);this.P.on=false}if(active===this){A.pause()}
     if(close){if(C.ui&&C.ui.sess&&C.ui.sess.k===this.k){delete C.ui.sess;saveCfg()}this.P=null;this.$("sess").classList.add("hidden");this.$("setup").classList.remove("hidden");this.render()}this.icon(false)}
@@ -879,7 +896,7 @@ class Player{
     media(this,s,a);this.prefetch();wake(this);armBack();
   }
   ended(){const P=this.P;if(!P||!P.on||P.gap||P.ending)return;P.ending=true;clearInterval(segT);clearTimeout(P.t);
-    const d=(this.seg?this.seg.en-this.seg.st:(A.duration||0))*this.S.pause/this.S.speed;
+    const d=(this.seg?(this.seg.x||this.seg.en)-this.seg.st:(A.duration||0))*this.S.pause/this.S.speed;      /* as long as the recitation, without the explanation after it */
     if(d<.05){P.ending=false;return this.after()}
     /* the pause is played as silence, so the phone keeps the app running in the background */
     P.gap=true;P.ending=false;SIL.src=silentUrl(d);SIL.onended=()=>{if(this.P===P)this.gapDone()};SIL.play().catch(()=>{P.t=setTimeout(()=>{P.gap=false;this.after()},d*1000)})}
@@ -926,6 +943,7 @@ class Player{
   /* highlight the word being recited: real word times when known, otherwise words share the ayah's time by length */
   hlWord(f,du){const P=this.P;if(!P)return;const{s,a}=P.list[P.i]||{};if(!s)return;const box=this.$("verse");
     const wt=(this.seg&&this.seg.w)||this.wt||null,ev=(this.seg&&this.seg.r)||this.wr||null;
+    if(this.seg&&this.seg.x&&pos(A)>this.seg.x){const H=this.hl;if(H&&H.cur>=0){H.els[H.cur]?.classList.remove("hw");H.cur=-1}return}      /* the recitation is over, its explanation is being read */
     if(this.seg&&this.seg.w===null&&!ev)return;      /* the words of this ayah could not be placed surely (a very slow recitation): better no highlight than a wrong one */
     const key=`${s}:${a}:${box.className}:${box._tok}:${wt?wt.length:0}:${ev?ev.length:0}`;
     if(this.hlKey!==key){this.hlKey=key;
@@ -999,7 +1017,7 @@ async function offFiles(r,s){
   const set=new Set();for(let a=1;a<=N(s);a++){const x=await srcOf(r,s,a);const u=x&&typeof x==="object"?x.u:x;if(u&&!/^(blob|data):/.test(u))set.add(u)}return[...set].map(u=>({u,dur:0,sz:0}))}
 /* these servers send no permission for a page to read the file. The browser may still keep it and play it: it is saved unread
    ("opaque"), so what was saved is checked by opening it and comparing its length */
-const NO_READ=/altilawat\.com|smart-fingers\.com|top4top\.io|tilawatalharamain/;
+const NO_READ=/altilawat\.com|smart-fingers\.com|top4top\.io|tilawatalharamain|anchor\.fm|cloudfront\.net/;
 function offCheck(u,dur){return new Promise(res=>{const a=new Audio(),done=v=>{clearTimeout(t);a.onloadedmetadata=a.onerror=null;a.removeAttribute("src");try{a.load()}catch(e){}res(v)},t=setTimeout(()=>done(false),30000);
   a.preload="metadata";a.muted=true;a.onloadedmetadata=()=>done(!dur||Math.abs(a.duration-dur)<Math.max(5,dur*.05));a.onerror=()=>done(false);a.src=u})}
 async function offSave(cache,x,sig){const h=await cache.match(x.u,{ignoreVary:true});if(h)return 0;
@@ -1074,7 +1092,7 @@ async function offStat(){const r=reciters().find(x=>x.id===$("offRec").value);co
   const line=x=>$("offStat").textContent=(own?T("Stored inside the app ✓","محفوظ داخل التطبيق ✓"):`${T("Downloaded","المحمَّل")}: ${n}/114 ${T("surahs","سورة")}`)+` · ${T("Mushaf","المصحف")}: ${C.fontsDl?"✓":"—"}`+x;line("");
   if(r&&!own&&!DLQ.run){const z=await offSize(r,offPlan());if($("offRec").value===r.id)line(z?` · ${T("This download","حجم هذا التحميل")}: ${MB(z)}`:"")}}
 function offInit(){const so=Array.from({length:114},(_,i)=>`<option value="${i+1}">${i+1}. ${C.lang==="ar"?Q.s[i][0]:Q.s[i][1]}</option>`).join("");
-  const keep=$("offRec").value;$("offRec").innerHTML=reciters().filter(r=>r.id!=="me").map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("");$("offRec").value=keep||C.listen.reciter||"";if(!$("offRec").value)$("offRec").selectedIndex=0;
+  const keep=$("offRec").value;$("offRec").innerHTML=recOpts(reciters().filter(r=>r.id!=="me"));$("offRec").value=keep||C.listen.reciter||"";if(!$("offRec").value)$("offRec").selectedIndex=0;
   const ks=$("offScope").value;$("offScope").innerHTML=[["cur",T("Current surah (Listen tab)","السورة الحالية (تبويب الاستماع)")],["juz",T("A juz","جزء")],["range",T("Surah from … to …","من سورة … إلى سورة …")],["all",T("Whole Quran (114 surahs)","القرآن كاملًا (١١٤ سورة)")]].map(([v,t])=>`<option value="${v}">${t}</option>`).join("");if(ks)$("offScope").value=ks;
   if(!$("offFrom").options.length){$("offFrom").innerHTML=so;$("offTo").innerHTML=so;$("offTo").value="114";$("offJuz").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">${T("Juz","جزء")} ${i+1}</option>`).join("")}
   const sc=$("offScope").value;$("offRange").classList.toggle("hidden",sc!=="range");$("offRange").style.display=sc==="range"?"grid":"none";$("offJuzBox").classList.toggle("hidden",sc!=="juz");
@@ -1141,9 +1159,12 @@ addEventListener("popstate",()=>{bkArmed=false;const dr=$("drawer");
 $("openDrawer").onclick=openDrawer;$("closeDrawer").onclick=()=>$("drawer").classList.add("hidden");
 $("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hidden")};
 
+function srcName(r){const by=T(" (split by ayah)"," (مقسّم بالآيات)"),on=T("Online · ","عبر الإنترنت · ");if(r.type==="mp3q")return on+"mp3quran.net"+by;if(r.type!=="json")return on+"everyayah.com";
+  return on+({"quranicaudio.com":T("quranicaudio.com, Egyptian Radio","quranicaudio.com، تسجيل الإذاعة المصرية"),haramain:r.where?T("Tilawat Al-Haramain, ","تلاوات الحرمين، ")+T(r.where[0],r.where[1]):"","tilawatalharamain.com":T("Saudi Center for Quranic Recitations","المركز السعودي للتلاوات القرآنية"),
+    burhaji:T("Haramain Recordings (archive.org)","تسجيلات الحرمين (archive.org)"),mokhtasr:T("Dar Al-Mukhtasar's podcast","بودكاست دار المختصر")}[r.src]||r.src)+by}
 function renderReciters(){
   const rs=reciters();
-  $("rList").innerHTML=rs.length?rs.map(r=>`<div class="ritem"><span class="av">${esc((r.name.match(/[A-Za-z\u0600-\u06FF]/)||["ق"])[0])}</span><div><b>${esc(r.name)}</b><small>${r.builtin?(r.type==="json"?(r.src==="way2quran.com"?T("Online · way2quran.com (split by ayah)","عبر الإنترنت · way2quran.com (مقسّم بالآيات)"):r.src==="mp3quran.net"?T("Online · mp3quran.net (split by ayah)","عبر الإنترنت · mp3quran.net (مقسّم بالآيات)"):r.src==="quranicaudio.com"?T("Online · quranicaudio.com, Egyptian Radio (split by ayah)","عبر الإنترنت · quranicaudio.com، تسجيل الإذاعة المصرية (مقسّم بالآيات)"):r.src==="haramain"?T(`Online · Tilawat Al-Haramain, ${r.where[0]} (split by ayah)`,`عبر الإنترنت · تلاوات الحرمين، ${r.where[1]} (مقسّم بالآيات)`):r.src==="archive.org"?T("Online · Haramain Recordings (archive.org), split by ayah","عبر الإنترنت · تسجيلات الحرمين (archive.org)، مقسّم بالآيات"):T("Online · Saudi Center for Quranic Recitations (split by ayah)","عبر الإنترنت · المركز السعودي للتلاوات القرآنية (مقسّم بالآيات)")):r.type==="mp3q"?T("Online · mp3quran.net (split by ayah)","عبر الإنترنت · mp3quran.net (مقسّم بالآيات)"):T("Online · everyayah.com","عبر الإنترنت · everyayah.com")):r.type==="url"?esc(r.pattern):r.type==="surah"?`${Store.surahs(r.id).length} ${T("surahs (full-surah recordings)","سورة (تلاوات كاملة)")}`:`${Store.total(r.id)} ${T("ayah files","ملف آية")}`}${r.note?esc(" · "+T(r.note[0],r.note[1])):""}</small></div>${r.builtin?"":(r.type==="store"?`<button data-more="${esc(r.id)}">${T("+ Files","+ ملفات")}</button>`:"")+(r.type==="surah"?`<button data-smore="${esc(r.id)}">${T("+ Surahs","+ سور")}</button><button data-check="${esc(r.id)}">${T("Check","مراجعة")}</button>`:"")+`<button data-del="${esc(r.id)}">${T("Delete","حذف")}</button>`}</div>`).join(""):`<p>${T("No reciters yet. Import a reciter's ayah files below.","لا يوجد قرّاء بعد. استورد ملفات آيات قارئ من الأسفل.")}</p>`;
+  $("rList").innerHTML=rs.length?rs.map(r=>`<div class="ritem"><span class="av">${esc((r.name.match(/[A-Za-z\u0600-\u06FF]/)||["ق"])[0])}</span><div><b>${esc(r.name)}</b><small>${r.builtin?srcName(r):r.type==="url"?esc(r.pattern):r.type==="surah"?`${Store.surahs(r.id).length} ${T("surahs (full-surah recordings)","سورة (تلاوات كاملة)")}`:`${Store.total(r.id)} ${T("ayah files","ملف آية")}`}${r.note?esc(" · "+T(r.note[0],r.note[1])):""}</small></div>${r.builtin?"":(r.type==="store"?`<button data-more="${esc(r.id)}">${T("+ Files","+ ملفات")}</button>`:"")+(r.type==="surah"?`<button data-smore="${esc(r.id)}">${T("+ Surahs","+ سور")}</button><button data-check="${esc(r.id)}">${T("Check","مراجعة")}</button>`:"")+`<button data-del="${esc(r.id)}">${T("Delete","حذف")}</button>`}</div>`).join(""):`<p>${T("No reciters yet. Import a reciter's ayah files below.","لا يوجد قرّاء بعد. استورد ملفات آيات قارئ من الأسفل.")}</p>`;
   $("urlCard").classList.toggle("hidden",IN_ART);
   $("storeNote").textContent=T("All audio is kept inside this app on this phone. Nothing is sent to Google Drive or any other app.","كل الأصوات محفوظة داخل هذا التطبيق على هذا الهاتف، ولا يُرسل شيء إلى أي تطبيق آخر.");
 }
