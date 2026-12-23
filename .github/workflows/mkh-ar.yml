@@ -67,7 +67,8 @@ jobs:
         with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
       - uses: actions/download-artifact@v4
         with: {name: "mar-${{ matrix.i }}", path: em, run-id: "${{ inputs.hear == 'yes' && github.run_id || inputs.hear }}", github-token: "${{ github.token }}"}
-      - uses: actions/download-artifact@v4
+      - if: inputs.text != 'no'
+        uses: actions/download-artifact@v4
         with: {name: txt, path: txt, run-id: "${{ inputs.text == 'yes' && github.run_id || inputs.text }}", github-token: "${{ github.token }}"}
       - env: {SHOW: "${{ inputs.show }}"}
         run: python3 scripts/mukhtasar_ar.py ${{ inputs.place == 'dump' && 'dump' || 'place' }} ${{ matrix.i }} $(ls em | sed 's/.npz//' | sort -n | paste -sd,)
@@ -83,7 +84,7 @@ jobs:
         with: {ref: main}
       - uses: actions/download-artifact@v4
         with: {path: parts, pattern: "mar-cut-*"}
-      - run: pip install -q numpy && python3 scripts/mukhtasar_ar.py merge
+      - run: pip install -q numpy && python3 scripts/mukhtasar_ar.py merge && mkdir -p out && cp -r data/mukhtasar_ar.json data/cap/mukhtasar_ar out/
       - uses: actions/upload-artifact@v4
         with: {name: mar-all, path: "out/", retention-days: 10}
       - if: inputs.save == 'yes'
