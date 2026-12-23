@@ -1,0 +1,42 @@
+name: Hear the explanations (42 surahs without a video)
+on:
+  workflow_dispatch:
+    inputs:
+      model: {required: true, description: "large-v3-turbo, distil-large-v3 or large-v3"}
+permissions: {contents: read}
+jobs:
+  hear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        s: ["26", "36,65,70", "4:114-176,76", "24,77", "35,44,69", "2:241-286,89", "3:144-200,78", "4:1-47,83", "37,79", "4:48-113,75", "42,32,73", "43,52,80", "23,74", "2:195-240,84", "2:1-74,100,94", "2:75-139,81", "3:73-143,96", "22", "2:140-194,92", "30,50,88", "3:1-72,85", "5:57-120,106", "5:1-56,109", "21"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q faster-whisper numpy
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: "hf-cap-${{ inputs.model }}"}
+      - run: python3 scripts/cap_asr.py ${{ inputs.model }} ${{ matrix.s }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "asr-${{ inputs.model }}-${{ strategy.job-index }}", path: cap/, retention-days: 14}
+  pack:
+    needs: hear
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: cap, pattern: "asr-*", merge-multiple: true}
+      - run: |
+          python3 - <<'PY'
+          import glob, json, zlib, base64, re
+          D = {}
+          for f in glob.glob("cap/asr_*.json"): D.setdefault(re.search(r"asr_(\d+)", f)[1], {}).update(json.load(open(f)))
+          print(len(D), "surahs", sum(len(v) for d in D.values() for v in d.values()), "words")
+          b = base64.b64encode(zlib.compress(json.dumps(D, ensure_ascii=False, separators=(",", ":")).encode(), 9)).decode(); print("LEN", len(b))
+          for i in range(0, len(b), 30000): print("PACK", b[i:i + 30000])
+          PY
