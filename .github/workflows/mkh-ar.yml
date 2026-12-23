@@ -1,0 +1,82 @@
+name: Al-Mukhtasar in Arabic (7th edition), cut by ayah and word
+on:
+  workflow_dispatch:
+    inputs:
+      text: {description: "yes: read the text; or the id of a run that did; no", default: "yes"}
+      hear: {description: "yes: listen to all episodes; or the id of a run that did; no", default: "yes"}
+      place: {description: "yes: put text and sound together", default: "no"}
+      save: {description: "yes: put the result into data/", default: "no"}
+      show: {description: "surah:ayah places to print", default: ""}
+permissions: {contents: write, actions: read}
+env: {PIP: 'pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy'}
+jobs:
+  text:
+    if: inputs.text == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/pedia.py get 1 6236
+      - uses: actions/upload-artifact@v4
+        with: {name: txt, path: txt/, retention-days: 5}
+  hear:
+    if: inputs.hear == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        s: ["2", "83,73,60,4", "93,96,61,32,3", "99,88,69,50,7", "101,86,63,68,48,6", "112,94,87,65,54,38,5", "114,1,76,45,30,9", "111,85,64,49,57,19,16", "95,98,74,44,46,13,11", "100,92,66,51,15,29,10", "110,89,78,52,35,23,12", "103,107,91,67,53,41,37,17", "109,80,77,58,36,27,18", "106,75,79,31,34,39,26", "113,104,82,70,56,42,21,8", "97,84,71,59,43,40,28", "108,105,90,72,55,25,24,33", "102,81,62,47,14,20,22"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: eval "$PIP"
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - run: python3 scripts/mukhtasar_ar.py hear ${{ matrix.s }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "mar-${{ strategy.job-index }}", path: "em/", retention-days: 10, compression-level: 1}
+  place:
+    needs: [text, hear]
+    if: always() && inputs.place == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: eval "$PIP"
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - uses: actions/download-artifact@v4
+        with: {name: "mar-${{ matrix.i }}", path: em, run-id: "${{ inputs.hear == 'yes' && github.run_id || inputs.hear }}", github-token: "${{ github.token }}"}
+      - uses: actions/download-artifact@v4
+        with: {name: txt, path: txt, run-id: "${{ inputs.text == 'yes' && github.run_id || inputs.text }}", github-token: "${{ github.token }}"}
+      - env: {SHOW: "${{ inputs.show }}"}
+        run: python3 scripts/mukhtasar_ar.py place ${{ matrix.i }} $(ls em | sed 's/.npz//' | sort -n | paste -sd,)
+      - uses: actions/upload-artifact@v4
+        with: {name: "mar-cut-${{ matrix.i }}", path: data/parts/, retention-days: 10}
+  merge:
+    needs: place
+    if: always() && inputs.place == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/download-artifact@v4
+        with: {path: parts, pattern: "mar-cut-*"}
+      - run: pip install -q numpy && python3 scripts/mukhtasar_ar.py merge
+      - uses: actions/upload-artifact@v4
+        with: {name: mar-all, path: "out/", retention-days: 10}
+      - if: inputs.save == 'yes'
+        run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git commit -q -m "Al-Mukhtasar in Arabic, cut by ayah and word"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 20 + 5)); done
