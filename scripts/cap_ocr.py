@@ -23,7 +23,8 @@ for s in map(int, sys.argv[1].split(",")):
     while True:
         b = p.stdout.read(W * HH * 3)
         if len(b) < W * HH * 3: break
-        g = np.frombuffer(b, np.uint8).reshape(HH, W, 3).min(axis=2); m = g > 150; k = int(m.sum()); small = cv2.resize(m.astype(np.uint8) * 255, (W // 4, HH // 4), interpolation=cv2.INTER_AREA) > 60
+        q3 = np.frombuffer(b, np.uint8).reshape(HH, W, 3); g = q3.min(axis=2).copy(); g[q3.max(axis=2) - g > 62] = 0; m = g > 150;      # white only: the Arabic and the line under it are golden
+        k = int(m.sum()); small = cv2.resize(m.astype(np.uint8) * 255, (W // 4, HH // 4), interpolation=cv2.INTER_AREA) > 60
         if k > 500:
             if G and G[-1][1] >= n - 2 and (small ^ G[-1][4]).sum() < .12 * max((small | G[-1][4]).sum(), 1): q = G[-1]; q[1] = n; q[2] += g; q[3] += 1; q[4] = small
             else: G.append([n, n, g.astype(np.float32), 1, small])

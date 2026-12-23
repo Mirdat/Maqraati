@@ -5,6 +5,7 @@ on:
       cmd: {required: true, description: "script and arguments"}
       show: {default: "", description: "print so many lines"}
       name: {default: "cap", description: "name of the result"}
+      model: {default: "none", description: "name of the listener that is used (only to keep it for the next time)"}
 permissions: {contents: write, actions: read}
 jobs:
   run:
@@ -15,7 +16,9 @@ jobs:
         with: {ref: main}
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg tesseract-ocr && pip install -q numpy opencv-python-headless && mkdir -p /tmp/tess && curl -sL -o /tmp/tess/eng.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata && ls -la /tmp/tess
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg tesseract-ocr && pip install -q numpy opencv-python-headless faster-whisper edlib && mkdir -p /tmp/tess && curl -sL -o /tmp/tess/eng.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata && ls -la /tmp/tess
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: "hf-cap-${{ inputs.model || 'none' }}"}
       - env: {CMD: "${{ inputs.cmd }}", SHOW: "${{ inputs.show }}", GH_TOKEN: "${{ github.token }}"}
         run: bash -euo pipefail -c "$CMD"
       - uses: actions/upload-artifact@v4
