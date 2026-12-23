@@ -236,6 +236,7 @@ elif mode == "merge":
            (7, 205): dict(j=[9728.4, 9740.55], x=9752.75),                   # ... which is then finished
            (38, 53): dict(en=1588.2), (38, 54): dict(en=1599.0, j=[1608.35, 1588.35]),   # the explanation of 38:54 is read before it
            (87, 2): dict(en=71.3, x=58.4, j=[58.45, 68.2]), (87, 3): dict(en=65.15, x=68.05, j=[68.1, 58.5]),      # these two were read in each other's place
+           (79, 40): dict(st=450.05, w=[450.05, 451.08, 451.52, 452.22, 453.22, 454.38, 454.98, 456.92, 457.32]),      # it began inside the last words of the explanation before it
            (28, 30): dict(en_x=.35)}                                          # the episode has the explanation of 26:218 here by mistake: only the recitation is kept
     # in the episode of surah 43 each explanation from ayah 62 on comes after the recitation of the next ayah; at 85 two follow each other (the second starts at 2374.1)
     LATE = {43: (62, 85, 2374.1)}
