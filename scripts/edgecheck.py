@@ -31,20 +31,24 @@ def suspects():
     return out
 
 GAIN = 20.0     # how much better (log-likelihood) another reading must fit before the cut is changed
-def look(s, a, x, e, em_=None):
-    """-> the reading of this edge that fits best, or None: {win, read, gain, was, em}"""
+def look(s, a, x, e, win=None):
+    """-> the reading of this edge that fits best, or None: {win, read, gain, was, em}. win: look at the same stretch once more"""
     i = a - 1; N = len(e["w"][i])
     nx = i + 1 < len(e["segs"]) and e["segs"][i + 1] and e["w"][i + 1] and ("fs" not in e or e["f"][i + 1] == e["f"][i])
     E1 = events(e, a); E2 = events(e, a + 1) if nx else []; k1 = [k for _, k in E1]; N2 = len(e["w"][i + 1]) if nx else 0
     f = k1.index(N - 1); p = max(0, f - 3); k2 = [k for _, k in E2]
     q = min(len(E2), 4)
     while q < len(E2) and k2[q] != max(k2[:q + 1]): q += 1            # do not stop in the middle of a second reading
-    t0 = max(e["segs"][i][0], E1[p][0] - .15); t1 = E2[q][0] - .02 if q < len(E2) else (e["segs"][i + 1][1] if nx else e["segs"][i][1])
+    if win: p = next(j for j, v in enumerate(E1) if v[0] >= win[0] - .01); q = sum(v[0] < win[1] for v in E2); f = max(f, p)
+    t0, t1 = win or (max(e["segs"][i][0], E1[p][0] - .15), E2[q][0] - .02 if q < len(E2) else (e["segs"][i + 1][1] if nx else e["segs"][i][1]))
     if t1 - t0 > 110: print(f"  ! {s}:{a} too long to look at ({t1 - t0:.0f} s)", flush=True); return None
     now1, now2 = k1[p:], k2[:q]; b1 = k1[p:f + 1]; b2 = list(range(min(N2, max(now2) + 1))) if nx else []
     H = {(tuple(now1), tuple(now2)), (tuple(b1), tuple(now2)), (tuple(b1), tuple(b2))}
     for y in range(1, min(N, 40) + 1): H.add((tuple(b1 + list(range(N - y, N))), tuple(now2))); H.add((tuple(b1 + list(range(N - y, N))), tuple(b2)))
     for z in range(1, min(N2, 45) + 1): H.add((tuple(b1), tuple(list(range(z)) + b2))); H.add((tuple(b1), tuple(list(range(z)) + now2)))
+    for j in range(1, len(now2)):
+        if now2[j] <= now2[j - 1]:                                          # one more reading before it goes back
+            for z in range(1, min(N2, 45) + 1): H.add((tuple(now1), tuple(now2[:j] + list(range(z)) + now2[j:])))
     em = emissions(x[int(t0 * SR):int(t1 * SR)]); W1, W2 = words(s, a), words(s, a + 1) if nx else []; sc, al = {}, {}
     for h in H:
         r = force2(em, 0, em.shape[0], [W1[k] for k in h[0]] + [W2[k] for k in h[1]])
@@ -64,14 +68,15 @@ for (s, a), why in sorted(C.items()):
     if last[0] != u:
         try: d_ = get(u); last[:] = [u, d_, decode(d_)]
         except Exception as ex: print("  !", s, a, ex, flush=True); continue
+    win = None
     for turn in range(4):
-        z = look(s, a, last[2], e)
+        z = look(s, a, last[2], e, win)
         if not z: break
         if z["gain"] > 6: print(f"{'FIX ' if z['gain'] >= GAIN else 'weak'} {rec} {s}:{a} ({why}) +{z['gain']:.0f}  {z['was'][0]}|{z['was'][1]} -> {'|'.join(str(k) for _, k in z['read'])}", flush=True)
         if z["gain"] < GAIN:
             for o in z["odd"]: print(f"UNEXPLAINED {rec} {s}:{a} {o}", flush=True)
             break
-        n += 1; ch = {a: 1, a + 1: 1} if len(z["read"]) > 1 else {a: 1}
+        win = z["win"]; n += 1; ch = {a: 1, a + 1: 1} if len(z["read"]) > 1 else {a: 1}
         one = [b for b in ch if len(e["w"][b - 1]) == 1 and b == 1 or (s, b) in ((42, 1), (42, 2))]     # the opening letters: only the mark of a repeat is wrong, never the cut
         if one and not any(k != sorted(k) or len(set(k)) < len(k) for _, k in z["read"]):
             for b in one:
