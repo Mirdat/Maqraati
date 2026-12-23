@@ -158,8 +158,8 @@ if mode == "place":
             for a0, a1, _, _ in runs: right[a0:a1] = True
             sure = [float(right[off[k]:off[k + 1]].mean()) if off[k + 1] > off[k] else 1.0 for k in range(len(U))]; return ref, off, at, runs, sure, r["editDistance"]
         L = lay(U)
-        for _ in range(8):                                     # an ayah that is not heard in its place may have been read a little earlier or later: put it there
-            ref, off, at, runs, sure, dist = L; best = None
+        for _ in range(40):                                    # an ayah (or its explanation) that is not heard in its place may have been read a little earlier or later: put it there
+            ref, off, at, runs, sure, dist = L; cand = []
             for k, u in enumerate(U):
                 X = "".join(u[2])
                 if sure[k] >= .55 or len(X) < 8: continue
@@ -171,11 +171,11 @@ if mode == "place":
                     H = hyp[max(0, h1 - 25):g0 + 25]
                     if len(H) < .7 * len(X): continue
                     q = edlib.align(X, H, mode="HW")["editDistance"] / len(X)
-                    if q <= .38 and j not in (k, k - 1) and (best is None or q < best[0]): best = (q, k, j)
-            if not best: break
-            q, k, j = best; V = list(U); u = V.pop(k); V.insert(j + 1 if j < k else j, u); L2 = lay(V)
-            if L2[5] >= dist - 3: break
-            print(f"MP    order: {nm(u)} is read after {nm(U[j])} ({q:.2f}; letters wrong {dist} -> {L2[5]})"); U, L = V, L2
+                    if q <= .38 and j not in (k, k - 1): cand.append((q, k, j))
+            for q, k, j in sorted(cand)[:14]:
+                V = list(U); u = V.pop(k); V.insert(j + 1 if j < k else j, u); L2 = lay(V)
+                if L2[5] < dist - 3: print(f"MP    order: {nm(u)} is read after {nm(U[j])} ({q:.2f}; letters wrong {dist} -> {L2[5]})"); U, L = V, L2; break
+            else: break
         ref, off, at, runs, sure, dist = L
         # an explanation that is not read at all: the ayah was explained together with the next one
         gone = [k for k, u in enumerate(U) if u[0] == "t" and sure[k] < .3 and len("".join(u[2])) > 12]
