@@ -568,6 +568,7 @@ def src_surah(rec, s):
     if rec == "bandar": return f"https://cdn.mp3quran.net/audio/bandar-baleela/r1/{s:03d}.mp3", True
     if rec == "husary_iza3a": return f"https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree_iza3a/{s:03d}.mp3", True
     if rec == "burhaji": return f"https://archive.org/download/HaramainBurhaji/{s:03d}.mp3", True   # Haramain Recordings, Prophet's Mosque
+    if rec == "rajih_khallad": return f"https://media.way2quran.com/muhammad-karim-saeed-rajeh/khalaad-an-hamzah/{s:03d}.mp3", True   # Karim Rajih, riwayah of Khallad 'an Hamzah (Kufi ayah count, like Hafs), 56 kbps
     if rec == "shaheen": return f"https://cdn.mp3quran.net/audio/ahmad-shaheen/r1/{s:03d}.mp3", True      # Ahmad Khalil Shaheen, murattal, 128 kbps
     if rec == "tablawi": return f"https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/{s:03d}.mp3", True   # Muhammad At-Tablawi, murattal, 128 kbps
     if rec == "tablawi_mjw": return f"https://cdn.mp3quran.net/audio/muhammad-tablawi/r2/{s:03d}.mp3", True   # ... mujawwad (way2quran has the same at 16 kbps)
