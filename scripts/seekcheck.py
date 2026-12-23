@@ -103,7 +103,7 @@ with sync_playwright() as pw:
         m, why = (None, "m4a") if ext == ".m4a" else model(d, *frames(d))
         print(f"\n== {rec} surah {s} ({ext}, {dur:.1f}s): model {why}", flush=True)
         errs = []
-        VER = os.environ.get("VERIFY") == "1" and ent.get("toc")
+        VER = os.environ.get("VERIFY") == "1" and (ent.get("toc") or ent.get("k"))
         VB = os.environ.get("VERIFY") == "2" and ent.get("b")
         if VB:   # the app's byte-range way: each ayah fetched from the real server (CORS, redirects) and played alone
             idx = np.linspace(0, len(ent["segs"]) - 1, min(NT, len(ent["segs"]))).astype(int); print("  verifying byte-range ayahs from", ent["u"], flush=True)
@@ -128,7 +128,7 @@ with sync_playwright() as pw:
         elif ent.get("plain"): targets = [ent["segs"][k][0] for k in np.linspace(0, len(ent["segs"]) - 1, min(NT, len(ent["segs"]))).astype(int)]
         else: targets = [round(float(T), 2) for T in np.linspace(5, dur - 8, NT)]
         for T in targets:
-            if VER: r = pg.evaluate("([s,T,g])=>measureR(s,T,3.2,g)", [f"http://localhost:{PORT}/{name}", T, {"u": name, "toc": ent["toc"], "td": ent["td"]}])
+            if VER: r = pg.evaluate("([s,T,g])=>measureR(s,T,3.2,g)", [f"http://localhost:{PORT}/{name}", T, {"u": name, "toc": ent.get("toc"), "td": ent.get("td", 0), "k": ent.get("k", 0)}])
             else: r = pg.evaluate("([s,T])=>measure(s,T,3.2)", [f"http://localhost:{PORT}/{name}", T])
             sr = r["sr"]; blocks = r["blocks"]; ct = r["ct"]
             if len(blocks) < 40: print(f"  T {T}: recorded too little ({len(blocks)} blocks)", flush=True); continue

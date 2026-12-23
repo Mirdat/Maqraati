@@ -570,6 +570,7 @@ def src_surah(rec, s):
     if rec == "burhaji": return f"https://archive.org/download/HaramainBurhaji/{s:03d}.mp3", True   # Haramain Recordings, Prophet's Mosque
     if rec == "rajih_khallad": return f"https://media.way2quran.com/muhammad-karim-saeed-rajeh/khalaad-an-hamzah/{s:03d}.mp3", True   # Karim Rajih, riwayah of Khallad 'an Hamzah (Kufi ayah count, like Hafs), 56 kbps
     if rec == "rajih": return f"https://archive.org/download/muhammad-karim-rajeh_hefs/{s:03d}.mp3", True   # Karim Rajih, Hafs: the recording at midad.com/collection/35271 (its links end after 7 days)
+    if rec == "kurdi": return f"https://archive.org/download/abo-alhasan-mohyy-aldeen-alkordy-128kb-114sora-islamway.com/{s:03d}.mp3", True   # Muhyi ad-Din Al-Kurdi, 128 kbps: the recording at midad.com/collection/35068
     if rec == "khalid_ghamdi": return f"https://cdn.mp3quran.net/audio/khalid-ghamdi/r1/{s:03d}.mp3", True   # Khalid bin Ali Al-Ghamdi, 128 kbps
     if rec == "shaheen": return f"https://cdn.mp3quran.net/audio/ahmad-shaheen/r1/{s:03d}.mp3", True      # Ahmad Khalil Shaheen, murattal, 128 kbps
     if rec == "tablawi": return f"https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/{s:03d}.mp3", True   # Muhammad At-Tablawi, murattal, 128 kbps
