@@ -1,0 +1,13 @@
+name: Whose voice are the 12 unlisted surahs
+on: {workflow_dispatch: }
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "speechbrain==1.0.3" "huggingface_hub<0.30" numpy requests
+      - run: python3 scripts/khalid_voice.py
