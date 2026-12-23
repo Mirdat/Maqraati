@@ -141,42 +141,73 @@ if mode == "place":
             b = a
             while b < n_ and key(clean[b + 1]) == key(clean[a]) and key(clean[a]): b += 1
             G.append((a, b)); U += [("r", c, words(s, c)) for c in range(a, b + 1)]; W = tokens(clean[b]); U.append(("t", b, [said(w, s, b) for w in W], W)); a = b + 1
-        ref = "".join("".join(u[2]) for u in U); off = np.cumsum([0] + [sum(map(len, u[2])) for u in U]); hyp, hf = greedy(em); hf = np.array(hf)
-        r = edlib.align(ref, hyp, mode="HW", task="path"); hi = r["locations"][0][0]; ri = 0; at = np.full(len(ref), -1); runs = []          # at: the letter heard for each letter of the text
-        for num, op in re.findall(r"(\d+)([=XIDM])", r["cigar"]):
-            n = int(num)
-            if op in "=XM":
-                at[ri:ri + n] = np.arange(hi, hi + n)
-                if op == "=" and n >= 3: runs.append((ri, ri + n, hi, hi + n))
-                ri += n; hi += n
-            elif op == "I": ri += n
-            else: hi += n
-        right = np.zeros(len(ref), bool)
-        for a0, a1, _, _ in runs: right[a0:a1] = True
-        unit = lambda i: U[max(0, int(np.searchsorted(off, i, "right")) - 1)]; nm = lambda u: {"b": "basmala", "r": f"{s}:{u[1]} recited", "t": f"{s}:{u[1]} explained"}[u[0]]
+        hyp, hf = greedy(em); hf = np.array(hf); nm = lambda u: {"b": "basmala", "r": f"{s}:{u[1]} recited", "t": f"{s}:{u[1]} explained"}[u[0]]
+        def lay(U):
+            """all units in this order on what was heard"""
+            ref = "".join("".join(u[2]) for u in U); off = np.cumsum([0] + [sum(map(len, u[2])) for u in U])
+            r = edlib.align(ref, hyp, mode="HW", task="path"); hi = r["locations"][0][0]; ri = 0; at = np.full(len(ref), -1); runs = []          # at: the letter heard for each letter of the text
+            for num, op in re.findall(r"(\d+)([=XIDM])", r["cigar"]):
+                n = int(num)
+                if op in "=XM":
+                    at[ri:ri + n] = np.arange(hi, hi + n)
+                    if op == "=" and n >= 3: runs.append((ri, ri + n, hi, hi + n))
+                    ri += n; hi += n
+                elif op == "I": ri += n
+                else: hi += n
+            right = np.zeros(len(ref), bool)
+            for a0, a1, _, _ in runs: right[a0:a1] = True
+            sure = [float(right[off[k]:off[k + 1]].mean()) if off[k + 1] > off[k] else 1.0 for k in range(len(U))]; return ref, off, at, runs, sure, r["editDistance"]
+        L = lay(U)
+        for _ in range(8):                                     # an ayah that is not heard in its place may have been read a little earlier or later: put it there
+            ref, off, at, runs, sure, dist = L; best = None
+            for k, u in enumerate(U):
+                X = "".join(u[2])
+                if sure[k] >= .55 or len(X) < 8: continue
+                for (a0, a1, h0, h1), (b0, b1, g0, g1) in zip(runs, runs[1:]):
+                    if (g0 - h1) - (b0 - a1) < 8: continue
+                    j = int(np.searchsorted(off, a1 - 1, "right")) - 1; jb = int(np.searchsorted(off, b0, "right")) - 1       # heard after unit j
+                    if abs(j - k) > 7 or jb == j and not (a1 >= off[j + 1] - 6 or b0 <= off[j] + 6): continue
+                    if jb == j and b0 <= off[j] + 6: j -= 1
+                    H = hyp[max(0, h1 - 25):g0 + 25]
+                    if len(H) < .7 * len(X): continue
+                    q = edlib.align(X, H, mode="HW")["editDistance"] / len(X)
+                    if q <= .38 and j not in (k, k - 1) and (best is None or q < best[0]): best = (q, k, j)
+            if not best: break
+            q, k, j = best; V = list(U); u = V.pop(k); V.insert(j + 1 if j < k else j, u); L2 = lay(V)
+            if L2[5] >= dist - 3: break
+            print(f"MP    order: {nm(u)} is read after {nm(U[j])} ({q:.2f}; letters wrong {dist} -> {L2[5]})"); U, L = V, L2
+        ref, off, at, runs, sure, dist = L
+        # an explanation that is not read at all: the ayah was explained together with the next one
+        gone = [k for k, u in enumerate(U) if u[0] == "t" and sure[k] < .3 and len("".join(u[2])) > 12]
+        if gone: print("MP    not explained by itself:", [(nm(U[k]), round(sure[k], 2)) for k in gone]); U = [u for k, u in enumerate(U) if k not in gone]; ref, off, at, runs, sure, dist = lay(U)
+        unit = lambda i: U[max(0, int(np.searchsorted(off, i, "right")) - 1)]
         extra, unread = [], []
         for (a0, a1, h0, h1), (b0, b1, g0, g1) in zip(runs, runs[1:]):
-            dr, dh = b0 - a1, g0 - h1
-            if dh - dr >= 12: extra.append((round(hf[h1] / FPS, 1), dh - dr, nm(unit(a1 - 1)), nm(unit(b0)), hyp[h1:g0][:90]))
-            if dr - dh >= 12: unread.append((round(hf[min(h1, len(hf) - 1)] / FPS, 1), dr - dh, nm(unit(a1)), ref[a1:b0][:90]))
-        qa, qb, thr = quiet_runs(rms); B = []                                              # B: (end of the unit before, start of the unit) at every border
+            dr, dh = b0 - a1, g0 - h1; ua, ub = unit(a1 - 1), unit(b0)
+            if dh - dr >= 12 and not (ua is ub and ua[0] == "r"): extra.append((round(float(hf[h1]) / FPS, 1), dh - dr, nm(ua), nm(ub), hyp[h1:g0][:400]))
+            if dr - dh >= 12 and not (ua is ub and ua[0] == "r"): unread.append((round(float(hf[min(h1, len(hf) - 1)]) / FPS, 1), dr - dh, nm(unit(a1)), ref[a1:b0][:90]))
+        qa, qb, thr = quiet_runs(rms); soft = np.convolve(rms, np.ones(5) / 5, "same"); B = []; LEAD_IN = {}                # B: (end of the unit before, start of the unit, length of the pause) at every border
         def ends(k):
-            """frames of the first and the last letter heard of a unit"""
-            i = [v for v in at[off[k]:off[k + 1]] if v >= 0]; return (int(hf[i[0]]), int(hf[i[-1]])) if i else None
+            """frames of the first and the last letter heard of a unit, and where they are among the letters heard"""
+            i = [v for v in at[off[k]:off[k + 1]] if v >= 0]; return (int(hf[i[0]]), int(hf[i[-1]]), i[0], i[-1]) if i else None
         E_ = [ends(k) for k in range(len(U))]
+        def border(p, f):
+            """between the last letter of one thing at frame p and the first of the next at f: the longest pause, or the quietest place"""
+            C = [(int(qa[i]), int(qb[i])) for i in range(np.searchsorted(qb, p - 12), np.searchsorted(qa, f + 14))]; C = [(max(u_, p + 1), min(v_, f + 10)) for u_, v_ in C if v_ > p + 2 and u_ < f + 6]; C = [c for c in C if c[1] - c[0] >= 5]
+            if C: c = max(C, key=lambda c: c[1] - c[0]); return c[0], c[1], c[1] - c[0]
+            u_, v_ = p + 4, max(p + 6, f - 2); m = u_ + int(soft[u_:v_].argmin()); return m, min(m + 2, f), 0
         for k in range(1, len(U)):
-            p = next((E_[j][1] for j in range(k - 1, -1, -1) if E_[j]), 0); f = next((E_[j][0] for j in range(k, len(U)) if E_[j]), T - 1); i0, i1 = np.searchsorted(qb, p - 12), np.searchsorted(qa, f + 14); C = [(int(qa[i]), int(qb[i])) for i in range(i0, i1)]
-            C = [(u_, v_) for u_, v_ in C if v_ > p - 12 and u_ < f + 14]
-            if not C: m = max(p + 1, (p + f) // 2); B.append((m, m + 1, 0)); continue
-            if f - p > 150: C = [c for c in C if c[1] - c[0] >= 12][-3:] or C[-1:]
-            c = max(C, key=lambda c: c[1] - c[0]); B.append((c[0], c[1], c[1] - c[0]))
+            jp = next((j for j in range(k - 1, -1, -1) if E_[j]), None); jf = next((j for j in range(k, len(U)) if E_[j]), None)
+            p, hp = (E_[jp][1], E_[jp][3]) if jp is not None else (0, 0); f, hq = (E_[jf][0], E_[jf][2]) if jf is not None else (T - 1, len(hyp) - 1)
+            if hq - hp > 16 and U[k][0] == "r" and U[k - 1][0] in "tb" and U[k][1] > 0:                                    # something is said between them: a sentence that leads to the next ayah
+                x0 = int(hf[hp + 1]); e = border(p, x0); g = border(int(hf[hq - 1]), f); B.append((e[0], g[1], g[2])); LEAD_IN[U[k][1]] = [e[1], g[0], hyp[hp + 1:hq]]
+            else: B.append(border(p, f))
         f0 = E_[0][0] if E_[0] else 0; i = np.searchsorted(qb, f0 + 8) - 1; first = int(qb[i]) if i >= 0 else 0; last = int(np.nonzero(rms > thr)[0][-1]) + 20
         S0 = [first] + [b[1] for b in B]; S1 = [b[0] for b in B] + [min(T, last)]
         segs, w_, r_, x_, cap, low, weak, tight = [None] * n_, [None] * n_, [None] * n_, [0.0] * n_, {}, [], [], []; rec = {}
         for k, u in enumerate(U):
-            g0, g1 = max(0, S0[k] - 8), min(T, S1[k] + 8); sure = float(right[off[k]:off[k + 1]].mean()) if off[k + 1] > off[k] else 1
-            if sure < .5: low.append((nm(u), round(sure, 2)))
-            if k and B[k - 1][2] < 10: tight.append((nm(u), round(B[k - 1][1] / FPS, 1), B[k - 1][2]))
+            pad0, pad1 = min(8, (B[k - 1][2] if k else 16) // 2), min(8, (B[k][2] if k < len(B) else 16) // 2); g0, g1 = max(0, S0[k] - pad0), min(T, S1[k] + pad1)
+            if sure[k] < .5 and not (u[0] == "r" and s in OPEN and u[1] <= 2): low.append((nm(u), round(sure[k], 2)))
             if u[0] == "r":
                 a = u[1]; one = force2(em, g0, g1, u[2]); ev = None
                 if one is None: print("   NO ROOM for", nm(u), g0, g1); continue
@@ -198,20 +229,25 @@ if mode == "place":
                 T_ = [round(max(g0, (f if f is not None else g1)) / FPS + LEAD, 2) for f in T_]; T_ = list(np.maximum.accumulate(np.maximum(T_, g0 / FPS)).round(2)); cap[str(u[1])] = [[float(v) for v in T_], u[3], Q]
                 bad = [j for j, v in enumerate(Q) if v < .1 and len(u[2][j]) > 2]
                 if bad: weak.append((u[1], [(u[3][j], Q[j]) for j in bad]))
+        # what belongs to an ayah: (the sentence that leads to it,) its recitation, its explanation; when others stand between the last two, there is a jump
+        pos = {("t", u[1]): k for k, u in enumerate(U) if u[0] == "t"} | {("r", u[1]): k for k, u in enumerate(U) if u[0] == "r"}; hop = {}; lead_ = {}
+        def begin(k): u = U[k]; return LEAD_IN[u[1]][0] / FPS if u[0] == "r" and u[1] in LEAD_IN else max(0, S0[k] - min(8, B[k - 1][2] // 2 if k else 8)) / FPS
         for a in range(1, n_ + 1):
             if a not in rec: continue
-            nx = next((rec[c][0] for c in range(a + 1, n_ + 1) if c in rec), S1[-1] / FPS); segs[a - 1] = [round(rec[a][0], 2), round(nx, 2)]
-        for a, b in G:                                                                     # ayahs explained together: the sound of all but the last is the recitation only
-            for c in range(a, b): x_[c - 1] = segs[c - 1][1] if segs[c - 1] else 0
-        allq = [v for c in cap.values() for v in c[2]]; rq = [right[off[k]:off[k + 1]].mean() for k, u in enumerate(U) if u[0] == "r" and off[k + 1] > off[k]]; tq = [right[off[k]:off[k + 1]].mean() for k, u in enumerate(U) if u[0] == "t" and off[k + 1] > off[k]]
-        print(f"MP {s}: {n_} ayahs in {len(G)} groups, letters wrong {r['editDistance'] / len(ref):.3f}, heard right: recitation p5/p50 {np.percentile(rq, 5):.2f}/{np.median(rq):.2f}, explanation {np.percentile(tq, 5):.2f}/{np.median(tq):.2f}; words sure {np.mean(allq):.2f}, unsure {100 * np.mean(np.array(allq) < .1):.1f} % of {len(allq)}; from {first / FPS:.1f}s, ends {S1[-1] / FPS:.1f} of {info['dur']}, repeats {sum(v is not None for v in r_)} ({time.time() - t0:.0f}s)")
+            k = pos[("r", a)]; j = pos.get(("t", a)); st = begin(k)
+            if a in LEAD_IN: lead_[str(a)] = [round(LEAD_IN[a][0] / FPS, 2), round(LEAD_IN[a][1] / FPS + .1, 2), LEAD_IN[a][2]]
+            e = j if j is not None else k; en = begin(e + 1) if e + 1 < len(U) else S1[-1] / FPS
+            if j is not None and j != k + 1: hop[str(a)] = [round(rec[a][1] + .05, 2), round(begin(j), 2)]
+            if j is None: x_[a - 1] = round(en, 2)
+            segs[a - 1] = [round(st, 2), round(en, 2)]
+        allq = [v for c in cap.values() for v in c[2]]; rq = [sure[k] for k, u in enumerate(U) if u[0] == "r"]; tq = [sure[k] for k, u in enumerate(U) if u[0] == "t"]
+        print(f"MP {s}: {n_} ayahs, {len(cap)} explanations, letters wrong {dist / len(ref):.3f}, heard right: recitation p5/p50 {np.percentile(rq, 5):.2f}/{np.median(rq):.2f}, explanation {np.percentile(tq, 5):.2f}/{np.median(tq):.2f}; words sure {np.mean(allq):.2f}, unsure {100 * np.mean(np.array(allq) < .1):.1f} % of {len(allq)}; from {first / FPS:.1f}s, ends {S1[-1] / FPS:.1f} of {info['dur']}, repeats {sum(v is not None for v in r_)}, leading sentences {len(LEAD_IN)}, jumps {hop} ({time.time() - t0:.0f}s)")
         if low: print("MP    hardly heard:", low[:40])
-        if tight: print("MP    no clear pause before:", tight[:40])
         if extra: print(f"MP    said but not in the text ({len(extra)}):"); [print("MP       ", e) for e in extra[:60]]
         if unread: print(f"MP    in the text but not said ({len(unread)}):"); [print("MP       ", e) for e in unread[:60]]
         if weak: print(f"MP    words not heard ({sum(len(v) for _, v in weak)}):", [(a, v[:5]) for a, v in weak[:60]])
         for a in sorted(show.get(s, ())):
             for k, u in enumerate(U):
                 if u[1] == a and u[0] != "b": i0, i1 = np.searchsorted(hf, S0[k] - 8), np.searchsorted(hf, S1[k] + 8); print(f"MP    {nm(u)} {S0[k] / FPS:.2f}-{S1[k] / FPS:.2f} heard {hyp[i0:i1][:400]}"); print("MP        words", [(w, float(t)) for w, t in (zip(cap[str(a)][1], cap[str(a)][0]) if u[0] == "t" else zip(u[2], w_[a - 1]))][:60])
-        out[str(s)] = {"u": info["u"], "k": info["k"], "segs": segs, "w": w_, "r": r_ if any(r_) else None, "x": x_, "dur": info["dur"], "frames": info["frames"], "sz": info["sz"], "cap": cap}
+        out[str(s)] = {"u": info["u"], "k": info["k"], "segs": segs, "w": w_, "r": r_ if any(r_) else None, "x": x_, "dur": info["dur"], "frames": info["frames"], "sz": info["sz"], "j": hop or None, "l": lead_ or None, "cap": cap}
         sys.stdout.flush(); json.dump(out, open(f"data/parts/mukhtasar_ar__{tag}.json", "w"), ensure_ascii=False, separators=(",", ":"))
