@@ -11,6 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         rec: ${{ fromJSON(inputs.recs) }}
+        part: ["0/2", "1/2"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,6 +20,6 @@ jobs:
       - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
       - uses: actions/cache@v4
         with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
-      - run: python3 scripts/edgecheck.py ${{ matrix.rec }}
+      - run: python3 scripts/edgecheck.py ${{ matrix.rec }} ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
-        with: {name: "edges-${{ matrix.rec }}", path: edges/}
+        with: {name: "edges-${{ matrix.rec }}-${{ strategy.job-index }}", path: edges/}
