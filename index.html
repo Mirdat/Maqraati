@@ -145,6 +145,7 @@ html[data-lang=ar] [data-r="rec"],html[data-lang=ar] [data-r="rec2"]{font-family
 .cap{margin:12px 0 0;padding:12px 16px 16px}.caph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--mute);margin-bottom:6px}.caph b{color:var(--gold);font-weight:700;font-size:14px}html[data-lang=ar] .caph b{font-family:Amiri,serif;font-size:17px}
 .capt{font-family:Figtree,sans-serif;text-align:left;font-size:calc(18px*min(max(var(--qs,1),.85),1.6));line-height:1.7;transition:opacity .3s}.cap.wait .capt{opacity:.5}
 .capt .cw{border-radius:5px;padding:1px 2px;margin:0 -2px;cursor:pointer;transition:background .12s}.capt .cw.on{background:var(--hi);box-shadow:inset 0 -2px 0 var(--gold)}
+.cap.arx .capt{font-family:Amiri,serif;direction:rtl;text-align:right;font-size:calc(21px*min(max(var(--qs,1),.85),1.6));line-height:1.95}.capt .ld{display:block;color:var(--mute);font-size:.9em;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--line)}.capt .wn{color:var(--mute);margin:0}
 .tr b{color:var(--gold)}
 .ctrl{display:flex;align-items:center;justify-content:center;gap:14px;margin:0}
 .ctrl .sm{width:44px;height:44px;border-radius:50%;color:var(--pri);display:grid;place-items:center}
@@ -448,7 +449,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-24.2";
+const APP_V="2026-12-24.3";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -488,6 +489,9 @@ ONLINE.push({id:"khalid_ghamdi",name:T("Khalid bin Ali Al-Ghamdi","خالد بن
 ONLINE.push({id:"kurdi",name:T("Muhyi ad-Din Al-Kurdi","محيي الدين الكردي"),type:"json",data:"data/kurdi.json",src:"archive.org",builtin:1});
 ONLINE.push({id:"ranjdar",name:T("Ranjdar Azad Majid · Hadr","ره نجده ر آزاد مجيد — حدر"),type:"json",data:"data/ranjdar.json",src:"archive.org",builtin:1,
   tip:["A quick recitation (hadr), good for revision.","تلاوة سريعة (حدر)، مناسبة للمراجعة."]});
+/* Al-Mukhtasar read aloud in Arabic, 7th edition: the publisher's own podcast; what leads to an ayah is read before it, its explanation after it */
+ONLINE.push({id:"mukhtasar_ar",name:T("Al-Mukhtasar · Arabic","المختصر — العربية"),type:"json",data:"data/mukhtasar_ar.json",src:"mokhtasr",tafsir:1,cap:"data/cap/mukhtasar_ar/",capl:"ar",builtin:1,
+  tip:["Each ayah is recited, then explained in Arabic.","تُتلى الآية ثم يُقرأ تفسيرها."]});
 /* Al-Mukhtasar read aloud in English: the publisher's own podcast, one episode per surah; each ayah is recited, then explained */
 ONLINE.push({id:"mukhtasar_en",name:T("Al-Mukhtasar · English","المختصر — الإنجليزية"),type:"json",data:"data/mukhtasar_en.json",src:"mokhtasr",tafsir:1,cap:"data/cap/mukhtasar_en/",builtin:1,
   tip:["Each ayah is recited, then explained in English.","تُتلى الآية ثم يُقرأ تفسيرها بالإنجليزية."]});
@@ -676,8 +680,26 @@ const reciters=()=>{const G=new Map();for(const r of [...(IN_ART?[]:ONLINE.filte
 const recOpts=rs=>{const o=r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`,t=rs.filter(r=>r.tafsir);
   return rs.filter(r=>!r.tafsir).map(o).join("")+(t.length?`<optgroup label="${T("Audio tafsir","التفسير الصوتي")}">${t.map(o).join("")}</optgroup>`:"")};
 const jsonMem={},wMem={},capMem={};
-/* what is said in a tafsir recording, a file per surah: {w:[words], a:{ayah:[time of the first, [which word, ...], [steps from one to the next in 1/100 s]]}} */
-function capData(r,s){const k=r.cap+s;return capMem[k]||(capMem[k]=fetch(k+".json").then(x=>x.ok?x.json():null).catch(()=>null).then(d=>{if(!d)setTimeout(()=>delete capMem[k],6e4);return d}))}
+/* what is said in a tafsir recording, a file per surah: {w:[words], a:{ayah:[time of the first, [which word, ...], [steps from one to the next in 1/100 s]]}}
+   Arabic: the words are those of the book (arBook), so the file has only {a:{ayah:[time of the first, [steps], [which word, ...] when not simply one after the other]}, l:{ayah: the sentence that leads to it, counted before the words}, n:{ayah: the one it is explained with}} */
+function capData(r,s){const k=r.cap+s;return capMem[k]||(capMem[k]=fetch(k+".json").then(x=>x.ok?x.json():null).then(async d=>{if(d&&r.capl==="ar")d.book=await arBook(s,true);return d}).catch(()=>null).then(d=>{if(!d)setTimeout(()=>delete capMem[k],2e4);return d}))}
+/* the words of an explanation as they are shown: a dash or another sign that stands alone goes with the word it belongs to. The same rule as tokens() in scripts/mukhtasar_ar.py, which the timings count by */
+const NUM_="[\\d\u0660-\u0669\u06F0-\u06F9]",RXW={num0:new RegExp(`^(?:${NUM_}|[\\s\\-–،])+`),num:new RegExp(`^${NUM_}+[.)]?$`),let:/[\u0621-\u064A\u0671\u0670ﷺﷻ]/};
+function arWords(t){const W=[];let pend="",dash=false,num=false;const wait=w=>{pend=(pend+" "+w).trim()};
+  for(const w of String(t||"").replace(RXW.num0,"").replace(/[_\u200e\u200f]/g,"").split(/\s+/)){if(!w)continue;
+    if(RXW.num.test(w)){wait(w);num=true;continue}
+    if(num&&/^[-–—.]$/.test(w)){pend+=" "+w;num=false;continue}
+    num=false;
+    if(RXW.let.test(w)){W.push((pend+" "+w).trim());pend=""}
+    else if(/^[-–—]$/.test(w)&&!dash){wait(w);dash=true;continue}
+    else if(W.length&&!pend)W[W.length-1]+=" "+w;
+    else wait(w);
+    if(dash&&/[-–—][:،؛.)]*$/.test(w)&&!/^[-–—]./.test(w))dash=false}
+  if(pend&&W.length)W[W.length-1]+=" "+pend;return W}
+/* Al-Mukhtasar in Arabic, 7th edition: the older open text that the Tafsir tab loads, with the words that this edition changed (data/mukhtasar7.json); said: where the reader says something else, his words */
+let ED7=null;const ed7=()=>ED7||(ED7=fetch("data/mukhtasar7.json").then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{ED7=null;throw e}));
+async function arBook(s,said){const[D,E]=await Promise.all([tfSurahText("ar",s),ed7()]);
+  return a=>{const w=arWords(D[a]);for(const k of said?["p","q"]:["p"])for(const[i,n,x]of[...(E[k][s+":"+a]||[])].reverse())w.splice(i,n,...x);return w}}
 /* word starts for reciters with one file per ayah (seconds from the start of the file) */
 function wordTimes(r,s,a){if(!r||!r.words||IN_ART)return Promise.resolve(null);
   if(!wMem[r.words])wMem[r.words]=fetch(r.words+"?v="+Math.floor(Date.now()/36e5)).then(x=>x.ok?x.json():null).catch(()=>null).then(d=>{if(!d)setTimeout(()=>delete wMem[r.words],6e4);return d});
@@ -806,7 +828,7 @@ class Player{
         <div class="verse" data-r="verse"></div>
         <div class="tr" data-r="tr"></div>
       </div></div>
-      ${this.fixed?"":`<div class="card cap hidden" data-r="cap"><div class="caph"><b><span class="L-en">Explanation</span><span class="L-ar">التفسير بالإنجليزية</span></b><small data-r="capn"></small></div><div class="capt" data-r="capt" lang="en" dir="ltr"></div></div>`}
+      ${this.fixed?"":`<div class="card cap hidden" data-r="cap"><div class="caph"><b data-r="capb"></b><small data-r="capn"></small></div><div class="capt" data-r="capt" lang="en" dir="ltr"></div></div>`}
       <div class="opt" style="margin-top:14px">
         ${this.fixed?"":`<label class="tg rec2" data-r="rec2b"><span><span class="L-en">Reciter</span><span class="L-ar">القارئ</span></span><span class="sel"><select data-r="rec2" aria-label="Reciter"></select></span></label>`}
         <div class="tg"><span><span class="L-en">Speed</span><span class="L-ar">السرعة</span></span><span class="spd"><button data-r="s-" aria-label="Slower">−</button><span data-r="spd"></span><button data-r="s+" aria-label="Faster">+</button></span></div>
@@ -839,7 +861,7 @@ class Player{
     this.el.querySelectorAll("[data-inf]").forEach(b=>b.onclick=()=>{const k=b.dataset.inf,S=this.S;if(S[k]===0){S[k]=S["_"+k]||1}else{S["_"+k]=S[k];S[k]=0}saveCfg();this.render();if(this.P)this.chips()});
     this.el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const k=b.dataset.t;this.S[k]=!this.S[k];saveCfg();this.render();if(k==="wake"){wake(active===this?this:null);return}if(this.P)this.show()});
     this.$("copy").onclick=()=>{if(!this.P)return;const{s,a}=this.P.list[this.P.i];navigator.clipboard.writeText(`${Q.t[s-1][a-1]} ﴿${arN(a)}﴾\n${Q.e[s-1][a-1]}\n(${Q.s[s-1][1]} ${s}:${a})`).then(()=>toast(T("Copied","تم النسخ")),()=>toast(T("Couldn't copy","تعذّر النسخ")))};
-    if(!this.fixed)this.$("capt").onclick=e=>{const b=e.target.closest(".cw"),H=this.cp,g=this.seg;if(!b||!H||!g||!this.P||this.P.gap)return;const x=H.t[+b.dataset.i];     /* touch a word to hear from there */
+    if(!this.fixed)this.$("capt").onclick=e=>{const b=e.target.closest(".cw"),H=this.cp,g=this.seg;if(!b||!H||!g||!this.P||this.P.gap)return;const w=+b.dataset.i,x=H.t[H.map?H.map.indexOf(w):w];if(x===undefined)return;     /* touch a word to hear from there */
       if(g.j)g.hop=x>=g.j[1]-.3&&x<=g.en+.3?1:0;seekSeg(A,g,x-.06);if(A.paused)A.play().catch(()=>{})};
     this.$("verse").onclick=e=>{const v=e.target.closest("[data-g]");if(!v||!this.P)return;const[ss,aa]=G2SA[+v.dataset.g]||[];const i=this.P.list.findIndex(x=>x.s===ss&&x.a===aa);if(i>=0){this.P.i=i;this.P.ar=1;this.play()}};
     this.render();
@@ -963,14 +985,19 @@ class Player{
     /* the explanation of the ayah in words, for a source that reads one aloud: shown under the ayah, each word lit while it is read */
   async capShow(s,a){const box=this.$("cap");if(!box)return;const r=this.rec(),tok=this.capTok=(this.capTok||0)+1;this.cp=null;
     if(!r||!r.cap||IN_ART){box.classList.add("hidden");return}
-    const d=await capData(r,s);if(this.capTok!==tok)return;const c=d&&d.a[a];
-    if(!c||!c[1].length){box.classList.add("hidden");return}
-    const el=this.$("capt");let t=c[0];const at=c[2].map(x=>+(t+=x/100).toFixed(2));el.innerHTML=c[1].map((w,i)=>`<span class="cw" data-i="${i}">${esc(d.w[w])}</span>`).join(" ");
-    this.$("capn").textContent="Al-Mukhtasar"+(d.h?" · "+T("written by ear","كُتب من السماع"):"");          /* h: this surah's text was written down from the recording */
-    box.classList.remove("hidden");box.classList.add("wait");this.cp={s,a,els:el.children,t:at,cur:-1}}
+    const d=await capData(r,s);if(this.capTok!==tok)return;const c=d&&d.a[a],ar=r.capl==="ar",n=d&&d.n&&d.n[a],el=this.$("capt");
+    if(!c&&!n||c&&!c[1].length){box.classList.add("hidden");return}
+    box.classList.toggle("arx",ar);el.lang=ar?"ar":"en";el.dir=ar?"rtl":"ltr";this.$("capb").innerHTML=`<span class="L-en">Explanation</span><span class="L-ar">${ar?"التفسير":"التفسير بالإنجليزية"}</span>`;
+    this.$("capn").textContent=ar?T("Al-Mukhtasar · 7th edition","المختصر · الطبعة السابعة"):"Al-Mukhtasar"+(d.h?" · "+T("written by ear","كُتب من السماع"):"");          /* h: this surah's text was written down from the recording */
+    if(!c){el.innerHTML=`<p class="wn">تُفسَّر مع الآية ${arN(n)}.</p>`;box.classList.remove("hidden","wait");return}
+    let t=c[0],at,map=null;const sp=(w,i)=>`<span class="cw" data-i="${i}">${esc(w)}</span>`;
+    if(ar){const L=d.l&&d.l[a]?d.l[a].split(" "):[];at=[t];for(const x of c[1])at.push(+(t+=x/100).toFixed(2));map=c[2]||null;
+      el.innerHTML=(L.length?`<span class="ld">${L.map(sp).join(" ")}</span>`:"")+d.book(a).map((w,i)=>sp(w,i+L.length)).join(" ")}
+    else{at=c[2].map(x=>+(t+=x/100).toFixed(2));el.innerHTML=c[1].map((w,i)=>sp(d.w[w],i)).join(" ")}
+    box.classList.remove("hidden");box.classList.add("wait");this.cp={s,a,els:el.querySelectorAll(".cw"),t:at,map,cur:-1}}
   hlCap(){const H=this.cp,g=this.seg;if(!H||!g)return;const p=pos(A),t=p+HL_LEAD;let k=-1;
     let ar=!(g.x&&p>g.x||g.hop&&g.j[1]<g.st);if(ar&&g.r){let i=0;while(i+1<g.r.length&&g.r[i+1][0]<=p)i++;ar=g.r[i][1]>=0}          /* the ayah itself is being recited */
-    if(!ar){let lo=0,hi=H.t.length-1;while(lo<=hi){const m=lo+hi>>1;if(H.t[m]<=t){k=m;lo=m+1}else hi=m-1}if(k>=0&&t-H.t[k]>2.2)k=-1}
+    if(!ar){let lo=0,hi=H.t.length-1;while(lo<=hi){const m=lo+hi>>1;if(H.t[m]<=t){k=m;lo=m+1}else hi=m-1}if(k>=0&&t-H.t[k]>2.2)k=-1;if(k>=0&&H.map)k=H.map[k]}
     if(ar!==H.ar){H.ar=ar;this.$("cap").classList.toggle("wait",ar)}
     if(k!==H.cur){H.els[H.cur]?.classList.remove("on");H.cur=k;const el=H.els[k];if(el){el.classList.add("on");followWord(el)}}}
   /* highlight the word being recited: real word times when known, otherwise words share the ayah's time by length */
@@ -1074,6 +1101,7 @@ const DLQ={run:null,
         const one=async()=>{while(q.length&&!ac.signal.aborted&&!quota){const x=q.shift();let e1=null;for(let k=0;k<3;k++)try{const b=await offSave(cache,x,ac.signal);got+=b;R.bytes+=b;e1=null;break}catch(e){e1=e;if(ac.signal.aborted)break;if(e.name==="QuotaExceededError"){quota=true;break}if(k<2)await new Promise(z=>setTimeout(z,1500*(k+1)))}if(e1)bad++;this.show()}};
         await Promise.all(Array.from({length:fs.length>3?4:1},one));if(ac.signal.aborted)break;
         if(bad)R.fail.push(s);else{ok.add(s);C.dl=C.dl||{};C.dl[r.id]=[...ok].sort((a,b)=>a-b);if(got){C.dlb=C.dlb||{};if(C.dlb[r.id]!=null||ok.size===1)C.dlb[r.id]=(C.dlb[r.id]||0)+got}saveCfg()}
+        if(!bad&&r.cap)for(const f of[r.cap+s+".json",...(r.capl==="ar"?[TFX+TFS.ar+"/"+s+".json","data/mukhtasar7.json"]:[])])try{const x=await fetch(f);if(x.ok)await cache.put(new URL(f,location.href).href,x)}catch(e){}      /* the explanation in words */
         R.d++;this.show()}
       R.msg=ac.signal.aborted?T("Stopped. Start again to continue.","توقّف. اضغط التحميل للمتابعة."):quota?T("The phone has no space left for this app. Delete some downloads and try again.","لم تبقَ مساحة للتطبيق في الهاتف. احذف بعض التنزيلات ثم أعد المحاولة."):R.fail.length?T(`Not downloaded: ${R.fail.slice(0,6).map(sName).join(", ")}${R.fail.length>6?"…":""}. Try again later.`,`لم يُحمَّل: ${R.fail.slice(0,6).map(sName).join("، ")}${R.fail.length>6?"…":""}. أعد المحاولة لاحقًا.`):T("Done ✓ You can listen without internet.","تم ✓ يمكنك الاستماع بدون إنترنت.");
     }catch(e){R.msg=T("The download stopped. Try again.","توقّف التحميل. أعد المحاولة.")}
@@ -1145,7 +1173,7 @@ async function renderTfText(){const p=Math.min(604,Math.max(1,(C.ui&&C.ui.tf)||1
   if(!L.length){box.innerHTML="";return}
   box.innerHTML=`<p class="note">${T("Loading the tafsir…","جارٍ تحميل التفسير…")}</p>`;
   const D={};
-  try{await Promise.all(L.flatMap(l=>[...new Set(A.map(x=>x.s))].map(async s=>{D[l+s]=await tfSurahText(l,s)})))}
+  try{await Promise.all(L.flatMap(l=>[...new Set(A.map(x=>x.s))].map(async s=>{D[l+s]=await tfSurahText(l,s);if(l==="ar"){const f=await arBook(s),t=D[l+s];D[l+s]=Object.fromEntries(Object.keys(t).map(a=>[a,f(a).join(" ")]))}})))}
   catch(e){if(box.dataset.k===key){box.dataset.k="";box.innerHTML=`<p class="note">${IN_ART?T("The tafsir text loads in the GitHub app.","نص التفسير يظهر في تطبيق GitHub."):T("Connect to the internet once to load the tafsir of this surah.","اتصل بالإنترنت مرة واحدة لتحميل تفسير هذه السورة.")}</p>`}return}
   if(box.dataset.k!==key)return;
   box.innerHTML=A.map(({s,a})=>{
