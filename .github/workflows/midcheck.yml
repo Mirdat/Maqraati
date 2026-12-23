@@ -4,9 +4,11 @@ on:
     inputs:
       recs: {description: "mushafs, as a JSON list", default: '["shaheen","tablawi","badr","yasser_juz","yasser_haram","yasser_saudi","bandar","bandar_haram","juhani","qarafi","burhaji","talib","ayyub","usama","mustafa","husary_iza3a"]'}
       save: {description: "yes: put the new cuts into data/", default: "no"}
-permissions: {contents: write}
+      from: {description: "id of a run whose results are to be put into data/ (nothing is listened to)", default: ""}
+permissions: {contents: write, actions: read}
 jobs:
   edges:
+    if: inputs.from == ''
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
@@ -27,13 +29,13 @@ jobs:
         with: {name: "edges-${{ matrix.rec }}-${{ strategy.job-index }}", path: edges/}
   apply:
     needs: edges
-    if: always() && inputs.save == 'yes'
+    if: always() && (inputs.save == 'yes' || inputs.from != '')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: {ref: main}
       - uses: actions/download-artifact@v4
-        with: {path: parts, pattern: "edges-*"}
+        with: {path: parts, pattern: "edges-*", run-id: "${{ inputs.from || github.run_id }}", github-token: "${{ github.token }}"}
       - run: python3 scripts/edgemerge.py
       - run: |
           git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
