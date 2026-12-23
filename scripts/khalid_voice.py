@@ -1,46 +1,44 @@
-"""Are the 12 surahs that mp3quran does not list for Khalid bin Ali Al-Ghamdi his? A speaker model (ECAPA, VoxCeleb) on many 8 s pieces of every file,
-next to the voices of other imams."""
+"""Khalid bin Ali Al-Ghamdi at mp3quran: is every part of every listed surah his voice? A speaker model on a piece every 20 s of each file;
+pieces that do not sound like him are listed with their times, and compared with every other reciter of mp3quran."""
 import json, sys, urllib.request
-sys.argv = ["khalid", "-"]
 import numpy as np, subprocess, tempfile, torch
 from speechbrain.inference.speaker import EncoderClassifier
 from concurrent.futures import ThreadPoolExecutor
 m = EncoderClassifier.from_hparams("speechbrain/spkrec-ecapa-voxceleb", savedir="/tmp/ecapa"); SR = 16000; NL = [38, 44, 48, 56, 72, 74, 78, 79, 81, 84, 96, 100]
-def part(u, frm=0, n=2_400_000):
-    try: b = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0", "Range": f"bytes={frm}-{frm + n}"}), timeout=120).read()
+def load(u, rng=None):
+    try: b = urllib.request.urlopen(urllib.request.Request(u, headers=dict({"User-Agent": "Mozilla/5.0"}, **({"Range": rng} if rng else {}))), timeout=300).read()
     except Exception as e: print("!", u, e); return np.zeros(0, np.float32)
     with tempfile.NamedTemporaryFile(suffix=".mp3") as f:
         f.write(b); f.flush(); return np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "quiet", "-i", f.name, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True).stdout, np.float32).copy()
 @torch.inference_mode()
-def emb(x, k=10):
-    L = 8 * SR; x = x[2 * SR:]
-    if len(x) < 3 * SR: return None
-    st = np.linspace(0, max(0, len(x) - L), k if len(x) > L else 1).astype(int); E = [m.encode_batch(torch.from_numpy(x[a:a + L]).unsqueeze(0))[0, 0].numpy() for a in st]; E = np.array(E); return E / np.linalg.norm(E, axis=1, keepdims=True)
-G = "https://cdn.mp3quran.net/audio/khalid-ghamdi/r1/%03d.mp3"
-with ThreadPoolExecutor(6) as ex: X = dict(zip(range(1, 115), ex.map(lambda s: part(G % s), range(1, 115))))
-E = {s: emb(x) for s, x in X.items()}; E = {s: e for s, e in E.items() if e is not None}; C = {s: e.mean(0) / np.linalg.norm(e.mean(0)) for s, e in E.items()}
-L = [s for s in C if s not in NL]
-def to_rest(s): r = np.array([C[t] for t in L if t != s]); return float(np.median(r @ C[s]))
-R = {s: round(to_rest(s), 3) for s in C}
-print("LISTED: likeness to his other surahs, percentiles 0/5/25/50:", np.percentile([R[s] for s in L], [0, 5, 25, 50]).round(3), "lowest", sorted((R[s], s) for s in L)[:12]); print("NOT LISTED:", {s: R[s] for s in NL if s in R}); A = np.array([C[s] for s in NL if s in C]); print("NOT LISTED among themselves:", np.round(np.median((A @ A.T)[np.triu_indices(len(A), 1)]), 3)); print("which listed surahs are nearest to each:", {s: [(t, round(float(C[t] @ C[s]), 2)) for t in sorted(L, key=lambda t: -C[t] @ C[s])[:4]] for s in NL if s in C})
-O = {"saad ghamdi": "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/%03d.mp3", "bandar": "https://cdn.mp3quran.net/audio/bandar-baleela/r1/%03d.mp3", "talib": "https://media.way2quran.com/ahmed-bin-talib-hamid/hafs-an-asim/%03d.mp3", "usama": "https://media.way2quran.com/osama-muhammad-abu-zaid/hafs-an-asim/%03d.mp3", "mustafa": "https://cdn.mp3quran.net/audio/mustafa-ismail/r1/%03d.mp3", "burhaji": "https://archive.org/download/HaramainBurhaji/%03d.mp3", "shaheen": "https://cdn.mp3quran.net/audio/ahmad-shaheen/r1/%03d.mp3"}
-j = json.load(urllib.request.urlopen(urllib.request.Request("https://mp3quran.net/api/v3/reciters?language=ar", headers={"User-Agent": "Mozilla/5.0"}), timeout=60))["reciters"]
-W = ("المعيقلي", "السديس", "الشريم", "الجهني", "الدوسري", "البدير", "القاسم", "الحذيفي", "الثبيتي", "المهنا", "آل طالب", "خياط", "غزاوي", "الغزاوي", "كيال", "البعيجان", "العجمي", "القحطاني", "الجليل", "القطامي", "أبكر", "الشاطري", "المنشاوي", "الطبلاوي", "العفاسي", "الكندري", "العوسي", "الزين", "الغامدي", "الأخضر", "جابر", "الرفاعي", "عبدالرحمن العوسي", "بصفر", "اللحيدان", "المطرود", "التركي", "الحواشي", "الدلامي", "الشهراني")
+def pieces(x, step=20, L=8):
+    st = list(range(0, max(1, len(x) - L * SR), step * SR)); E = []
+    for k in range(0, len(st), 16):
+        B = np.stack([np.pad(x[a:a + L * SR], (0, max(0, L * SR - len(x[a:a + L * SR])))) for a in st[k:k + 16]]); E.append(m.encode_batch(torch.from_numpy(B))[:, 0].numpy())
+    E = np.concatenate(E); return np.array(st) / SR, E / np.linalg.norm(E, axis=1, keepdims=True)
+G = "https://cdn.mp3quran.net/audio/khalid-ghamdi/r1/%03d.mp3"; L = [s for s in range(1, 115) if s not in NL]; P = {}
+for s in L:
+    x = load(G % s)
+    if len(x) > 3 * SR: P[s] = pieces(x)
+C = np.concatenate([e for _, e in P.values()]); c = C.mean(0); c /= np.linalg.norm(c)
+for _ in range(3): d = C @ c; c = C[d > np.percentile(d, 30)].mean(0); c /= np.linalg.norm(c)
+d = C @ c; print("PIECES", len(C), "likeness percentiles 1/5/10/50", np.percentile(d, [1, 5, 10, 50]).round(2)); odd = {}
+for s, (t, e) in P.items():
+    v = e @ c; w = np.convolve(v, np.ones(3) / 3, "same") if len(v) > 4 else v; bad = [int(a) for a, z in zip(t, w) if z < .42]
+    if bad or np.median(v) < .6: odd[s] = bad; print(f"ODD {s}: median {np.median(v):.2f}, {len(bad)} of {len(v)} pieces unlike him, at {bad[:30]}")
+print("surahs with pieces unlike him:", {s: f"{len(b)}/{len(P[s][0])}" for s, b in odd.items()})
+j = json.load(urllib.request.urlopen(urllib.request.Request("https://mp3quran.net/api/v3/reciters?language=ar", headers={"User-Agent": "Mozilla/5.0"}), timeout=60))["reciters"]; O = {}
 for r in j:
-    for q in r["moshaf"][:1]:
-        if any(k in r["name"] for k in W) and "khalid-ghamdi" not in q["server"]: O[r["name"]] = q["server"] + "%03d.mp3"
-print(len(O), "other voices"); V = {}
+    q = r["moshaf"][0]; S = [int(v) for v in q["surah_list"].split(",") if v]
+    if "khalid-ghamdi" not in q["server"]: O[r["name"]] = [q["server"] + f"{s:03d}.mp3" for s in S if s in (36, 67, 18, 50, 55, 19, 32)][:2]
 def voice(kv):
-    n, p = kv; out = []
-    for s in (56, 78, 36, 18, 67):
-        x = part(p % s, 0, 900_000)
-        if len(x) > 20 * SR: out.append(x)
-        if len(out) == 3: break
-    return n, out
-with ThreadPoolExecutor(6) as ex: XO = list(ex.map(voice, O.items()))
-for n, xs in XO:
-    es = [e for e in (emb(x, 5) for x in xs) if e is not None]
-    if es: v = np.concatenate(es).mean(0); V[n] = v / np.linalg.norm(v)
-base = np.mean([C[s] for s in L], 0); base /= np.linalg.norm(base); print("OTHERS' likeness to him:", sorted(((round(float(v @ base), 2), n) for n, v in V.items()), reverse=True)[:12])
-for s in NL + [46, 18, 17, 62, 64, 89, 2, 21, 68]:
-    if s in C: print(f"SURAH {s}: to him {float(C[s] @ base):.2f}; nearest others", sorted(((round(float(v @ C[s]), 2), n) for n, v in V.items()), reverse=True)[:4], flush=True)
+    return kv[0], [x for x in (load(u, "bytes=0-1200000") for u in kv[1]) if len(x) > 20 * SR]
+V = {}
+with ThreadPoolExecutor(8) as ex:
+    for n, xs in ex.map(voice, O.items()):
+        if xs: v = np.concatenate([pieces(x[3 * SR:], 6)[1][:12] for x in xs]).mean(0); V[n] = v / np.linalg.norm(v)
+print(len(V), "other reciters of mp3quran"); N = list(V); M = np.array([V[n] for n in N])
+for s in odd:
+    t, e = P[s]; v = e @ c; k = v < .5
+    if k.sum() < 2: continue
+    q = e[k].mean(0); q /= np.linalg.norm(q); r = M @ q; o = np.argsort(-r)[:5]; print(f"WHO {s}: {int(k.sum())} pieces, to him {float(q @ c):.2f}; nearest", [(N[i], round(float(r[i]), 2)) for i in o], flush=True)
