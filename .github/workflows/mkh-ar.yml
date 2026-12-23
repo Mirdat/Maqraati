@@ -4,7 +4,7 @@ on:
     inputs:
       text: {description: "yes: read the text; or the id of a run that did; no", default: "yes"}
       hear: {description: "yes: listen to all episodes; or the id of a run that did; no", default: "yes"}
-      place: {description: "yes: put text and sound together", default: "no"}
+      place: {description: "yes: put text and sound together; dump: print what was heard", default: "no"}
       save: {description: "yes: put the result into data/", default: "no"}
       show: {description: "surah:ayah places to print", default: ""}
 permissions: {contents: write, actions: read}
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: txt, path: txt/, retention-days: 5}
   report:
-    if: inputs.text != 'yes' && inputs.text != 'no' && inputs.place != 'yes'
+    if: inputs.text != 'yes' && inputs.text != 'no' && inputs.place == 'no'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
         with: {name: "mar-${{ strategy.job-index }}", path: "em/", retention-days: 10, compression-level: 1}
   place:
     needs: [text, hear]
-    if: always() && inputs.place == 'yes'
+    if: always() && inputs.place != 'no'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -70,8 +70,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: txt, path: txt, run-id: "${{ inputs.text == 'yes' && github.run_id || inputs.text }}", github-token: "${{ github.token }}"}
       - env: {SHOW: "${{ inputs.show }}"}
-        run: python3 scripts/mukhtasar_ar.py place ${{ matrix.i }} $(ls em | sed 's/.npz//' | sort -n | paste -sd,)
-      - uses: actions/upload-artifact@v4
+        run: python3 scripts/mukhtasar_ar.py ${{ inputs.place == 'dump' && 'dump' || 'place' }} ${{ matrix.i }} $(ls em | sed 's/.npz//' | sort -n | paste -sd,)
+      - if: inputs.place == 'yes'
+        uses: actions/upload-artifact@v4
         with: {name: "mar-cut-${{ matrix.i }}", path: data/parts/, retention-days: 10}
   merge:
     needs: place

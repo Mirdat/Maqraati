@@ -53,7 +53,7 @@ def tokens(t):
     if pend and W: W[-1] += " " + pend
     return W
 
-if mode in ("place", "text"):
+if mode in ("place", "text", "dump"):
     N = [len(s) for s in json.load(open("data/qpc_words.json"))]
     def load_text():
         T = {}
@@ -100,6 +100,27 @@ if mode == "text":                                            # what the text is
                 if d > .4 * len(x) + 3: many.append((f"{s}:{a}", d, len(x)))
     print(f"MT against the older text: words {nw}; same words {same} ayahs, changed {part} ayahs with {dw} words, not there {len(miss)} {miss[:40]}; very different {len(many)} {many[:40]}")
     for e in ex: print("MT    ", e)
+
+if mode == "dump":                                            # the letters heard with their frames and the pauses, packed, to work on the order of things elsewhere
+    import base64, struct, zlib
+    sys.path.insert(0, "scripts"); import torch
+    from align2 import greedy
+    def pack(o): return base64.b64encode(zlib.compress(o, 9)).decode()
+    def put(kind, s, b):
+        t = pack(b)
+        for i in range(0, len(t), 3000): print("MD", kind, s, i // 3000, t[i:i + 3000])
+    for s in map(int, args[1].split(",")):
+        z = np.load(f"em/{s}.npz"); em = torch.from_numpy(z["em"].astype(np.float32)); rms = z["rms"]; T = em.shape[0]; rms = np.pad(rms, (0, max(0, T - len(rms))))[:T]; hyp, hf = greedy(em); hf = np.array(hf)
+        thr = max(np.percentile(rms, 75) * .06, np.percentile(rms, 8) * 2.0); q = np.concatenate([[False], rms < thr, [False]]); d = np.diff(q.astype(np.int8)); a, b = np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]; k = b - a >= 6
+        put("H", s, json.dumps({"hyp": hyp, "hf": np.diff(np.concatenate([[0], hf])).tolist(), "qa": np.diff(np.concatenate([[0], a[k]])).tolist(), "qn": (b - a)[k].tolist(), "T": T, "info": json.loads(str(z["info"]))}, ensure_ascii=False, separators=(",", ":")).encode()); sys.stdout.flush()
+    if args[0] == "0":
+        import difflib
+        B = load_text(); P = {}; bare = lambda t: re.sub(r"^[\d\u0660-\u0669\u06F0-\u06F9\s\-–،]+", "", t)
+        for s in range(1, 115):
+            O = base_text(s)
+            for a in range(1, N[s - 1] + 1):
+                x, y = tokens(bare(B[(s, a)])), tokens(bare(O.get(a) or "")); P[f"{s}:{a}"] = [[o[1], o[2] - o[1], x[o[3]:o[4]]] for o in difflib.SequenceMatcher(None, y, x, autojunk=False).get_opcodes() if o[0] != "equal"]
+        P = {k: v for k, v in P.items() if v}; print("MT tokens that differ in", len(P), "ayahs, words", sum(max(o[1], len(o[2])) for v in P.values() for o in v)); put("P", 0, json.dumps(P, ensure_ascii=False, separators=(",", ":")).encode())
 
 # ---------------------------------------------------------------- text and sound together
 if mode == "place":
