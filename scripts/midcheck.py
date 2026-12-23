@@ -7,7 +7,7 @@ sys.path.insert(0, "scripts")
 import numpy as np
 rec, part, sys.argv = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "0/1").split("/"), ["midcheck", "-"]
 from align2 import get, decode, emissions, force2, greedy, words, QPC, SR, FPS, LEAD
-from edges import events, problems
+from edges import events
 from iadah import readings
 D = json.load(open(f"data/{rec}.json")); AR = re.compile("[\u0621-\u063a\u0641-\u064a\u0671]"); L = lambda w: len(AR.findall(w)) + (3 if "\u0653" in w else 0); GAIN = 15.0
 V = []
