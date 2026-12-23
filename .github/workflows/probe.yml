@@ -1,0 +1,12 @@
+name: Look at the files of a new recording
+on:
+  workflow_dispatch:
+    inputs:
+      list: {description: "name=url with {sss}, separated by spaces", required: true}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: {LIST: "${{ inputs.list }}"}
+        run: python3 scripts/probe.py $LIST
