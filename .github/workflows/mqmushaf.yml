@@ -1,0 +1,76 @@
+name: A mushaf at mp3quran's own ayah times, words placed inside each ayah
+on:
+  workflow_dispatch:
+    inputs:
+      rec: {required: true}
+      read: {description: "mp3quran read id", required: true}
+      step: {description: "index, words, calib or all", default: "all"}
+      least: {description: "how sure the word times of an ayah must be", default: "0.3"}
+permissions: {contents: write}
+env: {PIP: 'pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy'}
+jobs:
+  index:
+    if: inputs.step == 'index' || inputs.step == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: eval "$PIP"
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - run: python3 scripts/mqmushaf.py index ${{ inputs.rec }} ${{ inputs.read }}
+      - run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git commit -q -m "Ayah times of mp3quran: ${{ inputs.rec }}"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 20 + 5)); done
+  calib:
+    if: inputs.step == 'calib' || inputs.step == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: eval "$PIP"
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - run: python3 scripts/mqmushaf.py calib 1 1,36,55,67,75,78,81,87,89,93,95,97,99,101,103,105,107,109,112,113,114
+  words:
+    needs: index
+    if: always() && (inputs.step == 'words' || inputs.step == 'all' && needs.index.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: eval "$PIP"
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - run: python3 scripts/mqmushaf.py words ${{ inputs.rec }} ${{ matrix.i }}/16
+      - uses: actions/upload-artifact@v4
+        with: {name: "mq-${{ inputs.rec }}-${{ matrix.i }}", path: data/parts/}
+  merge:
+    needs: words
+    if: always() && (needs.words.result == 'success' || needs.words.result == 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/download-artifact@v4
+        with: {path: parts, pattern: "mq-${{ inputs.rec }}-*"}
+      - run: python3 scripts/mqmushaf.py merge ${{ inputs.rec }} ${{ inputs.least }}
+      - run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git commit -q -m "Words placed inside mp3quran's ayahs: ${{ inputs.rec }}"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 20 + 5)); done
