@@ -1,10 +1,11 @@
-"""Khalid bin Ali Al-Ghamdi at mp3quran: is every part of every listed surah his voice? A speaker model on a piece every 20 s of each file;
-pieces that do not sound like him are listed with their times, and compared with every other reciter of mp3quran."""
+"""Is every part of every surah of a recording the same voice? A speaker model on a piece every 20 s of each file;
+pieces that do not sound like the reciter are listed with their times, and compared with every other reciter of mp3quran.
+  python3 scripts/voice_check.py <address with %03d> <part of his folder's name at mp3quran> [surahs to leave out, 1,2,3]"""
 import json, sys, urllib.request
 import numpy as np, subprocess, tempfile, torch
 from speechbrain.inference.speaker import EncoderClassifier
 from concurrent.futures import ThreadPoolExecutor
-m = EncoderClassifier.from_hparams("speechbrain/spkrec-ecapa-voxceleb", savedir="/tmp/ecapa"); SR = 16000; NL = [38, 44, 48, 56, 72, 74, 78, 79, 81, 84, 96, 100]
+m = EncoderClassifier.from_hparams("speechbrain/spkrec-ecapa-voxceleb", savedir="/tmp/ecapa"); SR = 16000; NL = [int(v) for v in (sys.argv[3] if len(sys.argv) > 3 else "").split(",") if v]
 def load(u, rng=None):
     try: b = urllib.request.urlopen(urllib.request.Request(u, headers=dict({"User-Agent": "Mozilla/5.0"}, **({"Range": rng} if rng else {}))), timeout=300).read()
     except Exception as e: print("!", u, e); return np.zeros(0, np.float32)
@@ -16,7 +17,7 @@ def pieces(x, step=20, L=8):
     for k in range(0, len(st), 16):
         B = np.stack([np.pad(x[a:a + L * SR], (0, max(0, L * SR - len(x[a:a + L * SR])))) for a in st[k:k + 16]]); E.append(m.encode_batch(torch.from_numpy(B))[:, 0].numpy())
     E = np.concatenate(E); return np.array(st) / SR, E / np.linalg.norm(E, axis=1, keepdims=True)
-G = "https://cdn.mp3quran.net/audio/khalid-ghamdi/r1/%03d.mp3"; L = [s for s in range(1, 115) if s not in NL]; P = {}
+G = sys.argv[1]; L = [s for s in range(1, 115) if s not in NL]; P = {}
 for s in L:
     x = load(G % s)
     if len(x) > 3 * SR: P[s] = pieces(x)
@@ -30,7 +31,7 @@ print("surahs with pieces unlike him:", {s: f"{len(b)}/{len(P[s][0])}" for s, b 
 j = json.load(urllib.request.urlopen(urllib.request.Request("https://mp3quran.net/api/v3/reciters?language=ar", headers={"User-Agent": "Mozilla/5.0"}), timeout=60))["reciters"]; O = {}
 for r in j:
     q = r["moshaf"][0]; S = [int(v) for v in q["surah_list"].split(",") if v]
-    if "khalid-ghamdi" not in q["server"]: O[r["name"]] = [q["server"] + f"{s:03d}.mp3" for s in S if s in (36, 67, 18, 50, 55, 19, 32)][:2]
+    if sys.argv[2] not in q["server"]: O[r["name"]] = [q["server"] + f"{s:03d}.mp3" for s in S if s in (36, 67, 18, 50, 55, 19, 32)][:2]
 def voice(kv):
     return kv[0], [x for x in (load(u, "bytes=0-1200000") for u in kv[1]) if len(x) > 20 * SR]
 V = {}

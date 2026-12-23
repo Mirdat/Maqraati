@@ -1,5 +1,10 @@
-name: Whose voice are the 12 unlisted surahs
-on: {workflow_dispatch: }
+name: Is a whole recording one voice
+on:
+  workflow_dispatch:
+    inputs:
+      url: {description: "address of the files, with %03d", required: true}
+      own: {description: "part of his folder name at mp3quran", required: true}
+      skip: {description: "surahs to leave out", default: ""}
 jobs:
   voice:
     runs-on: ubuntu-latest
@@ -10,4 +15,5 @@ jobs:
         with: {python-version: "3.11"}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "speechbrain==1.0.3" "huggingface_hub<0.30" numpy requests
-      - run: python3 scripts/khalid_voice.py
+      - env: {U: "${{ inputs.url }}", OWN: "${{ inputs.own }}", SKIP: "${{ inputs.skip }}"}
+        run: python3 scripts/voice_check.py "$U" "$OWN" "$SKIP"
