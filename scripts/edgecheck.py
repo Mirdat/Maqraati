@@ -59,7 +59,7 @@ def look(s, a, x, e, win=None):
     st, en, _ = al[best]; hyp, hf = greedy(em); seq = [(a, k) for k in best[0]] + [(a + 1, k) for k in best[1]]; odd = []
     for j in range(1, len(st)):
         z = "".join(c for c, f_ in zip(hyp, hf) if en[j - 1] + 8 < f_ < st[j] - 8)
-        if len(z) >= 9: odd.append(f"after {seq[j - 1]} {t0 + en[j - 1] / FPS:.1f}-{t0 + st[j] / FPS:.1f}: {z[:80]}")
+        if len(z) >= 9: odd.append((st[j] - en[j - 1] > 4 * FPS and seq[j][0] == seq[j - 1][0], f"after {seq[j - 1]} {t0 + en[j - 1] / FPS:.1f}-{t0 + st[j] / FPS:.1f}: {z[:80]}"))
     return {"win": [t0, t1], "read": [[a, list(best[0])]] + ([[a + 1, list(best[1])]] if nx else []), "gain": min(d, 9999) if best != h0 else 0, "was": [now1, now2], "em": em, "odd": odd}
 
 last = [None, None, None]; t_ = time.time(); C = {k: v for k, v in suspects().items() if k[0] % int(part[1]) == int(part[0])}; print(rec, "edges to look at:", len(C), flush=True); fix = {}; n = 0
@@ -68,13 +68,18 @@ for (s, a), why in sorted(C.items()):
     if last[0] != u:
         try: d_ = get(u); last[:] = [u, d_, decode(d_)]
         except Exception as ex: print("  !", s, a, ex, flush=True); continue
-    win = None
+    win = None; keep = json.dumps({k: e.get(k) for k in ("segs", "w", "r", "b")}); mine = {}
     for turn in range(4):
         z = look(s, a, last[2], e, win)
         if not z: break
         if z["gain"] > 6: print(f"{'FIX ' if z['gain'] >= GAIN else 'weak'} {rec} {s}:{a} ({why}) +{z['gain']:.0f}  {z['was'][0]}|{z['was'][1]} -> {'|'.join(str(k) for _, k in z['read'])}", flush=True)
         if z["gain"] < GAIN:
-            for o in z["odd"]: print(f"UNEXPLAINED {rec} {s}:{a} {o}", flush=True)
+            for _, o in z["odd"]: print(f"UNEXPLAINED {rec} {s}:{a} {o}", flush=True)
+            if mine and any(b for b, _ in z["odd"]):                       # more was read here than these two ayahs (several ayahs read again): the clean reading in use stays
+                old = json.loads(keep); print("     left as it was", flush=True); mine = {}
+                for k, v in old.items():
+                    if v is None: e.pop(k, None)
+                    else: e[k] = v
             break
         win = z["win"]; n += 1; ch = {a: 1, a + 1: 1} if len(z["read"]) > 1 else {a: 1}
         one = [b for b in ch if len(e["w"][b - 1]) == 1 and b == 1 or (s, b) in ((42, 1), (42, 2))]     # the opening letters: only the mark of a repeat is wrong, never the cut
@@ -85,8 +90,9 @@ for (s, a), why in sorted(C.items()):
         else:
             idx = (*mp3_index(last[1]), len(last[1])) if e.get("b") else None
             for l in recut(e, s, *z["win"], z["read"], last[2], idx, em=z["em"]): print("     " + l, flush=True)
-        for b in ch: fix.setdefault(str(s), {})[str(b)] = {"seg": e["segs"][b - 1], "w": e["w"][b - 1], "r": (e.get("r") or [[]] * len(e["segs"]))[b - 1] or [], **({"b": e["b"][b - 1]} if e.get("b") else {})}
+        for b in ch: mine[str(b)] = {"seg": e["segs"][b - 1], "w": e["w"][b - 1], "r": (e.get("r") or [[]] * len(e["segs"]))[b - 1] or [], **({"b": e["b"][b - 1]} if e.get("b") else {})}
         if one: break
+    if mine: fix.setdefault(str(s), {}).update(mine)
     p_ = problems(e)
     if p_ and str(s) in fix: print(f"  ! {rec} {s} problems {p_}", flush=True)
 os.makedirs("edges", exist_ok=True); json.dump(fix, open(f"edges/{rec}_{part[0]}.json", "w"), separators=(",", ":"))
