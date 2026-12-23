@@ -1,6 +1,7 @@
 """Cut chosen ayahs again after listening: the words that are really read in a stretch of the recording are given, in order and with
 the repeats, and their times are found again by forced alignment. scripts/recut.json is a list of
   {"rec", "s", "win": [t0, t1], "read": [[ayah, [word, word, ...]], ...]}   word = its place in the ayah, from 0
+  {"rec", "s", "a", "flat": 1}                                              the marked repeat is not one
      optional "start": {ayah: time} where its voice starts, when the model hears a long vowel late
   {"rec", "s", "a", "win", "cmp": [read, read, ...]}                        only prints which reading fits the sound better
 Writes data/<rec>.json, with the byte ranges of the new cuts for the servers that allow them."""
@@ -26,6 +27,11 @@ jobs = [j for j in json.load(open("scripts/recut.json")) if not only or j["rec"]
 for rec in dict.fromkeys(j["rec"] for j in jobs):
     D = json.load(open(f"data/{rec}.json")); write = False
     for j in (j for j in jobs if j["rec"] == rec):
+        if j.get("flat"):                       # only the repeat is wrong, the cut is right
+            e = D[str(j["s"])]; R = [r or [] for r in e["r"]]; print(f"{rec} {j['s']}:{j['a']} no repeat: {R[j['a'] - 1]}", flush=True); R[j["a"] - 1] = []; write = True
+            if any(R): e["r"] = R
+            else: e.pop("r", None)
+            continue
         s, (t0, t1) = j["s"], j["win"]; e = D[str(s)]; u = (e["fs"][e["f"][j["a"] - 1]] if "fs" in e else e)["u"]; data, x = sound(u)
         if "cmp" in j:
             for read in j["cmp"]:
