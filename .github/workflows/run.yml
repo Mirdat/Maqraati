@@ -1,0 +1,32 @@
+name: One command with the listener's tools
+on:
+  workflow_dispatch:
+    inputs:
+      cmd: {required: true, description: "a command of this repository's scripts"}
+      save: {default: "no", description: "yes: commit changes in data/"}
+      msg: {default: "Data corrected"}
+permissions: {contents: write, actions: read}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - env: {CMD: "${{ inputs.cmd }}", GH_TOKEN: "${{ github.token }}"}
+        run: bash -euo pipefail -c "$CMD"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: run-parts, path: data/parts/, if-no-files-found: ignore}
+      - if: inputs.save == 'yes'
+        env: {MSG: "${{ inputs.msg }}"}
+        run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git commit -q -m "$MSG"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 20 + 5)); done
