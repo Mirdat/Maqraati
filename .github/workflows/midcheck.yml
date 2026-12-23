@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       recs: {description: "mushafs, as a JSON list", default: '["shaheen","tablawi","badr","yasser_juz","yasser_haram","yasser_saudi","bandar","bandar_haram","juhani","qarafi","burhaji","talib","ayyub","usama","mustafa","husary_iza3a"]'}
-      save: {description: "yes: put the new cuts into data/", default: "no"}
+      save: {description: "yes: put the new cuts into data/; now (with from): what is ready, without waiting for the rest", default: "no"}
       from: {description: "id of a run whose results are to be put into data/ (nothing is listened to)", default: ""}
 permissions: {contents: write, actions: read}
 jobs:
@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {ref: main}
-      - if: inputs.from != ''          # wait until that run is over
+      - if: inputs.from != '' && inputs.save != 'now'          # wait until that run is over
         env: {GH_TOKEN: "${{ github.token }}"}
         run: for i in $(seq 1 300); do st=$(gh api repos/${{ github.repository }}/actions/runs/${{ inputs.from }} --jq .status); [ "$st" = completed ] && break; sleep 60; done; echo "$st"
       - uses: actions/download-artifact@v4
