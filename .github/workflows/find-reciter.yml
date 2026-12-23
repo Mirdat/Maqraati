@@ -1,0 +1,13 @@
+name: Find a reciter's recordings
+on:
+  workflow_dispatch:
+    inputs:
+      name: {description: "part of his name in Arabic (a pattern)", required: true}
+      sq: {description: "his number at surahquran.com", default: ""}
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: {N: "${{ inputs.name }}", SQ: "${{ inputs.sq }}"}
+        run: python3 scripts/find_reciter.py "$N" $SQ
