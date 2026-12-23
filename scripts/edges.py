@@ -45,7 +45,7 @@ def recut(e, s, t0, t1, read, x, idx=None, start=None, em=None):
         for k in range(N): w[k] = next((t for t, q in full if q == k), w[k])
         r = full if [k for _, k in full] != list(range(N)) else []
         if head and not (same and ix[0] == 0): seg[0] = round(max(t0, S[ix[0]] - .1), 2)
-        if tail and not (ix[-1] + 1 == len(T) and was[-1][1] == T[-1][1] and seg[1] <= t1 + .01):      # its last word is the one it ended with: so is its end
+        if tail and not (ix[-1] + 1 == len(T) and was[-1][1] == T[-1][1] and S[ix[-1]] < seg[1] <= t1 + .01):      # its last word is the one it ended with: so is its end
             nx = S[ix[-1] + 1] - .1 if ix[-1] + 1 < len(T) else t1; g = min(len(V), int((nx - t0) * FPS)); g0 = int((T[ix[-1]][3] - t0) * FPS)
             while g > g0 and not V[g - 1]: g -= 1
             seg[1] = round(min(nx, t0 + g / FPS + .12), 2)
