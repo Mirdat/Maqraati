@@ -1,4 +1,4 @@
-"""what the model hears between two times of a finished mushaf, letters second by second. argument: rec:surah:t0-t1,..."""
+"""what the model hears between two times of a finished mushaf, letters second by second. argument: rec:surah:t0-t1,... (rec:surah@ayah:t0-t1 when a surah lies in several files)"""
 import sys, json
 sys.path.insert(0, "scripts")
 import numpy as np
@@ -8,7 +8,9 @@ last, x = None, None
 for spec in sys.argv[1].split(","):
     rec, s, rng = spec.split(":")
     t0, t1 = map(float, rng.split("-"))
-    u = json.load(open(f"data/{rec}.json"))[s]["u"]
+    s, _, a = s.partition("@")
+    e = json.load(open(f"data/{rec}.json"))[s]
+    u = (e["fs"][e["f"][int(a or 1) - 1]] if "fs" in e else e)["u"]
     if u != last:
         last, x = u, decode(get(u))
     t1 = min(t1, len(x) / SR)
