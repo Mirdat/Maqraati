@@ -1,6 +1,7 @@
 """Cut chosen ayahs again after listening: the words that are really read in a stretch of the recording are given, in order and with
 the repeats, and their times are found again by forced alignment. scripts/recut.json is a list of
   {"rec", "s", "win": [t0, t1], "read": [[ayah, [word, word, ...]], ...]}   word = its place in the ayah, from 0
+     optional "start": {ayah: time} where its voice starts, when the model hears a long vowel late
   {"rec", "s", "a", "win", "cmp": [read, read, ...]}                        only prints which reading fits the sound better
 Writes data/<rec>.json, with the byte ranges of the new cuts for the servers that allow them."""
 import json, sys
@@ -37,6 +38,7 @@ for rec in dict.fromkeys(j["rec"] for j in jobs):
         for i, (a, k, p, q) in enumerate(T):
             lo = T[i - 1][3] if i else t0; f0, f = int((lo - t0) * FPS), int((p - t0) * FPS); g = f
             while g > f0 and V[g - 1]: g -= 1
+            if str(a) in j.get("start", {}) and k == 0 and not any(t[0] == a for t in T[:i]): S.append(j["start"][str(a)]); continue
             S.append(t0 + g / FPS if g > f0 + 5 and f - g < 4.5 * FPS and not V[max(f0, g - 8):g].any() else p)
         for a, ks in j["read"]:
             ix = [i for i, t in enumerate(T) if t[0] == a]; N = len(e["w"][a - 1]); w, r, seg = list(e["w"][a - 1]), list(R[a - 1]), list(e["segs"][a - 1]); old = (seg[:], w[:3])
@@ -45,7 +47,7 @@ for rec in dict.fromkeys(j["rec"] for j in jobs):
             for i in ix: seen.setdefault(T[i][1], round(S[i], 2))
             for k, t in seen.items(): w[k] = t
             ev = [[round(S[i], 2), T[i][1]] for i in ix]; f, l = S[ix[0]], T[ix[-1]][3]
-            before = [v for v in (r or [[t, k] for k, t in enumerate(old and e["w"][a - 1])]) if v[0] < f - .05 and v[1] < N] if not head else []
+            before = [v for v in (r or [[t, k] for k, t in enumerate(old and e["w"][a - 1])]) if v[0] < f - .05 and v[1] < N and not (v[1] == ks[0] and v[0] > f - 1)] if not head else []
             after = [v for v in (r or [[t, k] for k, t in enumerate(e["w"][a - 1])]) if v[0] > S[ix[-1]] + .3 and v[1] > T[ix[-1]][1]] if not tail else []
             full = before + ev + after; r = full if [k for _, k in full] != list(range(N)) else []
             if head: seg[0] = round(max(t0, S[ix[0]] - .1), 2)
