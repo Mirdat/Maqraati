@@ -1,0 +1,27 @@
+name: Heard words of a run, packed (to look at)
+on:
+  workflow_dispatch:
+    inputs:
+      run: {default: "51259785010"}
+      pattern: {default: "mkh-?"}
+      glob: {default: "en/*.json"}
+permissions: {contents: read, actions: read}
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: {p: ["mkh-?", "mkh-1?"]}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: got, pattern: "${{ matrix.p }}", run-id: "${{ inputs.run }}", github-token: "${{ github.token }}"}
+      - run: |
+          python3 - <<'PY'
+          import glob, json, zlib, base64, re
+          D = {}
+          for f in glob.glob("got/**/en/*.json", recursive=True):
+              W = json.load(open(f)); D[re.search(r"(\d+)\.json", f)[1]] = [" ".join(w[2].replace(" ", "") for w in W), [round(w[0] * 100) for w in W], [round((w[1] - w[0]) * 100) for w in W]]
+          print(len(D), "surahs", sum(len(d[1]) for d in D.values()), "words")
+          b = base64.b64encode(zlib.compress(json.dumps(D, ensure_ascii=False).encode(), 9)).decode(); print("LEN", len(b))
+          for i in range(0, len(b), 30000): print("PACK", b[i:i + 30000])
+          PY
