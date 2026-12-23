@@ -36,7 +36,12 @@ if mode == "align":
         for a in range(A0, A1 + 1):
             c = C["a"].get(str(a)); W = WIN[s][str(a)]
             if not c or not c[1] or not W: continue
-            P = [(max(0, u - (.1 if i else .25)), v + .1) for i, (u, v) in enumerate(W)]; y = np.concatenate([x[int(u * SR):int(v * SR)] for u, v in P]); tok, own = [], []
+            P = [(max(0, u - (.1 if i else .25)), v + .1) for i, (u, v) in enumerate(W)]
+            # a first word ("Indeed,") may stand before the marked end of the recitation: look from the last word of the ayah on
+            i = a - 1; r = (e.get("r") or [None] * len(e["segs"]))[i]; last = max(z for z, k in r if k >= 0) if r else e["w"][i][-1]; xx = e["x"][i]
+            for n_, (u, v) in enumerate(P):
+                if abs(W[n_][0] - xx) < 3.6 and last < xx: P[n_] = (max(last + .4, min(u, xx - 2.6)), v)
+            y = np.concatenate([x[int(u * SR):int(v * SR)] for u, v in P]); tok, own = [], []
             for i, k in enumerate(c[1]):
                 t = spoken(C["w"][k])
                 if not t: continue
@@ -69,15 +74,24 @@ else:
     R = {}
     for f in glob.glob("parts/**/al_*.json", recursive=True):
         for s, v in json.load(open(f)).items(): R.setdefault(s, {}).update(v)
-    D = json.load(open("data/mukhtasar_en.json")); moved = 0; n = 0
+    D = json.load(open("data/mukhtasar_en.json")); moved = 0; n = 0; skipped = 0
     for s, v in R.items():
         C = json.load(open(f"{CAP}{s}.json"))
         for a, (T, E_, S_) in v.items():
             c = C["a"][a]
+            # words on the screen that are not read in the recording (three or more in a row that were not heard) are not lit
+            i = 0
+            while i < len(T):
+                j = i
+                while j < len(T) and S_[j] < .12: j += 1
+                if j - i >= 3:
+                    for q in range(i, j): T[q] = T[j] if j < len(T) else round(E_[i - 1] + 60, 2) if i else T[q]
+                    skipped += 1
+                i = max(j, i + 1)
             for i in range(1, len(T)): T[i] = max(T[i], T[i - 1])
             c[0] = T[0]; c[2] = [0] + [round((q - p) * 100) for p, q in zip(T, T[1:])]; n += 1
             # the recitation is over when the English begins
             i = int(a) - 1; e = D[s]; good = next((k for k in range(min(4, len(S_))) if S_[k] > .3), None); j = (e.get("j") or {}).get(a); r = (e.get("r") or [None] * len(e["segs"]))[i]; last = max(t for t, k in r if k >= 0) if r else e["w"][i][-1]
             if good == 0 and not j and not (r and any(k < 0 for _, k in r)) and last + .3 < T[0] < e["x"][i] - .05: e["x"][i] = round(T[0] - .04, 2); moved += 1
         json.dump(C, open(f"{CAP}{s}.json", "w"), ensure_ascii=False, separators=(",", ":"))
-    json.dump(D, open("data/mukhtasar_en.json", "w"), ensure_ascii=False, separators=(",", ":")); print(len(R), "surahs,", n, "ayahs timed; recitations that end earlier than marked:", moved)
+    json.dump(D, open("data/mukhtasar_en.json", "w"), ensure_ascii=False, separators=(",", ":")); print(len(R), "surahs,", n, "ayahs timed; recitations that end earlier than marked:", moved, "; places on the screen that are not read:", skipped)
