@@ -19,6 +19,16 @@ jobs:
       - run: python3 scripts/pedia.py get 1 6236
       - uses: actions/upload-artifact@v4
         with: {name: txt, path: txt/, retention-days: 5}
+  report:
+    if: inputs.text != 'yes' && inputs.text != 'no' && inputs.place != 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/download-artifact@v4
+        with: {name: txt, path: txt, run-id: "${{ inputs.text }}", github-token: "${{ github.token }}"}
+      - env: {SHOW: "${{ inputs.show }}"}
+        run: pip install -q numpy && python3 scripts/mukhtasar_ar.py text
   hear:
     if: inputs.hear == 'yes'
     runs-on: ubuntu-latest

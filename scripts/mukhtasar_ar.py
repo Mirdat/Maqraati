@@ -64,8 +64,17 @@ if mode in ("place", "text"):
                 i += 1; r = T.get(str(i)); B[(s, a)] = " ".join(r["x"]) if r else ""
         return B
 
+def base_text(s):
+    """the older edition's text that the app already shows in its Tafsir tab (an open text file at jsDelivr)"""
+    for k in range(4):
+        try: j = json.load(urllib.request.urlopen(urllib.request.Request(f"https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/ar-tafsir-al-mukhtasar/{s}.json", headers={"User-Agent": "Mozilla/5.0"}), timeout=60)); break
+        except Exception as e: err = e; time.sleep(3)
+    else: raise err
+    return {x["ayah"]: x["text"] for x in (j["ayahs"] if isinstance(j, dict) else j)}
+
 if mode == "text":                                            # what the text is like
-    B = load_text(); pre = {}; grp = []; lead = []; ch = {}; key = lambda t: re.sub(r"\W+", "", t)
+    import difflib
+    B = load_text(); pre = {}; grp = []; lead = []; ch = {}; key = lambda t: re.sub(r"\W+|_", "", t)
     for (s, a), t in B.items():
         for c in t: ch[c] = ch.get(c, 0) + 1
         m = re.match(r"^[\d\u0660-\u0669\u06F0-\u06F9\s\-–،]+", t)
@@ -73,10 +82,24 @@ if mode == "text":                                            # what the text is
         if (s, a + 1) in B and key(t) and key(t) == key(B[(s, a + 1)]): grp.append(f"{s}:{a}")
         for m in re.finditer(r"(?:فقال|قال)(?: سبحانه| تعالى| الله)*\s*:", t): lead.append((s, a, m.start(), len(t)))
     print("MT ayahs", len(B), "empty", [f"{s}:{a}" for (s, a), t in B.items() if not t][:40]); print("MT numbers in front", {k: (len(v), v[:6]) for k, v in pre.items()}); print("MT same as the next ayah", len(grp), grp[:60])
-    print("MT signs", "".join(sorted(c for c in ch if not ("\u0621" <= c <= "\u0652")))); print("MT lines inside", sum("\n" in t for t in B.values()), [f"{s}:{a}" for (s, a), t in B.items() if "\n" in t][:20])
+    print("MT signs", {c: n for c, n in sorted(ch.items()) if not ("\u0621" <= c <= "\u0652")}); print("MT lines inside", sum("\n" in t for t in B.values()), [f"{s}:{a}" for (s, a), t in B.items() if "\n" in t][:20])
     L = [(s, a) for s, a, i, n in lead if i < 260 and i < n - 20]; print("MT 'he said:' near the start", len(L), L[:30]); L2 = [(s, a) for s, a, i, n in lead if i >= n - 20]; print("MT 'he said:' at the end", len(L2), L2[:30])
     for q in os.environ.get("SHOW", "").split(","):
-        if ":" in q: s, a = map(int, q.split(":")); print("MT", q, B[(s, a)][:420].replace("\n", " ⏎ ")); print("MT   ", tokens(B[(s, a)])[:14])
+        if ":" in q: s, a = map(int, q.split(":")); t = B[(s, a)].replace("\n", " ⏎ "); print("MT", q, t[:330], "……", t[-90:]); print("MT   ", tokens(B[(s, a)])[:12])
+    bare = lambda w: re.sub(r"[^\u0621-\u064A]", "", w); same = part = other = nw = dw = 0; many = []; miss = []; ex = []
+    for s in range(1, 115):
+        O = base_text(s)
+        for a in range(1, N[s - 1] + 1):
+            x = [w for w in map(bare, tokens(re.sub(r"^[\d\u0660-\u0669\u06F0-\u06F9\s\-–،]+", "", B[(s, a)]))) if w]; y = [w for w in map(bare, tokens(re.sub(r"^[\d\u0660-\u0669\u06F0-\u06F9\s\-–،]+", "", O.get(a) or ""))) if w]; nw += len(x)
+            if not y: miss.append(f"{s}:{a}"); continue
+            op = [o for o in difflib.SequenceMatcher(None, y, x, autojunk=False).get_opcodes() if o[0] != "equal"]; d = sum(max(o[2] - o[1], o[4] - o[3]) for o in op); dw += d
+            if not op: same += 1
+            else:
+                part += 1
+                if len(ex) < 24 and (s * 7 + a) % 11 == 0: ex.append((f"{s}:{a}", [(" ".join(y[o[1]:o[2]]), " ".join(x[o[3]:o[4]])) for o in op][:4]))
+                if d > .4 * len(x) + 3: many.append((f"{s}:{a}", d, len(x)))
+    print(f"MT against the older text: words {nw}; same words {same} ayahs, changed {part} ayahs with {dw} words, not there {len(miss)} {miss[:40]}; very different {len(many)} {many[:40]}")
+    for e in ex: print("MT    ", e)
 
 # ---------------------------------------------------------------- text and sound together
 if mode == "place":

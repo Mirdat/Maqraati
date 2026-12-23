@@ -634,7 +634,7 @@ def describe(url, data):
 
 def byte_range(offs, sr, size, g):
     """the bytes of the mp3 frames that hold a cut (a few frames early: the bit reservoir), and the time of the first one"""
-    fd = 1152 / sr; k0 = max(0, int(g[0] / fd) - 6); k1 = min(len(offs), int(np.ceil(g[1] / fd)) + 2)
+    fd = 1152 / sr; k0 = max(0, min(int(g[0] / fd), len(offs) - 1) - 6); k1 = min(len(offs), int(np.ceil(g[1] / fd)) + 2)
     return [int(offs[k0]), int(offs[k1]) if k1 < len(offs) else int(size), round(k0 * fd, 4)]
 
 def run_surah(rec, tag, surahs):
