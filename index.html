@@ -449,7 +449,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-24.3";
+const APP_V="2026-12-24.4";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -682,7 +682,7 @@ const recOpts=rs=>{const o=r=>`<option value="${esc(r.id)}">${esc(r.name)}</opti
 const jsonMem={},wMem={},capMem={};
 /* what is said in a tafsir recording, a file per surah: {w:[words], a:{ayah:[time of the first, [which word, ...], [steps from one to the next in 1/100 s]]}}
    Arabic: the words are those of the book (arBook), so the file has only {a:{ayah:[time of the first, [steps], [which word, ...] when not simply one after the other]}, l:{ayah: the sentence that leads to it, counted before the words}, n:{ayah: the one it is explained with}} */
-function capData(r,s){const k=r.cap+s;return capMem[k]||(capMem[k]=fetch(k+".json").then(x=>x.ok?x.json():null).then(async d=>{if(d&&r.capl==="ar")d.book=await arBook(s,true);return d}).catch(()=>null).then(d=>{if(!d)setTimeout(()=>delete capMem[k],2e4);return d}))}
+function capData(r,s){const k=r.cap+s;return capMem[k]||(capMem[k]=fetch(k+".json").then(x=>x.ok?x.json():null).then(async d=>{if(d&&r.capl==="ar")d.book=await arBook(s,true);return d}).catch(()=>null).then(d=>{if(!d)delete capMem[k];return d}))}
 /* the words of an explanation as they are shown: a dash or another sign that stands alone goes with the word it belongs to. The same rule as tokens() in scripts/mukhtasar_ar.py, which the timings count by */
 const NUM_="[\\d\u0660-\u0669\u06F0-\u06F9]",RXW={num0:new RegExp(`^(?:${NUM_}|[\\s\\-–،])+`),num:new RegExp(`^${NUM_}+[.)]?$`),let:/[\u0621-\u064A\u0671\u0670ﷺﷻ]/};
 function arWords(t){const W=[];let pend="",dash=false,num=false;const wait=w=>{pend=(pend+" "+w).trim()};
@@ -983,9 +983,11 @@ class Player{
   }
   progress(){if(!this.P||this.P.gap)return;const arc=this.$("arc");const[at,du]=this.seg?segAt(this.seg):[pos(A),A.duration||0];const f=du?Math.min(1,Math.max(0,at/du)):0;arc.setAttribute("stroke-dashoffset",295.3*(1-f));this.hlWord(f,du);this.hlCap()}
     /* the explanation of the ayah in words, for a source that reads one aloud: shown under the ayah, each word lit while it is read */
-  async capShow(s,a){const box=this.$("cap");if(!box)return;const r=this.rec(),tok=this.capTok=(this.capTok||0)+1;this.cp=null;
+  async capShow(s,a,n0=0){const box=this.$("cap");if(!box)return;const r=this.rec(),tok=this.capTok=(this.capTok||0)+1;this.cp=null;
     if(!r||!r.cap||IN_ART){box.classList.add("hidden");return}
-    const d=await capData(r,s);if(this.capTok!==tok)return;const c=d&&d.a[a],ar=r.capl==="ar",n=d&&d.n&&d.n[a],el=this.$("capt");
+    const d=await capData(r,s);if(this.capTok!==tok)return;
+    if(!d){box.classList.add("hidden");if(n0<6)setTimeout(()=>{if(this.capTok===tok)this.capShow(s,a,n0+1)},1200*(n0+1));return}      /* the net failed for a moment: try again while this ayah is on */
+    const c=d.a[a],ar=r.capl==="ar",n=d.n&&d.n[a],el=this.$("capt");
     if(!c&&!n||c&&!c[1].length){box.classList.add("hidden");return}
     box.classList.toggle("arx",ar);el.lang=ar?"ar":"en";el.dir=ar?"rtl":"ltr";this.$("capb").innerHTML=`<span class="L-en">Explanation</span><span class="L-ar">${ar?"التفسير":"التفسير بالإنجليزية"}</span>`;
     this.$("capn").textContent=ar?T("Al-Mukhtasar · 7th edition","المختصر · الطبعة السابعة"):"Al-Mukhtasar"+(d.h?" · "+T("written by ear","كُتب من السماع"):"");          /* h: this surah's text was written down from the recording */
