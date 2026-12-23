@@ -147,6 +147,9 @@ elif mode == "place":
             if a in two:                                              # each part takes the words that are heard in it
                 i0, i1, i2 = (int(np.searchsorted(hf, v)) for v in (g0, two[a][0] + 25, g1)); n = len(wl)
                 m, _, e1, l1, d1 = heard([(v, "".join(wl[:v])) for v in range(1, n + 1)], i0, max(i1, i0 + 3)); k0, b2, _, l2, d2 = heard([(v, "".join(wl[v:])) for v in range(n)], max(i1, i0 + 3), i2)
+                if k0 > m:                                            # words in between that were heard badly: where they fit best
+                    c = [(heard([(0, "".join(wl[:v]))], i0, max(i1, i0 + 3)), heard([(0, "".join(wl[v:]))], max(i1, i0 + 3), i2), v) for v in range(m, k0 + 1)]
+                    (_, _, e1, l1, d1), (_, b2, _, l2, d2), m = min(c, key=lambda v: v[0][4] + v[1][4]); k0 = m
                 p1, p2 = min(voice1(e1), two[a][0] + 25), voice0(b2); A1, A2 = force2(em, g0, p1, wl[:m]), force2(em, p2, g1, wl[k0:])
                 if A1 and A2 and k0 <= m:
                     ev = [[round(max(g0 / FPS, f / FPS + LEAD), 2), k] for k, f in enumerate(A1[0])] + [[round(p1 / FPS, 2), -1]] + [[round(f / FPS + LEAD, 2), k0 + k] for k, f in enumerate(A2[0])]
