@@ -5,6 +5,7 @@ on:
       hear: {description: "yes: listen to all episodes (about 1.5 hours); or the id of a run that did", default: "yes"}
       save: {description: "yes: put the result into data/", default: "no"}
       show: {description: "print the explanation of every ayah, so many letters", default: ""}
+      words: {description: "print the English words of these places with their times: surah:t0-t1,...", default: ""}
 permissions: {contents: write, actions: read}
 env: {PIP: 'pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy'}
 jobs:
@@ -46,7 +47,7 @@ jobs:
         with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
       - uses: actions/download-artifact@v4
         with: {name: "mkh-${{ matrix.i }}", run-id: "${{ inputs.hear == 'yes' && github.run_id || inputs.hear }}", github-token: "${{ github.token }}"}
-      - env: {SHOW: "${{ inputs.show }}"}
+      - env: {SHOW: "${{ inputs.show }}", WORDS: "${{ inputs.words }}"}
         run: python3 scripts/mukhtasar.py place ${{ matrix.i }} $(ls em | sed 's/.npz//' | sort -n | paste -sd,)
       - uses: actions/upload-artifact@v4
         with: {name: "mkh-cut-${{ matrix.i }}", path: data/parts/}

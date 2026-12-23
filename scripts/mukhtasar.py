@@ -82,6 +82,21 @@ elif mode == "place":
         bad = lib.chain(np.array([al[c] for c in hyp], np.int32), len(hyp), np.array([al[c] for c in ref0 + ref], np.int32), off0, N + K, sb, eb, jmin, os_, oe_, ctypes.byref(sc))
         if bad: print(s, "NO CHAIN at", bad); continue
         bs = [round(float(hf[os_[0]]) / FPS, 1), round(float(hf[oe_[0]]) / FPS, 1), round(1 - edlib.align(ref0, hyp[os_[0]:oe_[0] + 1], task="distance")["editDistance"] / len(ref0), 2)] if K else None; os_, oe_ = os_[K:], oe_[K:]
+        # the reader may begin an ayah, stop and go back; or a phrase of it is said again inside its explanation: look for an earlier beginning after the ayah before
+        first = {}; os0 = os_.copy()
+        j00 = int(np.searchsorted(hf, bs[1] * FPS)) + 1 if K else jmin
+        for a in range(N):
+            j0 = oe_[a - 1] + 1 if a else j00; H = hyp[j0:os_[a]]; tx_ = ref[off[a]:off[a + 1]]; best = None
+            if len(H) < 6: continue
+            for n in sorted({min(len(tx_), v) for v in (8, 11, 15, 20, 28, 40, 60, 90, 130)}):
+                if n < min(8, len(tx_)) or n < 5: continue
+                z_ = edlib.align(tx_[:n], H, mode="HW", task="locations"); d = z_["editDistance"]
+                if d <= (.13 if n < 11 else .22 if n < 20 else .3) * n and (best is None or n - 2 * d > best[0]): best = (n - 2 * d, n, d, z_["locations"][0])
+            if best:
+                e0, e1 = int(j0 + best[3][0]), int(j0 + best[3][1]); whole = best[1] == len(tx_) or best[1] >= .9 * len(tx_)
+                print(f"   earlier beginning {s}:{a + 1}: {hf[os_[a]] / FPS:.1f} -> {hf[e0] / FPS:.1f} ({best[1]} letters, {best[2]} wrong{', the whole ayah' if whole else ''}; ends {hf[e1] / FPS:.1f}) heard {hyp[e0:e1 + 1]}")
+                first[a] = (e0, e1, whole); os_[a] = e0
+                if whole: oe_[a] = e1
         segs, w, r, x_, q, rec = [], [], [], [], [], []
         for a in range(N):
             h = hyp[os_[a]:oe_[a] + 1]; t = ref[off[a]:off[a + 1]]; q.append(1 - edlib.align(t, h, task="distance")["editDistance"] / max(len(t), len(h), 1))
@@ -93,15 +108,24 @@ elif mode == "place":
             g0, g1 = rec[a]; g1 = min(g1, rec[a + 1][0] + 4) if a + 1 < N else g1; wl = W[a]; one = force2(em, g0, g1, wl)
             if one is None: w.append(None); r.append(None); x_.append(round(g1 / FPS, 2)); continue
             st = one[0]; ev = None
-            rep = refine_repeats(em, rms, thr, wl, g0, g1)
+            if a in first and not first[a][2]:
+                f_ = int(hf[first[a][1]]); k_ = np.searchsorted(rs, f_ - 3); p1 = min(g1, (rs[k_] if k_ < len(rs) and rs[k_] - f_ < 60 else f_ + 10) + 6); nx = [int(v) for v in hf[(hf > p1)][:400] if v < g1]
+                gap = [(b_ - a_) for a_, b_ in runs if p1 - 10 <= a_ < g1]                  # English between two parts of it: its words are laid on the two parts
+                lens = np.cumsum([len(v) for v in wl]); done = int(np.searchsorted(lens, first[a][1] - first[a][0] - 1)) + 1
+                o1 = int(hf[os0[a]]) if os0[a] > first[a][1] else None
+                if o1 and done < len(wl) and o1 - p1 > 8 * FPS:
+                    A1, A2 = force2(em, g0, p1, wl[:done]), force2(em, max(p1, o1 - 200), g1, wl[done:])
+                    if A1 and A2 and A1[2] + A2[2] > one[2]:
+                        ev = [[round(max(g0 / FPS, f / FPS + LEAD), 2), k] for k, f in enumerate(A1[0])] + [[round(p1 / FPS, 2), -1]] + [[round(f / FPS + LEAD, 2), done + k] for k, f in enumerate(A2[0])]; print(f"   {s}:{a + 1} read in two parts: words 1-{done} till {p1 / FPS:.1f}, the rest from {ev[done + 1][0]}")
+            rep = refine_repeats(em, rms, thr, wl, g0, g1) if not ev else None
             if rep:
                 two = force2(em, g0, g1, [wl[k] for _, k in rep[0]])
                 if two and two[2] - 10 > one[2]: ev = [[round(max(g0 / FPS, f / FPS + LEAD), 2), k] for f, (_, k) in zip(two[0], rep[0])]
             starts = [round(max(g0 / FPS, f / FPS + LEAD), 2) for f in st]
             if ev:
-                first = {}
-                for t_, k in ev: first.setdefault(k, t_)
-                starts = [first[k] for k in range(len(wl))]
+                seen = {}
+                for t_, k in ev: seen.setdefault(k, t_)
+                starts = [seen[k] for k in range(len(wl))]
             w.append(starts); r.append(ev); x_.append(round(g1 / FPS, 2))
         last = max((b for b in (np.nonzero(rms > thr)[0][-1:] + 25)), default=T); end = min(info["dur"], last / FPS)
         for a in range(N): segs.append([round(rec[a][0] / FPS, 2), round(rec[a + 1][0] / FPS if a + 1 < N else end, 2)])
@@ -137,6 +161,13 @@ elif mode == "place":
         if miss: print("   explanation looks like another ayah's (ayah, looks like, own, other):", miss[:60])
         slow = [(a + 1, round(float(rr[a] / np.median(rr)), 1)) for a in range(N) if rr[a] > 2.2 * np.median(rr)]
         if slow: print("   recitation much longer than usual:", slow[:40])
+        if off_ is not None:
+            nb = np.array([len(WORD.findall(tx.get(a + 1, "").lower())) for a in range(N)]); e_ = np.array(eng); rate = float(np.median(e_[nb > 8] / nb[nb > 8])) if (nb > 8).any() else .33; ex_ = nb * rate
+            print("   explanation much shorter than the book's (ayah, is, expected):", [(a + 1, float(e_[a]), round(float(ex_[a]), 1)) for a in range(N) if nb[a] >= 5 and e_[a] < .35 * ex_[a] and ex_[a] - e_[a] > 3][:40])
+            print("   explanation much longer:", [(a + 1, float(e_[a]), round(float(ex_[a]), 1)) for a in range(N) if e_[a] > 2.1 * ex_[a] + 4][:40])
+        for w_ in os.environ.get("WORDS", "").split(","):
+            if w_.startswith(f"{s}:"):
+                a_, b_ = map(float, w_.split(":")[1].split("-")); print("   words", w_, " ".join(f"{p[2]}@{p[0]:.1f}" for p in EN if a_ <= p[0] <= b_)); print("   pauses", w_, [(round(u / FPS, 1), round(v / FPS, 1)) for u, v in runs if a_ <= u / FPS <= b_ and v - u >= 12])
         if os.environ.get("SHOW"):
             for a in range(N): print(f"   {a + 1:3d} {segs[a][0]:8.2f} arabic to {x_[a]:8.2f} next {segs[a][1]:8.2f} q {q[a]:.2f} {'R' if r[a] else ' '} | {(said[a] if off_ is not None else '')[:int(os.environ['SHOW'])]}")
         segs = [[float(v) for v in g] for g in segs]; x_ = [float(v) for v in x_]
