@@ -1,0 +1,16 @@
+name: Compare ayah starts with mp3quran's own timings, now and in an earlier commit
+on:
+  workflow_dispatch:
+    inputs:
+      rec: {required: true}
+      read: {required: true}
+      before: {description: "earlier commit", default: ""}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: python3 scripts/mqcheck.py ${{ inputs.rec }} ${{ inputs.read }}
+      - if: inputs.before != ''
+        run: git show ${{ inputs.before }}:data/${{ inputs.rec }}.json > data/${{ inputs.rec }}.json && python3 scripts/mqcheck.py ${{ inputs.rec }} ${{ inputs.read }}
