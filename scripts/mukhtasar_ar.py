@@ -135,7 +135,7 @@ if mode == "place":
     """scripts/mkh_ar_units.json holds, in the order of reading, [kind, ayah, first word, word after the last, frame of the first letter heard, of the last, (the words said, when not simply one after the other)]:
        b basmala, l a sentence that leads to an ayah, r its recitation, t its explanation"""
     sys.path.insert(0, "scripts"); import torch, torchaudio
-    from align2 import force2, refine_repeats, words, norm, vocab, BLANK, LEAD, BASMALA
+    from align2 import force2, refine_repeats, words, norm, vocab, BLANK, LEAD
     UN = json.load(open("scripts/mkh_ar_units.json")); ED = json.load(open("data/mukhtasar7.json")); tag = args[0]; out = {}; os.makedirs("data/parts", exist_ok=True)
     N = [len(s) for s in json.load(open("data/qpc_words.json"))]
     ONE = {"أ": "الف", "ا": "الف", "ب": "با", "ت": "تا", "ث": "ثا", "ج": "جيم", "ح": "حا", "د": "دال", "ر": "را", "ع": "عين", "ك": "كاف", "ل": "لام", "م": "ميم", "ه": "ها", "ي": "يا"}
