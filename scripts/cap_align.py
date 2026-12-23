@@ -3,7 +3,7 @@
   cap_align.py pack                                the parts -> data/cap/mukhtasar_en/<s>.json (times), and the end of a recitation in data/mukhtasar_en.json when the English begins before it"""
 import glob, json, os, re, sys, time, urllib.request
 import numpy as np
-mode = sys.argv[1]; SR = 16000; CAP = "data/cap/mukhtasar_en/"
+mode = sys.argv[1]; SR = 16000; CAP = os.environ.get("CAP") or "data/cap/mukhtasar_en/"
 ONES = "ZERO ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE THIRTEEN FOURTEEN FIFTEEN SIXTEEN SEVENTEEN EIGHTEEN NINETEEN".split(); TENS = "x x TWENTY THIRTY FORTY FIFTY SIXTY SEVENTY EIGHTY NINETY".split()
 def number(n):
     if n < 20: return ONES[n]

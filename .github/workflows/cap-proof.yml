@@ -1,0 +1,24 @@
+name: Proofread the explanations
+on:
+  workflow_dispatch:
+    inputs:
+      repo: {default: "bartowski/Qwen2.5-14B-Instruct-GGUF"}
+      file: {default: "Qwen2.5-14B-Instruct-Q4_K_M.gguf"}
+      tasks: {required: true, description: "a JSON list: surahs or parts of them for each job"}
+permissions: {contents: read}
+env: {CAP: "cap_draft/"}
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 17
+      matrix: {s: "${{ fromJSON(inputs.tasks) }}"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q huggingface_hub && (pip install -q llama-cpp-python --only-binary=:all: --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu || pip install -q llama-cpp-python)
+      - run: python3 scripts/cap_proof.py ${{ inputs.repo }} ${{ inputs.file }} ${{ matrix.s }}

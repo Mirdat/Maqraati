@@ -4,7 +4,9 @@ on:
     inputs:
       tasks: {required: true, description: "a JSON list: surahs or parts of them for each job"}
       save: {default: "yes"}
+      dir: {default: "data/cap/mukhtasar_en/"}
 permissions: {contents: write}
+env: {CAP: "${{ inputs.dir }}"}
 jobs:
   align:
     runs-on: ubuntu-latest
