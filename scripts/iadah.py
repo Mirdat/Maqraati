@@ -30,4 +30,7 @@ def readings(W, h, J=3.2):
         elif k == 3: t -= 1
         elif k == 4: parts.append([]); p = FR[(t, p)]
         else: break
-    return [w for part in reversed(parts) for w in sorted(set(part))], c1, c0
+    out = [w for part in reversed(parts) for w in sorted(set(part))]
+    for i, w in enumerate(W):                                  # a sign without letters (the mark of a sajdah) goes with the word before it
+        if not w and i not in out: k = max((j for j, v in enumerate(out) if v == i - 1), default=-1); out.insert(k + 1, i)
+    return out, c1, c0
