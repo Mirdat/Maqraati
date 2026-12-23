@@ -70,7 +70,7 @@ elif mode == "place":
         t0 = time.time(); z = np.load(f"em/{s}.npz"); em = torch.from_numpy(z["em"].astype(np.float32)); rms = z["rms"]; info = json.loads(str(z["info"])); T = em.shape[0]; rms = np.pad(rms, (0, max(0, T - len(rms))))[:T]
         N = len(QPC[s - 1]); W = [words(s, a) for a in range(1, N + 1)]; ref = "".join(w for wl in W for w in wl); off = np.cumsum([0] + [sum(map(len, wl)) for wl in W]).astype(np.int32)
         pre = [] if s in (1, 9) else ["".join(BASMALA)]; ref0 = "".join(pre); off0 = np.concatenate([[0] * len(pre), off + len(ref0)]).astype(np.int32); K = len(pre)
-        hyp, hf = greedy(em); hf = np.array(hf); al = {c: k for k, c in enumerate(sorted(set(ref) | set(hyp)))}; runs, thr = quiet_runs(rms)
+        hyp, hf = greedy(em); hf = np.array(hf); al = {c: k for k, c in enumerate(sorted(set(ref0) | set(ref) | set(hyp)))}; runs, thr = quiet_runs(rms)
         rs, re_ = np.array([a for a, _ in runs]), np.array([b for _, b in runs])
         sb = np.zeros(len(hyp), np.float32); eb = np.zeros(len(hyp), np.float32)
         for j, f in enumerate(hf):                                   # a pause of 0.35 s or more just before / after this letter
