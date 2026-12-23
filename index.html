@@ -445,7 +445,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-23.15";
+const APP_V="2026-12-23.16";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -478,7 +478,7 @@ ONLINE.push({id:"khalid_ghamdi",name:T("Khalid bin Ali Al-Ghamdi","خالد بن
   tip:["Not in his recording: Sad, Ad-Dukhan, Al-Fath, Al-Waqi'ah, Al-Jinn, Al-Muddaththir, An-Naba', An-Nazi'at, At-Takwir, Al-Inshiqaq, Al-'Alaq, Al-'Adiyat.","ليست في تسجيله: ص، الدخان، الفتح، الواقعة، الجن، المدثر، النبأ، النازعات، التكوير، الانشقاق، العلق، العاديات."]});
 ONLINE.push({id:"kurdi",name:T("Muhyi ad-Din Al-Kurdi","محيي الدين الكردي"),type:"json",data:"data/kurdi.json",src:"archive.org",builtin:1});
 /* Al-Mukhtasar read aloud in English: the publisher's own podcast, one episode per surah; each ayah is recited, then explained */
-ONLINE.push({id:"mukhtasar_en",name:T("Al-Mukhtasar · English","المختصر — الإنجليزية"),type:"json",data:"data/mukhtasar_en.json",src:"mokhtasr",tafsir:1,builtin:1,soon:1,
+ONLINE.push({id:"mukhtasar_en",name:T("Al-Mukhtasar · English","المختصر — الإنجليزية"),type:"json",data:"data/mukhtasar_en.json",src:"mokhtasr",tafsir:1,builtin:1,
   tip:["Each ayah is recited, then explained in English.","تُتلى الآية ثم يُقرأ تفسيرها بالإنجليزية."]});
 /* word-by-word timings found by listening to each reciter (scripts/align2.py) */
 ONLINE.forEach(r=>{if(r.type==="url")r.words=`data/w/${r.id}.json`});
@@ -608,7 +608,11 @@ function seekSeg(el,seg,R){const k=tocSeek(seg,R);tocClean(el,seg,k);el._o=k.o;e
     const p=pos(el);if(p>=h-.03){clearInterval(id);el._hold=0;el.muted=false;el.playbackRate=spd()}
     else{const r=p<h-.5?6:spd();if(el.playbackRate!==r)el.playbackRate=r}},15)}}
 async function loadAt(el,u,st,seg){if(el.getAttribute("src")!==u){el._rd=null;el.src=u;await new Promise(r=>{el.addEventListener("loadedmetadata",r,{once:true});el.addEventListener("error",r,{once:true})})}seekSeg(el,seg,st)}
-function watchSeg(el,en,cb,which){const id=setInterval(()=>{if(!el.paused&&pos(el)>=en){clearInterval(id);el.pause();cb()}},30);if(which===2){clearInterval(segT2);segT2=id}else{clearInterval(segT);segT=id}}
+/* an ayah whose explanation stands elsewhere in the file (seg.j: [from, to]): when its recitation is over, go there. True while its end is not to be looked for yet */
+function hop(el,seg){if(!seg||!seg.j)return false;if(seg.hop)return el.seeking;if(!el.seeking&&pos(el)>=seg.j[0]){seg.hop=1;seekSeg(el,seg,seg.j[1])}return true}
+/* how much of an ayah has been played, and how long it is, in seconds */
+function segAt(seg){const p=pos(A);if(!seg.j)return[p-seg.st,seg.en-seg.st];const a=seg.j[0]-seg.st;return[seg.hop?a+Math.max(0,p-seg.j[1]):p-seg.st,a+seg.en-seg.j[1]]}
+function watchSeg(el,en,cb,which,seg){const id=setInterval(()=>{if(!el.paused&&!hop(el,seg)&&pos(el)>=en){clearInterval(id);el.pause();cb()}},30);if(which===2){clearInterval(segT2);segT2=id}else{clearInterval(segT);segT=id}}
 
 /* ---------- Madinah mushaf 1441H (KFGQPC QCF4) ---------- */
 const FONT_BASE="https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0/fonts-woff2/";
@@ -688,7 +692,7 @@ async function srcOf(r,s,a){
   if(r.type==="json"){const d=await recData(r);
     if(!d){if(r.alt)return srcOf(r.alt,s,a);if(Date.now()-(srcOf.prepT||0)>8000){srcOf.prepT=Date.now();toast(navigator.onLine?T("This reciter is still being prepared — try again later","هذا القارئ ما زال قيد التجهيز — حاول لاحقًا"):T("No internet — download this reciter in ☰ → Offline first","لا يوجد إنترنت — حمّل هذا القارئ أولًا من ☰ ← بدون إنترنت"))}return null}
     const e=d[s];if(!e)return r.alt?srcOf(r.alt,s,a):null;const g=e.segs[a-1];if(!g)return r.alt?srcOf(r.alt,s,a):null;const F=e.fs?e.fs[e.f[a-1]]:e;   /* fs: a mushaf with one file per juz, so a surah can be in several files */
-    return{u:F.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,r:e.r?e.r[a-1]:null,b:e.b?e.b[a-1]:null,toc:F.toc||null,td:F.td||0,k:F.k||0,x:e.x?e.x[a-1]:0}}
+    return{u:F.u,st:g[0],en:g[1],w:e.w?e.w[a-1]:null,r:e.r?e.r[a-1]:null,b:e.b?e.b[a-1]:null,toc:F.toc||null,td:F.td||0,k:F.k||0,x:e.x?e.x[a-1]:0,j:e.j&&e.j[a]||null}}
   if(r.type==="mp3q"){const t=await mqTiming(r.read,s);if(!t){toast(T("Couldn't load this reciter's ayah timings — check the internet","تعذّر تحميل توقيت الآيات لهذا القارئ — تحقق من الإنترنت"));return null}const x=t[a];return x?{u:`${r.folder}${pad(s)}.mp3`,st:x[0],en:x[1]}:null}
   if(r.type==="surah")return Store.seg(r.id,s,a);
   if(r.type==="url")return r.pattern.replace(/\{sss\}/g,pad(s)).replace(/\{aaa\}/g,pad(a)).replace(/\{s\}/g,s).replace(/\{a\}/g,a);
@@ -892,7 +896,7 @@ class Player{
     else{this.seg=null;setSrc(u);(r.id==="me"?ASRX.times(s,a):wordTimes(r,s,a)).then(w=>{const c=P.list[P.i];if(this.P===P&&c&&c.s===s&&c.a===a){if(w&&Array.isArray(w[0])){this.wr=w;this.wt=null}else{this.wt=w;this.wr=null}this.hlKey=null}})}
     if(!A._hold)A.playbackRate=this.S.speed;
     try{await A.play()}catch(e){this.icon(false)}
-    if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());
+    if(this.seg)watchSeg(A,this.seg.en,()=>this.ended(),0,this.seg);
     media(this,s,a);this.prefetch();wake(this);armBack();
   }
   ended(){const P=this.P;if(!P||!P.on||P.gap||P.ending)return;P.ending=true;clearInterval(segT);clearTimeout(P.t);
@@ -906,7 +910,7 @@ class Player{
     srcOf(r,nx.s,nx.a).then(u=>{if(u&&typeof u==="object"&&u.b)rangeBlob(u.u,u.b[0],u.b[1])}).catch(()=>{})}
   gapDone(){const P=this.P;if(!P||!P.gap)return;P.gap=false;this.after()}
   after(){const P=this.P;if(!P)return;if(this.S.repAyah===0||P.ar<this.S.repAyah){P.ar++;this.chips();
-      if(this.dirty)return this.play();if(this.seg)seekSeg(A,this.seg,this.seg.st);else{A._o=0;A.currentTime=0}A.play().catch(()=>{});if(this.seg)watchSeg(A,this.seg.en,()=>this.ended());return}P.ar=1;this.advance()}
+      if(this.dirty)return this.play();if(this.seg){this.seg.hop=0;seekSeg(A,this.seg,this.seg.st)}else{A._o=0;A.currentTime=0}A.play().catch(()=>{});if(this.seg)watchSeg(A,this.seg.en,()=>this.ended(),0,this.seg);return}P.ar=1;this.advance()}
   advance(){const P=this.P;P.i++;
     if(P.i>=P.list.length){const last=P.list[P.list.length-1].s;
       if(this.S.mode==="surah"&&this.S.next&&last<114&&!this.fixed){const ns=last+1;P.list=Array.from({length:N(ns)},(_,i)=>({s:ns,a:i+1}));P.base=P.list.length;P.list=this.buildUp(P.list);P.i=0}
@@ -920,7 +924,7 @@ class Player{
   prog(){const P=this.P,el=this.$("prog");if(!P||!el)return;const S=this.S,inf=S.repAyah===0||S.repAll===0||(S.mode==="surah"&&S.next&&!this.fixed);
     el.classList.toggle("inf",inf);const sp=el.lastElementChild;
     if(inf){if(sp.textContent!=="∞")sp.textContent="∞";return}
-    let fr=0;if(P.gap)fr=1;else if(active===this&&P.on){const sg=this.seg;fr=sg?(pos(A)-sg.st)/Math.max(.1,sg.en-sg.st):(A.duration?A.currentTime/A.duration:0)}
+    let fr=0;if(P.gap)fr=1;else if(active===this&&P.on){const sg=this.seg;const[at,of]=sg?segAt(sg):[A.currentTime,A.duration||0];fr=of?at/Math.max(.1,of):0}
     fr=Math.max(0,Math.min(1,fr||0));const L=P.list.length,R=S.repAyah,tot=L*R*S.repAll;
     let done=(((P.all-1)*L+P.i)*R+(P.ar-1)+fr);if(!P.on&&P.i>=L-1&&P.all>=S.repAll&&P.ar>=R&&!P.gap&&A.ended)done=tot;
     const pc=Math.max(0,Math.min(100,done/tot*100));el.firstElementChild.style.width=pc+"%"}
@@ -939,11 +943,11 @@ class Player{
     this.$("tr").classList.toggle("hidden",!S.tr||LANG==="ar");
     this.$("tr").innerHTML=`<b>${a}.</b> ${esc(Q.e[s-1][a-1])}`;
   }
-  progress(){if(!this.P||this.P.gap)return;const arc=this.$("arc");const st=this.seg?this.seg.st:0,du=this.seg?this.seg.en-this.seg.st:(A.duration||0);const f=du?Math.min(1,Math.max(0,(pos(A)-st)/du)):0;arc.setAttribute("stroke-dashoffset",295.3*(1-f));this.hlWord(f,du)}
+  progress(){if(!this.P||this.P.gap)return;const arc=this.$("arc");const[at,du]=this.seg?segAt(this.seg):[pos(A),A.duration||0];const f=du?Math.min(1,Math.max(0,at/du)):0;arc.setAttribute("stroke-dashoffset",295.3*(1-f));this.hlWord(f,du)}
   /* highlight the word being recited: real word times when known, otherwise words share the ayah's time by length */
   hlWord(f,du){const P=this.P;if(!P)return;const{s,a}=P.list[P.i]||{};if(!s)return;const box=this.$("verse");
     const wt=(this.seg&&this.seg.w)||this.wt||null,ev=(this.seg&&this.seg.r)||this.wr||null;
-    if(this.seg&&this.seg.x&&pos(A)>this.seg.x){const H=this.hl;if(H&&H.cur>=0){H.els[H.cur]?.classList.remove("hw");H.cur=-1}return}      /* the recitation is over, its explanation is being read */
+    if(this.seg&&this.seg.x&&(pos(A)>this.seg.x||this.seg.hop&&this.seg.j[1]<this.seg.st)){const H=this.hl;if(H&&H.cur>=0){H.els[H.cur]?.classList.remove("hw");H.cur=-1}return}      /* the recitation is over, its explanation is being read */
     if(this.seg&&this.seg.w===null&&!ev)return;      /* the words of this ayah could not be placed surely (a very slow recitation): better no highlight than a wrong one */
     const key=`${s}:${a}:${box.className}:${box._tok}:${wt?wt.length:0}:${ev?ev.length:0}`;
     if(this.hlKey!==key){this.hlKey=key;
@@ -979,7 +983,7 @@ EL.addEventListener("playing",e=>{if(e.target===A&&active&&active.P)active.P.mis
 EL.addEventListener("ended",e=>{if(e.target!==A||!active||!active.P)return;if(active.P.gap)return;if(!(active.seg&&active.P.t))active.ended()});
 EL.addEventListener("play",e=>{if(e.target===A&&active){active.icon(true);msState(true);wake(active)}});
 EL.addEventListener("pause",e=>{if(e.target===A&&active){active.icon(false);if(!(active.P&&active.P.gap)){msState(false);wakeSoon()}}});
-EL.addEventListener("timeupdate",e=>{if(e.target!==A||!active)return;if(active.P&&active.P.gap)return;active.progress();if(active.seg&&active.P&&active.P.on&&!A.paused&&pos(A)>=active.seg.en){A.pause();active.ended()}});
+EL.addEventListener("timeupdate",e=>{if(e.target!==A||!active)return;if(active.P&&active.P.gap)return;active.progress();if(active.seg&&active.P&&active.P.on&&!A.paused&&!hop(A,active.seg)&&pos(A)>=active.seg.en){A.pause();active.ended()}});
 EL.addEventListener("error",e=>{if(e.target!==A)return;if(!active||!active.P||!A.getAttribute("src"))return;const P=active.P;const{s,a}=P.list[P.i];toast(navigator.onLine?T(`Couldn't load audio for ${s}:${a}`,`تعذّر تحميل صوت ${s}:${a}`):T(`No internet — ${s}:${a} isn't downloaded. Download it in ☰ → Offline.`,`لا يوجد إنترنت — ${s}:${a} غير محمَّل. حمّله من ☰ ← بدون إنترنت.`));if(++P.miss<3)active.advance();else active.stop(false)});
 });
 function msState(pl){try{if("mediaSession"in navigator)navigator.mediaSession.playbackState=pl?"playing":"paused"}catch(e){}}
@@ -1270,7 +1274,7 @@ function recInit(){
 let refT=null,mineUrl=null;
 function refStop(){clearTimeout(refT);clearInterval(segT2);A2.onended=null;A2.pause();recHlStop();if(mineUrl){const u=mineUrl;mineUrl=null;if(A2.src===u)A2.removeAttribute("src");URL.revokeObjectURL(u)}}
 async function refPlay(u){refStop();
-  if(typeof u==="object"){await loadAt(A2,u.u,u.st,u);A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")));watchSeg(A2,u.en,()=>{},2);return}
+  if(typeof u==="object"){await loadAt(A2,u.u,u.st,u);A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")));watchSeg(A2,u.en,()=>{},2,u);return}
   A2._o=0;A2._hold=0;A2.muted=false;A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")))}
 function recList(){const S=C.rec;
   if(S.mode==="surah"){const l=[];for(let a=S.from;a<=S.to;a++)l.push({s:S.surah,a});return l}
