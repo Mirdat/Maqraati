@@ -1,0 +1,116 @@
+name: Add a one-file-per-surah recording (align, check every cut, repair, compare)
+on:
+  workflow_dispatch:
+    inputs:
+      rec: {description: "reciter id known to align2.py src_surah", required: true}
+      read: {description: "mp3quran timing id to compare with", default: ""}
+permissions: {contents: write, actions: read}
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - {s: "2", k: "1"}
+          - {s: "4,60,50,83,92,106", k: "3,59,49,82,91,105"}
+          - {s: "3,38,52,79,100,99,108", k: "2,37,51,78,99,98,107"}
+          - {s: "7,36,51,74,90,110", k: "6,35,50,73,89,109"}
+          - {s: "6,41,32,49,63,91,94", k: "5,40,31,48,62,90,93"}
+          - {s: "5,13,45,67,78,87,114", k: "4,12,44,66,77,86,113"}
+          - {s: "9,29,48,68,62,96,111", k: "8,28,47,67,61,95,110"}
+          - {s: "11,23,14,58,66,73,86,109", k: "10,22,13,57,65,72,85,108"}
+          - {s: "16,27,35,59,72,61,93,104", k: "15,26,34,58,71,60,92,103"}
+          - {s: "10,39,30,55,44,89,98,97", k: "9,38,29,54,43,88,97,96"}
+          - {s: "12,21,42,56,53,80,81,107", k: "11,20,41,55,52,79,80,106"}
+          - {s: "17,40,43,47,69,70,95,102", k: "16,39,42,46,68,69,94,101"}
+          - {s: "18,22,34,31,54,75,88,103", k: "17,21,33,30,53,74,87,102"}
+          - {s: "28,8,37,46,64,71,101,105", k: "27,7,36,45,63,70,100,104"}
+          - {s: "33,20,19,15,76,85,84,1,112", k: "32,19,18,14,75,84,83,0,111"}
+          - {s: "24,26,25,57,65,77,82,113", k: "23,25,24,56,64,76,81,112"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - run: SAVE_EM=1 python3 scripts/align2.py surah ${{ inputs.rec }} p${{ strategy.job-index }} "${{ matrix.part.s }}"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "${{ inputs.rec }}-part-${{ strategy.job-index }}", path: data/parts/}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "${{ inputs.rec }}-em-${{ strategy.job-index }}", path: em/, retention-days: 7}
+  merge:
+    needs: align
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/download-artifact@v4
+        with: {path: parts, pattern: "${{ inputs.rec }}-part-*"}
+      - run: python3 scripts/merge2.py surah
+      - run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git commit -q -m "Aligned ayahs and words: ${{ inputs.rec }}"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 30 + 10)); done
+  check:
+    needs: merge
+    if: ${{ !cancelled() && needs.merge.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: 
+      fail-fast: false
+      matrix:
+        part:
+          - {s: "2", k: "1"}
+          - {s: "4,60,50,83,92,106", k: "3,59,49,82,91,105"}
+          - {s: "3,38,52,79,100,99,108", k: "2,37,51,78,99,98,107"}
+          - {s: "7,36,51,74,90,110", k: "6,35,50,73,89,109"}
+          - {s: "6,41,32,49,63,91,94", k: "5,40,31,48,62,90,93"}
+          - {s: "5,13,45,67,78,87,114", k: "4,12,44,66,77,86,113"}
+          - {s: "9,29,48,68,62,96,111", k: "8,28,47,67,61,95,110"}
+          - {s: "11,23,14,58,66,73,86,109", k: "10,22,13,57,65,72,85,108"}
+          - {s: "16,27,35,59,72,61,93,104", k: "15,26,34,58,71,60,92,103"}
+          - {s: "10,39,30,55,44,89,98,97", k: "9,38,29,54,43,88,97,96"}
+          - {s: "12,21,42,56,53,80,81,107", k: "11,20,41,55,52,79,80,106"}
+          - {s: "17,40,43,47,69,70,95,102", k: "16,39,42,46,68,69,94,101"}
+          - {s: "18,22,34,31,54,75,88,103", k: "17,21,33,30,53,74,87,102"}
+          - {s: "28,8,37,46,64,71,101,105", k: "27,7,36,45,63,70,100,104"}
+          - {s: "33,20,19,15,76,85,84,1,112", k: "32,19,18,14,75,84,83,0,111"}
+          - {s: "24,26,25,57,65,77,82,113", k: "23,25,24,56,64,76,81,112"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - uses: actions/download-artifact@v4
+        with: {name: "${{ inputs.rec }}-em-${{ strategy.job-index }}", path: em}
+      - run: python3 scripts/align2.py check ${{ inputs.rec }} "c${{ strategy.job-index }}" "${{ matrix.part.k }}"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "${{ inputs.rec }}-fix-${{ strategy.job-index }}", path: data/parts/}
+  apply:
+    needs: check
+    if: ${{ !cancelled() && needs.merge.result != 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/download-artifact@v4
+        with: {path: parts, pattern: "${{ inputs.rec }}-fix-*"}
+      - run: python3 scripts/apply_fix.py ${{ inputs.rec }} && python3 scripts/sizes.py
+      - if: inputs.read != ''
+        continue-on-error: true
+        run: python3 scripts/mqcheck.py ${{ inputs.rec }} ${{ inputs.read }}
+      - run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git commit -q -m "Repaired cuts and file sizes: ${{ inputs.rec }}"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 30 + 10)); done

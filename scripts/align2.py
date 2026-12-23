@@ -235,17 +235,19 @@ def refine_repeats(em, rms, thr, W, f0, f1, skip=(), always=False, garb=None, qm
     return ev, spans[-1][1]
 
 def mp3_index(data):
-    """byte offset of every MPEG-1 Layer III frame, and the sample rate"""
+    """byte offset of every Layer III frame, and the sample rate (MPEG-2: doubled, so a frame always lasts 1152 / rate)"""
     pos = 0
     if data[:3] == b"ID3":
         pos = 10 + ((data[6] & 127) << 21 | (data[7] & 127) << 14 | (data[8] & 127) << 7 | (data[9] & 127)) + (10 if data[5] & 16 else 0)
     BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]; SRS = [44100, 48000, 32000]
+    BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]
     def hdr(p):
         if p + 4 > len(data): return None
         h = int.from_bytes(data[p:p + 4], "big")
-        if (h >> 21) & 0x7FF != 0x7FF or (h >> 19) & 3 != 3 or (h >> 17) & 3 != 1: return None
+        if (h >> 21) & 0x7FF != 0x7FF or (h >> 19) & 3 not in (3, 2) or (h >> 17) & 3 != 1: return None
         bi, si = (h >> 12) & 15, (h >> 10) & 3
         if bi in (0, 15) or si == 3: return None
+        if (h >> 19) & 3 == 2: return 144 * BR2[bi] * 1000 // SRS[si] + ((h >> 9) & 1), SRS[si]   # 72 * rate / (SRS / 2)
         return 144 * BR[bi] * 1000 // SRS[si] + ((h >> 9) & 1), SRS[si]
     offs, sr = [], 44100
     while pos < len(data):
@@ -566,6 +568,9 @@ def src_surah(rec, s):
     if rec == "bandar": return f"https://cdn.mp3quran.net/audio/bandar-baleela/r1/{s:03d}.mp3", True
     if rec == "husary_iza3a": return f"https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree_iza3a/{s:03d}.mp3", True
     if rec == "burhaji": return f"https://archive.org/download/HaramainBurhaji/{s:03d}.mp3", True   # Haramain Recordings, Prophet's Mosque
+    if rec == "shaheen": return f"https://cdn.mp3quran.net/audio/ahmad-shaheen/r1/{s:03d}.mp3", True      # Ahmad Khalil Shaheen, murattal, 128 kbps
+    if rec == "tablawi": return f"https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/{s:03d}.mp3", True   # Muhammad At-Tablawi, murattal, 128 kbps
+    if rec == "tablawi_mjw": return f"https://cdn.mp3quran.net/audio/muhammad-tablawi/r2/{s:03d}.mp3", True   # ... mujawwad (way2quran has the same at 16 kbps)
     if rec == "mustafa": return f"https://cdn.mp3quran.net/audio/mustafa-ismail/r1/{s:03d}.mp3", True   # mp3quran moshaf 125, murattal, all 114
     if os.path.exists(f"data/{rec}_src.json"):   # tilawatalharamain.com mushafs (scripts/haramain_src.py)
         u = json.load(open(f"data/{rec}_src.json"))[str(s)]["u"]; return u, "archive.org" in u   # archive.org lets browsers read byte ranges; the other hosts do not (no CORS)
@@ -584,6 +589,11 @@ def describe(url, data):
     except Exception as e: acao = f"? {e}"
     print(f"format: {fmt}; CORS {acao}", flush=True)
 
+def byte_range(offs, sr, size, g):
+    """the bytes of the mp3 frames that hold a cut (a few frames early: the bit reservoir), and the time of the first one"""
+    fd = 1152 / sr; k0 = max(0, int(g[0] / fd) - 6); k1 = min(len(offs), int(np.ceil(g[1] / fd)) + 2)
+    return [int(offs[k0]), int(offs[k1]) if k1 < len(offs) else int(size), round(k0 * fd, 4)]
+
 def run_surah(rec, tag, surahs):
     out = {}; os.makedirs("data/parts", exist_ok=True); described = False
     done = json.load(open(f"data/{rec}.json")) if os.environ.get("SKIP_DONE") == "1" and os.path.exists(f"data/{rec}.json") else {}
@@ -596,6 +606,9 @@ def run_surah(rec, tag, surahs):
             url, ranges = src_surah(rec, s); data = get(url); x = decode(data)
             if not described: describe(url, data); described = True
             em = emissions(x); N = len(QPC[s - 1]); T = em.shape[0]
+            if os.environ.get("SAVE_EM") == "1":   # for the check that follows (run_check)
+                os.makedirs("em", exist_ok=True); io_ = mp3_index(data) if ranges else ([], 0)
+                np.savez_compressed(f"em/{rec}_{s - 1:03d}.npz", em=np.maximum(em.numpy(), -30).round(2).astype(np.float16), rms=rms_frames(x), dur=len(x) / SR, offs=np.array(io_[0], np.int64), sr=io_[1], size=len(data))
             pieces = recited_pieces(em, s) if os.environ.get("PIECES", "1" if rec in PRAYER_FILES else "0") == "1" else [(1, N, 0, T)]
             whole = pieces == [(1, N, 0, T)]
             if not whole: print(f"   the file holds: " + ", ".join(f"ayahs {a1}-{a2} at {f0 / FPS:.0f}-{f1 / FPS:.0f}s" for a1, a2, f0, f1 in pieces)
@@ -621,12 +634,7 @@ def run_surah(rec, tag, surahs):
             if anyrp: e["r"] = [r or [] for r in rp]
             offs = mp3_index(data)[0] if ranges else []
             if ranges and len(offs) > 100:
-                offs, sr = mp3_index(data); fd = 1152 / sr; b = []
-                for g in segs:
-                    if g is None: b.append(None); continue
-                    st, en = g
-                    k0 = max(0, int(st / fd) - 3); k1 = min(len(offs), int(np.ceil(en / fd)) + 2)
-                    b.append([offs[k0], offs[k1] if k1 < len(offs) else len(data), round(k0 * fd, 4)])
+                offs, sr = mp3_index(data); b = [None if g is None else byte_range(offs, sr, len(data), g) for g in segs]
                 e["b"] = b; e["frames"] = len(offs); e["dur"] = round(len(x) / SR, 2)
             out[str(s)] = e
             fs = REP_STATS["frame_scores"]
@@ -943,7 +951,8 @@ def files_of(rec):
             if g is None: continue
             u = e["fs"][e["f"][a]]["u"] if "fs" in e else e["u"]
             F.setdefault(u, []).append((int(s), a + 1))
-    return D, [(f"{k:03d}", u, sorted(v, key=lambda sa: D[str(sa[0])]["segs"][sa[1] - 1][0])) for k, (u, v) in enumerate(F.items())]
+    one = all("fs" not in e for e in D.values())   # one file per surah: its number is the surah's, minus one
+    return D, [(f"{(v[0][0] - 1 if one else k):03d}", u, sorted(v, key=lambda sa: D[str(sa[0])]["segs"][sa[1] - 1][0])) for k, (u, v) in enumerate(F.items())]
 
 def file_sound(rec, key, u):
     """letter probabilities and loudness of a file, kept in em/ so that a check can be run again without listening again"""
@@ -966,10 +975,11 @@ def run_check(rec, tag, nums):
     their words in one row, pieces of sound between pauses going on, going back, or belonging to none of them.
     -> data/parts/<rec>__fix_<tag>.json {surah: {ayah: [cut, words, repeats]}}"""
     D, files = files_of(rec); out = {}; os.makedirs("data/parts", exist_ok=True); every = []
-    for key, u, ays in [files[k] for k in nums if k < len(files)]:
+    for key, u, ays in [f_ for f_ in files if int(f_[0]) in nums]:
         t0 = time.time()
         try: em, rms, dur = file_sound(rec, key, u)
         except Exception as ex: print(key, "failed", ex, flush=True); continue
+        z_ = np.load(f"em/{rec}_{key}.npz"); IDX = (z_["offs"], int(z_["sr"]), int(z_["size"])) if "offs" in z_ and len(z_["offs"]) > 100 else None
         T = em.shape[0]; thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5); hyp, hf = greedy(em); hf = np.array(hf); nfr = len(rms)
         heard = lambda t0_, t1_: hyp[int(np.searchsorted(hf, t0_ * FPS)):int(np.searchsorted(hf, t1_ * FPS))]
         ed = lambda a, b: edlib.align(a, b)["editDistance"] if a and b else max(len(a), len(b))
@@ -1003,7 +1013,7 @@ def run_check(rec, tag, nums):
             if any(a / FPS < g2 + 2 and b / FPS > g1 - 2 for a, b, _ in fat): return 0
             H = thin(heard(g1 + .1, g2 - .06)); best = len(H)
             if best < 4: return best
-            for X in (["".join(BASMALA)] if k + 1 < len(ays) and ays[k + 1][1] == 1 else []) + ["امين", "اللهاكبر"]: best = min(best, max(0, ed(H, X) - int(.35 * len(X))))
+            for X in (["".join(BASMALA)] if k + 1 < len(ays) and ays[k + 1][1] == 1 else []) + ["امين", "اللهاكبر"] + (["صدقاللهالعظيم"] if k + 1 == len(ays) else []): best = min(best, max(0, ed(H, X) - int(.35 * len(X))))
             near = "".join(full_text(i) for i in range(k - 1, k + 3))
             return min(best, (2 + int(.3 * len(H)) if pen else 0) + max(0, edlib.align(H, near, mode="HW")["editDistance"] - int(.35 * len(H))))
         def safe(C, lo, hi_):   # a cut may only get shorter at a side where the ayah's own first (last) letters are heard
@@ -1085,6 +1095,7 @@ def run_check(rec, tag, nums):
                 if d - med * n >= 6 + .1 * n or h - n >= 7 + .1 * n or b >= 4 or any(a / FPS < g[1] - .3 and b_ / FPS > g[0] + .3 for a, b_, _ in fat) \
                    or (k + 1 < len(ays) and ays[k + 1][0] != sa[0] and h - n >= 5): bad.append(k)
             return bad
+        LONG = 170 * min(2.5, max(1, sum(cur[sa][0][1] - cur[sa][0][0] for sa in ays) / max(1, sum(len(''.join(words(*sa))) for sa in ays)) / .33))   # a slow (mujawwad) reading
         def lay(lo, hi_):
             """the ayahs lo..hi_ laid out again together -> timings of all ayahs, or None"""
             sub = ays[lo:hi_ + 1]; f0 = max(0, int(cur[sub[0]][0][0] * FPS) - 5 if lo else 0)
@@ -1098,7 +1109,7 @@ def run_check(rec, tag, nums):
                 for i, sa in enumerate(sub):
                     if basm and i in cross: W += BASMALA; own += [(-1, 0)] * len(BASMALA)
                     w = words(*sa); W += w; own += [(i, j) for j in range(len(w))]
-                if len(W) > 150 or f1 - f0 > 170 * FPS: continue
+                if len(W) > 150 or f1 - f0 > LONG * FPS: continue
                 res = refine_repeats(em, rms, thr * loud, W, f0, f1, skip, True, garb, qm)
                 if not res:
                     if key in WATCH and any(sa in WATCH[key] for sa in sub): print("      nothing laid:", sub, f0, f1, voiced_chunks(rms, thr, f0, f1), flush=True)
@@ -1173,6 +1184,10 @@ def run_check(rec, tag, nums):
         print(f"{key}: {len(ays)} ayahs {ays[0]}-{ays[-1]}, letters off {med:.2f} (median), looked at again {len(looked)}, fixed {nfix}, still odd {[(f'{sa[0]}:{sa[1]}', d, n, h, b) for sa, d, n, h, b in still]} ({time.time() - t0:.0f}s)", flush=True)
         for sa, d, n, h, b in still[:30]:
             g = cur[sa][0]; print(f"      {sa[0]}:{sa[1]} {g} text {text(sa, cur[sa][2])[:300]} | heard {heard(g[0] - .06, g[1] + .1)[:400]} | before {heard(g[0] - 5, g[0])} | then {heard(g[1] + .1, g[1] + 4)[:30]}", flush=True)
+        if IDX and any(ent.get("b") for ent in (D[str(ays[0][0])],)):   # byte ranges of the new cuts
+            for s_, d_ in out.items():
+                for a_ in d_:
+                    if (int(s_), int(a_)) in cur: d_[a_] = list(d_[a_][:3]) + [byte_range(*IDX, d_[a_][0])]
         json.dump(out, open(f"data/parts/{rec}__fix_{tag}.json", "w"), separators=(",", ":"))
     if every: print(f"ALL {len(every)} ayahs: share of letters off, median {np.median(every):.2f} p90 {np.percentile(every, 90):.2f} p99 {np.percentile(every, 99):.2f}", flush=True)
     json.dump(out, open(f"data/parts/{rec}__fix_{tag}.json", "w"), separators=(",", ":"))
