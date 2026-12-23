@@ -575,6 +575,9 @@ def src_surah(rec, s):
     if rec == "masarawi": return f"https://cdn.mp3quran.net/audio/ahmad-masarawi/r1/{s:03d}.mp3", True      # Ahmad Isa Al-Ma'sarawi, Hafs, murattal: mp3quran moshaf 289, the recording at surahquran.com/sheikh-qari-5.html
     if rec == "sufi": return f"https://cdn.mp3quran.net/audio/abdulrasheed-sufi/r3/{s:03d}.mp3", True      # Abdul Rashid Sufi, Hafs, murattal: mp3quran moshaf 258
     if rec == "sufi_khalaf": return f"https://cdn.mp3quran.net/audio/abdulrasheed-sufi/r1/{s:03d}.mp3", True   # ... Khalaf 'an Hamzah (Kufi ayah count, like Hafs): moshaf 64, the recording at surahquran.com/sheikh-qari-65.html
+    if rec == "akhdar": return f"https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/{s:03d}.mp3", True      # Ibrahim Al-Akhdar, Hafs, murattal: mp3quran moshaf 1 (way2quran.com has the same files)
+    if rec == "ranjdar":   # Ranjdar Azad Majid, Hafs, a quick khatmah (hadr): the recording at midad.com/collection/464648; surahs 87-114 are one file (copies that split it cut Al-Fajr too early)
+        return "https://archive.org/download/quran-karim-souar--Ranjdar-azad/" + (f"Quran_S{s:03d}.mp3" if s < 87 else "Quran_S087-S114.mp3"), True
     if rec == "shaheen": return f"https://cdn.mp3quran.net/audio/ahmad-shaheen/r1/{s:03d}.mp3", True      # Ahmad Khalil Shaheen, murattal, 128 kbps
     if rec == "tablawi": return f"https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/{s:03d}.mp3", True   # Muhammad At-Tablawi, murattal, 128 kbps
     if rec == "tablawi_mjw": return f"https://cdn.mp3quran.net/audio/muhammad-tablawi/r2/{s:03d}.mp3", True   # ... mujawwad (way2quran has the same at 16 kbps)
@@ -582,6 +585,38 @@ def src_surah(rec, s):
     if os.path.exists(f"data/{rec}_src.json"):   # tilawatalharamain.com mushafs (scripts/haramain_src.py)
         u = json.load(open(f"data/{rec}_src.json"))[str(s)]["u"]; return u, "archive.org" in u   # archive.org lets browsers read byte ranges; the other hosts do not (no CORS)
     raise SystemExit("unknown reciter " + rec)
+
+SHARED = {"ranjdar": (87, 114)}   # surahs that are together in one file
+
+def shared_piece(em, s, s0, s1, rms):
+    """where surah s is in a file that holds surahs s0..s1: from the pause after the surah before it till the pause after its own last letter -> frames"""
+    hyp, hf = greedy(em); R = []; at = {}
+    for q in range(s0, s1 + 1):
+        i = len(R)
+        for a in range(1, len(QPC[q - 1]) + 1): R += list("".join(words(q, a)))
+        at[q] = (i, len(R) - 1)
+    r = edlib.align(hyp, "".join(R), mode="NW", task="path"); hi = ri = 0; fr = [None] * len(R)
+    for num, op in re.findall(r"(\d+)([=XIDM])", r["cigar"]):
+        n = int(num)
+        if op == "=":
+            if n >= 3:
+                for k in range(n): fr[ri + k] = hf[hi + k]
+            hi += n; ri += n
+        elif op in "XM": hi += n; ri += n
+        elif op == "I": hi += n
+        else: ri += n
+    def first(q): return next(f for f in fr[at[q][0]:at[q][1] + 1] if f is not None)
+    def last(q): return next(f for f in reversed(fr[at[q][0]:at[q][1] + 1]) if f is not None)
+    thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
+    def border(q):   # between surah q and the next one: the middle of the first pause of 0.12 s or more
+        f0, f1 = last(q) + 2, first(q + 1) - 2; run = 0
+        for f in range(f0, f1 + 1):
+            if f < f1 and rms[min(f, len(rms) - 1)] < thr: run += 1
+            else:
+                if run >= 6: return f - run // 2 - 1
+                run = 0
+        return min(f1, f0 + 10)
+    return (0 if s == s0 else border(s - 1)), (em.shape[0] if s == s1 else border(s)), r["editDistance"] / max(1, len(hyp))
 
 def describe(url, data):
     """how the file is encoded and whether a browser may read it (CORS, byte ranges), printed once per job"""
@@ -613,10 +648,13 @@ def run_surah(rec, tag, surahs):
             url, ranges = src_surah(rec, s); data = get(url); x = decode(data)
             if not described: describe(url, data); described = True
             em = emissions(x); N = len(QPC[s - 1]); T = em.shape[0]
-            if os.environ.get("SAVE_EM") == "1":   # for the check that follows (run_check)
+            shared = SHARED.get(rec) if rec in SHARED and SHARED[rec][0] <= s <= SHARED[rec][1] else None
+            if os.environ.get("SAVE_EM") == "1" and (not shared or s == shared[0]):   # for the check that follows (run_check)
                 os.makedirs("em", exist_ok=True); io_ = mp3_index(data) if ranges else ([], 0)
                 np.savez_compressed(f"em/{rec}_{s - 1:03d}.npz", em=np.maximum(em.numpy(), -30).round(2).astype(np.float16), rms=rms_frames(x), dur=len(x) / SR, offs=np.array(io_[0], np.int64), sr=io_[1], size=len(data))
             pieces = recited_pieces(em, s) if os.environ.get("PIECES", "1" if rec in PRAYER_FILES else "0") == "1" else [(1, N, 0, T)]
+            if shared:
+                f0, f1, off_ = shared_piece(em, s, *shared, rms_frames(x)); pieces = [(1, N, f0, f1)]; print(f"   {s} in the shared file at {f0 / FPS:.1f}-{f1 / FPS:.1f}s (letters of the whole file misheard {off_:.2f})", flush=True)
             whole = pieces == [(1, N, 0, T)]
             if not whole: print(f"   the file holds: " + ", ".join(f"ayahs {a1}-{a2} at {f0 / FPS:.0f}-{f1 / FPS:.0f}s" for a1, a2, f0, f1 in pieces)
                                 + f" (of {N} ayahs, {T / FPS:.0f}s)", flush=True)

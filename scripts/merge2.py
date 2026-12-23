@@ -21,7 +21,7 @@ def check(s, e):
         if sum(b - a for a, b in segs) < .5 * (dur - segs[0][0]): return False, "ayahs cover too little of the recording"   # after the opening (isti'adha, basmala)
         if segs[-1][1] < .6 * dur: return False, f"last ayah ends at {segs[-1][1]:.0f}s of {dur:.0f}s"
     r = sorted((g[1] - g[0]) / letters(s, i + 1) for i, g in zip(idx, segs)); med = r[len(r) // 2]
-    if not .1 <= med <= 1.2: return False, f"pace {med:.2f}s/letter"
+    if not .06 <= med <= 1.2: return False, f"pace {med:.2f}s/letter"
     odd = sum(1 for x in r if x < med / 4 or x > med * 4)
     if len(segs) >= 6 and odd > .12 * len(segs): return False, f"{odd} ayahs with odd length"
     return True, ""
