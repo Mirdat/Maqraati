@@ -1,0 +1,16 @@
+name: Play recordings in the published app
+on:
+  workflow_dispatch:
+    inputs:
+      spec: {required: true, description: "reciter:surah:from-to[:seconds] ..."}
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q playwright && python -m playwright install --with-deps chrome || python -m playwright install chrome || true
+      - env: {SPEC: "${{ inputs.spec }}"}
+        run: python3 scripts/livecheck.py $SPEC
