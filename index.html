@@ -297,8 +297,7 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
   <label class="chk"><input type="checkbox" id="rAuto"> <span class="L-en">Move to the next ayah after each recording</span><span class="L-ar">الانتقال إلى الآية التالية بعد كل تسجيل</span></label>
   <div class="fxrow"><span><span class="L-en">Voice effect</span><span class="L-ar">تحسين الصوت</span></span>
     <div class="seg" id="rFx" style="margin:0"><button data-fx="off"><span class="L-en">Off</span><span class="L-ar">بدون</span></button><button data-fx="studio"><span class="L-en">Studio</span><span class="L-ar">استوديو</span></button><button data-fx="masjid"><span class="L-en">Masjid</span><span class="L-ar">مسجد</span></button></div></div>
-  <p class="note" style="margin-top:6px"><span class="L-en">Studio adds bass, warmth and a light echo, like reciting on a good microphone. Masjid adds a deeper echo, like a mosque.</span><span class="L-ar">«استوديو» يضيف عمقًا ودفئًا وصدى خفيفًا كأنك تقرأ على ميكروفون جيد، و«مسجد» يضيف صدى أعمق كصوت المسجد.</span></p>
-  <button class="btn ghost wide" id="rRefx" style="margin-top:10px"><span class="L-en">Apply this effect to all my recordings</span><span class="L-ar">تطبيق هذا التأثير على كل تسجيلاتي</span></button>
+  <p class="note" style="margin-top:6px"><span class="L-en">Studio adds bass, warmth and a light echo, like reciting on a good microphone. Masjid adds a deeper echo, like a mosque. The effect applies to all your recordings, old and new.</span><span class="L-ar">«استوديو» يضيف عمقًا ودفئًا وصدى خفيفًا كأنك تقرأ على ميكروفون جيد، و«مسجد» يضيف صدى أعمق كصوت المسجد. ويسري التأثير على كل تسجيلاتك، القديمة والجديدة.</span></p>
   <label class="chk"><input type="checkbox" id="rClean"> <span class="L-en">Clean up each recording: reduce background noise and cut the breath and silence before and after the ayah</span><span class="L-ar">تنقية كل تسجيل: تقليل الضوضاء وحذف النَّفَس والصمت قبل الآية وبعدها</span></label>
   <div class="card howto" id="howto">
     <div class="sh"><h3><span class="L-en">How to add your recitation</span><span class="L-ar">طريقة التسجيل</span></h3></div>
@@ -445,7 +444,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-23.5";
+const APP_V="2026-12-23.6";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -497,13 +496,25 @@ try{const l=JSON.parse(localStorage.getItem("maqrati2")||"null");if(l){C={...C,.
 function saveCfg(){try{localStorage.setItem("maqrati2",JSON.stringify(C))}catch(e){}}
 
 /* ---------- storage: everything stays inside the app (IndexedDB) ---------- */
-const IDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open("maqrati2",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
-const tx=async(m,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction("f",m);const r=fn(t.objectStore("f"));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})};
-return{get:k=>tx("readonly",s=>s.get(k)).catch(()=>null),put:(k,v)=>tx("readwrite",s=>s.put(v,k)),del:k=>tx("readwrite",s=>s.delete(k)).catch(()=>{}),keys:()=>tx("readonly",s=>s.getAllKeys()).catch(()=>[]),each:fn=>tx("readonly",s=>{const r=s.openCursor();r.onsuccess=()=>{const c=r.result;if(c){fn(String(c.key),c.value);c.continue()}};return r})}})();
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+/* A phone short of memory may close the storage while the app is open. It is then opened again and the request repeated; before, nothing could be saved or played until the app was restarted. */
+const IDB=(()=>{let p=null,db=null;
+const open=()=>p||(p=new Promise((res,rej)=>{let late=false;const r=indexedDB.open("maqrati2",1),lim=setTimeout(()=>{late=true;rej(new Error("slow"))},10000);
+  r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onerror=()=>{clearTimeout(lim);rej(r.error)};
+  r.onsuccess=()=>{clearTimeout(lim);const d=r.result;if(late)return d.close();const gone=()=>{if(db===d){db=null;p=null}};d.onclose=gone;d.onversionchange=()=>{d.close();gone()};res(db=d)}}).catch(e=>{p=null;throw e}));
+const tx=async(m,fn,o)=>{for(let k=0;;k++){let d=null;try{d=await open();return await new Promise((res,rej)=>{const t=d.transaction("f",m,o),r=fn(t.objectStore("f"));t.oncomplete=()=>res(r instanceof IDBRequest?r.result:r);t.onabort=()=>rej(t.error||new Error("aborted"))})}
+  catch(e){if(k>2||/Quota|DataClone/.test(e&&e.name))throw e;if(d){try{d.close()}catch(x){}if(db===d){db=null;p=null}}await nap(80*(k+1))}}};
+/* many records in a few requests, a page at a time, so that saving never waits long */
+const pages=async(lo,hi,fn,n)=>{for(;;){const R=lo===undefined?null:hi===undefined?IDBKeyRange.lowerBound(lo,true):IDBKeyRange.bound(lo,hi,true,false);let K,V;
+  await tx("readonly",s=>{s.getAllKeys(R,n).onsuccess=e=>{K=e.target.result};s.getAll(R,n).onsuccess=e=>{V=e.target.result}});K.forEach((k,i)=>fn(String(k),V[i]));if(K.length<n)return;lo=K[K.length-1]}};
+return{read:k=>tx("readonly",s=>s.get(k)),get:k=>tx("readonly",s=>s.get(k)).catch(()=>null),put:(k,v)=>tx("readwrite",s=>s.put(v,k)),del:k=>tx("readwrite",s=>s.delete(k)).catch(()=>{}),keys:()=>tx("readonly",s=>s.getAllKeys()),
+  edit:(fn,o)=>tx("readwrite",s=>{fn(s)},o),                                              /* several changes: all of them or none */
+  drop:ks=>tx("readwrite",s=>{ks.forEach(k=>s.delete(k))}),
+  each:fn=>pages(undefined,undefined,fn,60),pre:(q,fn)=>pages(q+":",q+";",fn,200)}})();
 const Store={k:new Set(),ok:true,
-  async init(){try{(await IDB.keys()).forEach(x=>this.k.add(String(x)))}catch(e){this.ok=false}},
+  async init(){try{const K=(await IDB.keys()).map(String);this.k=new Set(K);for(const x of K)if(x.startsWith("new:"))this.k.add("me:"+x.slice(4));this.ok=true}catch(e){this.ok=false}return this.ok},
   has(rid,s,a){return this.k.has(`${rid}:${s}:${a}`)},
-  async url(rid,s,a){if(!this.has(rid,s,a))return null;const b=await IDB.get(`${rid}:${s}:${a}`);return b?URL.createObjectURL(b):null},
+  async url(rid,s,a){if(!this.has(rid,s,a))return null;const b=await IDB.get(`${rid}:${s}:${a}`);return b instanceof Blob?URL.createObjectURL(b):null},
   async put(rid,s,a,blob){await IDB.put(`${rid}:${s}:${a}`,blob);this.k.add(`${rid}:${s}:${a}`)},
   async del(rid,s,a){await IDB.del(`${rid}:${s}:${a}`);this.k.delete(`${rid}:${s}:${a}`)},
   list(rid,s){const out=[];for(let a=1;a<=N(s);a++)if(this.has(rid,s,a))out.push(a);return out},
@@ -511,7 +522,7 @@ const Store={k:new Set(),ok:true,
   total(rid){let n=0;for(const x of this.k)if(x.startsWith(rid+":"))n++;return n},
   async dropReciter(rid){for(const x of [...this.k])if(x.startsWith(rid+":")){await IDB.del(x);this.k.delete(x)}delete this.T[rid]},
   T:{},su:{},
-  async loadT(){for(const x of this.k){const m=x.match(/^(.+):T:(\d+)$/);if(m){const v=await IDB.get(x);if(v)(this.T[m[1]]||(this.T[m[1]]={}))[+m[2]]=v}}},
+  async loadT(){const R=new Set();for(const x of this.k){const m=x.match(/^(.+):T:\d+$/);if(m)R.add(m[1])}for(const r of R)await IDB.pre(r+":T",(k,v)=>{if(v)(this.T[r]||(this.T[r]={}))[+k.slice(r.length+3)]=v})},
   async putSurah(rid,s,blob,info){await IDB.put(`${rid}:S:${s}`,blob);await this.putT(rid,s,info);this.k.add(`${rid}:S:${s}`);delete this.su[`${rid}:S:${s}`]},
   async putT(rid,s,info){await IDB.put(`${rid}:T:${s}`,info);this.k.add(`${rid}:T:${s}`);(this.T[rid]||(this.T[rid]={}))[s]=info},
   hasSeg(rid,s,a){return !!this.T[rid]?.[s]?.segs?.[a-1]},
@@ -770,12 +781,12 @@ class Player{
     this.$("surah").onchange=e=>{this.S.surah=+e.target.value;this.S.from=1;this.S.to=N(this.S.surah);saveCfg();this.render()};
     if(!this.fixed)this.$("rec").onchange=e=>{this.S.reciter=e.target.value;saveCfg()};
     this.$("add").onclick=openDrawer;
-    if(this.fixed)this.$("fx2").onclick=async e=>{const b=e.target.closest("[data-fx]");if(!b||b.dataset.fx===(C.rec.fx||"studio"))return;C.rec.fx=b.dataset.fx;C.rec.fxDirty=true;saveCfg();syncFx();
+    if(this.fixed)this.$("fx2").onclick=async e=>{const b=e.target.closest("[data-fx]");if(!b||b.dataset.fx===(C.rec.fx||"studio"))return;C.rec.fx=b.dataset.fx;saveCfg();syncFx();
       const P=this.P;if(!P)return;const{s,a}=P.list[P.i],was=!A.paused,t=A.currentTime;
       const bl=await fxBlob(s,a);if(!bl||this.P!==P||P.list[P.i].s!==s||P.list[P.i].a!==a)return;
       setSrc(URL.createObjectURL(bl));await new Promise(r=>{A.addEventListener("loadedmetadata",r,{once:true});A.addEventListener("error",r,{once:true})});
       try{A.currentTime=Math.min(t,(A.duration||t+1)-.05)}catch(e){}A.playbackRate=this.S.speed;if(was)A.play().catch(()=>{})};
-    if(this.fixed)this.$("fx").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;C.rec.fx=b.dataset.fx;C.rec.fxDirty=true;saveCfg();syncFx()};
+    if(this.fixed)this.$("fx").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;C.rec.fx=b.dataset.fx;saveCfg();syncFx()};
     this.$("go").onclick=()=>this.start();
     this.$("pp").onclick=()=>this.toggle();
     this.$("close").onclick=()=>this.stop(true);
@@ -836,7 +847,7 @@ class Player{
     const r=this.rec();let u=await srcOf(r,s,a);
     if(this.P!==P)return;
     if(!u){if(++P.miss>=P.list.length){toast(T("No audio found for this range","لا يوجد صوت لهذا المقطع"));return this.stop(false)}
-      if(Date.now()-(srcOf.prepT||0)>1500&&Date.now()-(this._mt||0)>6000){this._mt=Date.now();toast(T(`Not in ${r.name}'s recording: ${sName(s)} ${a} — skipped`,`ليست في تسجيل ${r.name}: ${sName(s)} ${a} — تُخطّيت`))}
+      if(Date.now()-(srcOf.prepT||0)>1500&&Date.now()-(this._mt||0)>6000){this._mt=Date.now();toast(r.id==="me"?T(`Couldn't open your recording of ${sName(s)} ${a} — skipped`,`تعذّر فتح تسجيلك لـ ${sName(s)} ${a} — تُخطّي`):T(`Not in ${r.name}'s recording: ${sName(s)} ${a} — skipped`,`ليست في تسجيل ${r.name}: ${sName(s)} ${a} — تُخطّيت`))}
       return this.advance()}
     clearInterval(segT);this.wt=null;this.wr=null;this.hlKey=null;
     if(typeof u==="object"&&u.b){const bu=await rangeSeg(u);if(this.P!==P)return;if(bu)u=bu}
@@ -854,7 +865,9 @@ class Player{
     if(d<.05){P.ending=false;return this.after()}
     /* the pause is played as silence, so the phone keeps the app running in the background */
     P.gap=true;P.ending=false;SIL.src=silentUrl(d);SIL.onended=()=>{if(this.P===P)this.gapDone()};SIL.play().catch(()=>{P.t=setTimeout(()=>{P.gap=false;this.after()},d*1000)})}
-  prefetch(){const P=this.P,nx=P&&P.list[P.i+1],r=this.rec();if(!nx||!r||r.type!=="json"||IN_ART)return;
+  prefetch(){const P=this.P,nx=P&&P.list[P.i+1],r=this.rec();if(!nx||!r)return;
+    if(r.id==="me"){fxBlob(nx.s,nx.a).catch(()=>{});return}      /* the effect of the next ayah is made while this one plays: no wait between ayahs */
+    if(r.type!=="json"||IN_ART)return;
     srcOf(r,nx.s,nx.a).then(u=>{if(u&&typeof u==="object"&&u.b)rangeBlob(u.u,u.b[0],u.b[1])}).catch(()=>{})}
   gapDone(){const P=this.P;if(!P||!P.gap)return;P.gap=false;this.after()}
   after(){const P=this.P;if(!P)return;if(this.S.repAyah===0||P.ar<this.S.repAyah){P.ar++;this.chips();
@@ -1019,7 +1032,7 @@ async function dlBytes(r){C.dlb=C.dlb||{};if(r.type!=="json"&&C.dlb[r.id]!=null)
   const seen=new Set();for(const s of offList(r.id))for(const f of await offFiles(r,s)){if(seen.has(f.u))continue;seen.add(f.u);if(f.sz){n+=f.sz;continue}const m=await cache.match(f.u,{ignoreVary:true});if(m)n+=(await m.blob()).size}
   C.dlb[r.id]=n;saveCfg();return n}
 async function storCount(){const o={rec:0,recN:0,own:0,dl:[],asr:0,app:0};
-  await IDB.each((k,v)=>{const z=v instanceof Blob?v.size:0;if(/^(me|meo|mefx:\w+):\d+:\d+$/.test(k)){o.rec+=z;if(/^me:/.test(k))o.recN++}else o.own+=z});
+  await IDB.each((k,v)=>{const z=v instanceof Blob?v.size:v&&v.b instanceof Blob?v.b.size:0;if(/^(me|meo|new|mefx:\w+):\d+:\d+$/.test(k))o.rec+=z;else o.own+=z});o.recN=Store.total("me");
   if(offOK()){for(const r of reciters())if(offList(r.id).length)o.dl.push({r,n:offList(r.id).length,b:await dlBytes(r)});
     for(const name of await caches.keys()){if(name===OFFC)continue;const c=await caches.open(name);let n=0;for(const q of await c.keys()){const m=await c.match(q);if(m&&m.type!=="opaque")n+=(await m.blob()).size}if(name==="maqrati-asr")o.asr+=n;else o.app+=n}}
   return o}
@@ -1184,18 +1197,18 @@ $("revList").onclick=async e=>{const b=e.target.closest("[data-pa]");if(!b)retur
 $("revClose").onclick=()=>{$("revCard").classList.add("hidden");A2.pause()};
 
 /* ---------- record tab ---------- */
-let stream=null,mr=null,chunks=[],tick=null,an=null,raf=0;
+let stream=null,mr=null,tick=null,raf=0,meterAC=null,micT=null,recWait=false,waitT=null;
+const recOn=()=>!!mr&&mr.state==="recording";
 function recInit(){
   $("t-record").appendChild($("tplRecord").content.cloneNode(true));
   const R=$("rRange");
   R.querySelector('[data-r="surah"]').innerHTML=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${esc(T(x[1],x[0]))}</option>`).join("");
-  R.querySelector('[data-r="surah"]').onchange=e=>{const s=+e.target.value;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged()};
-  {const inp=R.querySelector('[data-k="ayah"]'),setA=v=>{C.rec.a=Math.min(N(C.rec.s),Math.max(1,v|0||1));saveCfg();recShow()};
+  R.querySelector('[data-r="surah"]').onchange=e=>{if(recHold())return recShow();const s=+e.target.value;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged()};
+  {const inp=R.querySelector('[data-k="ayah"]'),setA=v=>{if(recHold())return recShow();C.rec.a=Math.min(N(C.rec.s),Math.max(1,v|0||1));saveCfg();recShow()};
    inp.onfocus=()=>inp.select();inp.onchange=()=>{inp.blur();setA(+inp.value)}}
   $("rPrev").onclick=()=>moveRec(-1);$("rNext").onclick=()=>moveRec(1);
   $("rAuto").checked=C.rec.auto;$("rClean").checked=C.rec.clean!==false;
-  const fxShow=()=>$("rFx").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")));fxShow();
-  $("rRefx").onclick=()=>refxAll();
+  syncFx();
   $("rFx").onclick=e=>{const b=e.target.closest("[data-fx]");if(b){C.rec.fx=b.dataset.fx;saveCfg();syncFx()}};$("rClean").onchange=e=>{C.rec.clean=e.target.checked;saveCfg()};$("rAuto").onchange=e=>{C.rec.auto=e.target.checked;saveCfg()};
   if(!CAN_MIC){$("recLbl").textContent=T("Import","استيراد");$("recBtn").querySelector("svg").outerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';$("rPick").classList.add("hidden")}else $("howto").classList.add("hidden");
   $("recBtn").onclick=recPress;
@@ -1203,14 +1216,19 @@ function recInit(){
   $("surahProg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;const s=+b.dataset.s;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged();tab("record")};
   $("pFilter").onclick=e=>{const b=e.target.closest("[data-f]");if(b){pf=b.dataset.f;renderProgress()}};
   $("rPick").onclick=()=>$("pickIn").click();
-  $("rMine").onclick=async()=>{const u=await Store.url("me",C.rec.s,C.rec.a);if(!u)return;if(active)active.stop(false);const{s,a}=C.rec;clearTimeout(refT);clearInterval(segT2);A2.onended=null;A2._o=0;A2._hold=0;A2.muted=false;A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")));recHl(s,a,await ASRX.times(s,a))};
-  $("rRef").onclick=async()=>{const r=reciters().find(x=>x.id===C.listen.reciter)||reciters()[0];if(!r)return toast(T("Add a reciter in the menu to compare","أضف قارئًا من القائمة للمقارنة"));const u=await srcOf(r,C.rec.s,C.rec.a);if(!u)return toast(T(`${r.name} has no file for this ayah`,`لا يوجد ملف لهذه الآية عند ${r.name}`));if(active)active.stop(false);const{s,a}=C.rec;refPlay(u);const w=typeof u==="object"?(u.r&&u.r.length?u.r:u.w):await wordTimes(r,s,a);recHl(s,a,w&&w.length?(Array.isArray(w[0])?w:w.map((t,i)=>[t,i])):null)};
-  $("rDel").onclick=async()=>{const b=$("rDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("Tap again to delete","اضغط مرة أخرى للحذف");return}b.dataset.sure="";b.textContent=T("Delete","حذف");await Store.del("me",C.rec.s,C.rec.a);IDB.del(`meo:${C.rec.s}:${C.rec.a}`);ASRX.drop(C.rec.s,C.rec.a);fxDrop(C.rec.s,C.rec.a);toast(T("Recording deleted","حُذف التسجيل"));recShow()};
-  $("rChips").onclick=e=>{const b=e.target.closest("button");if(b){C.rec.s=+b.dataset.s;C.rec.a=+b.dataset.a;saveCfg();recShow()}};
+  $("rMine").onclick=async()=>{const{s,a}=C.rec,b=$("rMine");if(recOn()||b.dataset.w||!Store.has("me",s,a))return;b.dataset.w="1";refStop();if(active)active.stop(false);micOff();
+    if(SAVE.has(s,a)){$("recState").textContent=T("Cleaning up…","جارٍ التنقية…");$("recState").className="recstate"}
+    let bl=null;try{bl=await fxBlob(s,a)}catch(e){}delete b.dataset.w;if(C.rec.s!==s||C.rec.a!==a||recOn())return;recStat();
+    if(!bl)return toast(T("Couldn't open this recording. Try again.","تعذّر فتح هذا التسجيل. حاول مرة أخرى."));
+    refStop();A2._o=0;A2._hold=0;A2.muted=false;A2.src=mineUrl=URL.createObjectURL(bl);A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")));recHl(s,a,await ASRX.times(s,a))};
+  $("rRef").onclick=async()=>{const r=reciters().find(x=>x.id===C.listen.reciter)||reciters()[0];if(!r)return toast(T("Add a reciter in the menu to compare","أضف قارئًا من القائمة للمقارنة"));const u=await srcOf(r,C.rec.s,C.rec.a);if(!u)return toast(T(`${r.name} has no file for this ayah`,`لا يوجد ملف لهذه الآية عند ${r.name}`));if(recOn())return;if(active)active.stop(false);micOff();const{s,a}=C.rec;refPlay(u);const w=typeof u==="object"?(u.r&&u.r.length?u.r:u.w):await wordTimes(r,s,a);recHl(s,a,w&&w.length?(Array.isArray(w[0])?w:w.map((t,i)=>[t,i])):null)};
+  $("rDel").onclick=async()=>{const b=$("rDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("Tap again to delete","اضغط مرة أخرى للحذف");return}b.dataset.sure="";b.textContent=T("Delete","حذف");refStop();try{await recDelete(C.rec.s,C.rec.a);toast(T("Recording deleted","حُذف التسجيل"))}catch(e){toast(T("Couldn't delete. Try again.","تعذّر الحذف. حاول مرة أخرى."))}recShow()};
+  $("rChips").onclick=e=>{const b=e.target.closest("button");if(b&&!recHold()){C.rec.s=+b.dataset.s;C.rec.a=+b.dataset.a;saveCfg();recShow()}};
   $("rGo").onclick=()=>{const s=C.rec.surah,l=Store.list("me",s);if(!l.length)return;Object.assign(C.voice,{mode:"surah",surah:s,from:l[0],to:l[l.length-1]});saveCfg();tab("voice")};
 }
-let refT=null;
-async function refPlay(u){clearTimeout(refT);clearInterval(segT2);A2.onended=null;
+let refT=null,mineUrl=null;
+function refStop(){clearTimeout(refT);clearInterval(segT2);A2.onended=null;A2.pause();recHlStop();if(mineUrl){const u=mineUrl;mineUrl=null;if(A2.src===u)A2.removeAttribute("src");URL.revokeObjectURL(u)}}
+async function refPlay(u){refStop();
   if(typeof u==="object"){await loadAt(A2,u.u,u.st,u);A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")));watchSeg(A2,u.en,()=>{},2);return}
   A2._o=0;A2._hold=0;A2.muted=false;A2.src=u;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")))}
 function recList(){const S=C.rec;
@@ -1218,32 +1236,40 @@ function recList(){const S=C.rec;
   if(S.mode==="juz")return JUZ[S.juz].slice();
   let l=[];for(let p=S.pf;p<=S.pt;p++)l=l.concat(PAGES[p]);return l}
 const recIdx=()=>recList().findIndex(x=>x.s===C.rec.s&&x.a===C.rec.a);
-function rangeChanged(){const L=recList();const first=L.find(x=>!Store.has("me",x.s,x.a))||L[0];if(first){C.rec.s=first.s;C.rec.a=first.a}saveCfg();recShow()}
-function moveRec(d){const L=recList();let i=recIdx();i=Math.max(0,Math.min(L.length-1,(i<0?0:i)+d));C.rec.s=L[i].s;C.rec.a=L[i].a;saveCfg();recShow()}
+/* the ayah stays put while the microphone is open, so a recording never lands on another ayah */
+function recHold(){if(!recOn())return false;toast(T("Stop the recording first","أوقف التسجيل أولًا"));return true}
+function rangeChanged(){if(recHold())return recShow();const L=recList();const first=L.find(x=>!Store.has("me",x.s,x.a))||L[0];if(first){C.rec.s=first.s;C.rec.a=first.a}saveCfg();recShow()}
+function moveRec(d){if(recHold())return;const L=recList();let i=recIdx();i=Math.max(0,Math.min(L.length-1,(i<0?0:i)+d));C.rec.s=L[i].s;C.rec.a=L[i].a;saveCfg();recShow()}
 function recNextAfterSave(){const L=recList(),i=recIdx();if(i>=0&&i<L.length-1){C.rec.s=L[i+1].s;C.rec.a=L[i+1].a}}
 async function recShow(){
-  if(C.rec.fxDirty&&!refxBusy&&!(active&&active.P&&active.P.on)){C.rec.fxDirty=false;saveCfg();refxAll(null,true)}
-  Object.assign(C.rec,{mode:"surah",from:1,to:N(C.rec.surah)});
+  if(!recOn())Object.assign(C.rec,{mode:"surah",from:1,to:N(C.rec.surah)});
   if(recIdx()<0){const L=recList();if(L.length){C.rec.s=L[0].s;C.rec.a=L[0].a}}
   const s=C.rec.s,a=C.rec.a,R=$("rRange");
   R.querySelector('[data-r="surah"]').value=C.rec.surah;R.querySelector('[data-k="ayah"]').value=a;$("rcS").textContent=T(`${s}. ${Q.s[s-1][1]}`,`سورة ${Q.s[s-1][0]}`);
-  const L=recList(),i=recIdx(),recd=L.filter(x=>Store.has("me",x.s,x.a));
+  const L=recList(),i=recIdx();
   $("rPos").textContent=T(`of ${L.length}`,`من ${L.length}`);
   $("rPrev").disabled=i<=0;$("rNext").disabled=i>=L.length-1;
   $("rMeta").textContent=`${s}:${a} · ${T("Page","صفحة")} ${Q.p[s-1][a-1]}`;$("rName").textContent="سورة "+Q.s[s-1][0];
-  const has=Store.has("me",s,a);recHlStop();
+  recHlStop();
   renderAyah($("rText"),s,a).then(()=>{if(C.rec.s===s&&C.rec.a===a&&Store.has("me",s,a))markBad($("rText"),s,a)});ASRX.box();
-  $("rMine").disabled=!has;$("rDel").disabled=!has;$("rDel").dataset.sure="";$("rDel").textContent=T("Delete","حذف");
-  if(!(mr&&mr.state==="recording")&&CAN_MIC)$("recLbl").textContent=has?T("Re-record","إعادة التسجيل"):T("Record","تسجيل");
-  if(!(mr&&mr.state==="recording")){const nb=has?ASRX.nbad(s,a):0;$("recState").textContent=has?(nb?T(`Recorded · ${nb} word(s) to check`,`مسجَّلة · ${nb===1?"كلمة":nb===2?"كلمتان":nb+" كلمات"} للمراجعة`):T("✓ Recorded","✓ مسجَّلة")):(CAN_MIC?T("Tap to record","اضغط للتسجيل"):T("Tap Import and pick the recording for this ayah","اضغط استيراد واختر تسجيل هذه الآية"));$("recState").className="recstate"+(nb?" chk":has?" ok":"")}
+  $("rDel").dataset.sure="";$("rDel").textContent=T("Delete","حذف");recStat();
+}
+/* the state of this ayah and the list of recorded ayahs, without drawing the ayah again */
+function recStat(){const s=C.rec.s,a=C.rec.a,L=recList(),recd=L.filter(x=>Store.has("me",x.s,x.a)),has=Store.has("me",s,a);
+  $("rMine").disabled=!has;$("rDel").disabled=!has;
+  if(!recOn()&&CAN_MIC)$("recLbl").textContent=has?T("Re-record","إعادة التسجيل"):T("Record","تسجيل");
+  const st=$("recState");st.onclick=null;
+  if(!recOn()){const nb=has?ASRX.nbad(s,a):0;
+    if(SAVE.lost){const l=SAVE.lost;st.textContent=(l.full?T("The phone's storage is full. Free some space, then tap here to save the recording of","ذاكرة الهاتف ممتلئة. أفرغ بعض المساحة ثم اضغط هنا لحفظ تسجيل"):T("Not saved yet. Tap here to save the recording of","لم يُحفظ بعد. اضغط هنا لحفظ تسجيل"))+` ${l.s}:${l.a}`;st.className="recstate chk";st.onclick=()=>{SAVE.lost=null;saveRec(l.blob,l.s,l.a)}}
+    else{st.textContent=has?(SAVE.has(s,a)?T("✓ Recorded · cleaning up…","✓ مسجَّلة · جارٍ التنقية…"):nb?T(`Recorded · ${nb} word(s) to check`,`مسجَّلة · ${nb===1?"كلمة":nb===2?"كلمتان":nb+" كلمات"} للمراجعة`):T("✓ Recorded","✓ مسجَّلة")):(CAN_MIC?T("Tap to record","اضغط للتسجيل"):T("Tap Import and pick the recording for this ayah","اضغط استيراد واختر تسجيل هذه الآية"));st.className="recstate"+(nb?" chk":has?" ok":"")}}
   const multi=new Set(L.map(x=>x.s)).size>1;
   $("rChips").innerHTML=recd.length?recd.map(x=>`<button data-s="${x.s}" data-a="${x.a}" class="${x.s===s&&x.a===a?"cur":""}${ASRX.nbad(x.s,x.a)?" rv":""}">${multi?x.s+":":""}${x.a}</button>`).join(""):`<span class="note" style="margin:0">${T("Nothing yet.","لا شيء بعد.")}</span>`;
   $("rGo").disabled=!recd.length;
 }
 let pf="started";
 function renderProgress(){
-  let done=0,full=0,going=0;const rows=[];
-  for(let s=1;s<=114;s++){const n=Store.count("me",s);done+=n;if(n===N(s))full++;else if(n)going++;
+  let done=0,full=0,going=0;const rows=[],cnt=new Array(115).fill(0);for(const k of Store.k)if(k.startsWith("me:"))cnt[+k.slice(3,k.indexOf(":",3))]++;
+  for(let s=1;s<=114;s++){const n=cnt[s];done+=n;if(n===N(s))full++;else if(n)going++;
     if(pf==="all"||(pf==="juz30"&&s>=78)||(pf==="started"&&n))rows.push([s,n])}
   const f=done/6236;$("pArc").setAttribute("stroke-dashoffset",326.7*(1-f));
   $("pPct").textContent=(f*100).toFixed(done&&f<.01?2:done&&f<.1?1:0)+"%";
@@ -1253,16 +1279,25 @@ function renderProgress(){
 }
 /* ---------- the listener: hears your own recordings on the phone, times every word, marks words to check ---------- */
 const CAN_ASR=!IN_ART&&"caches"in window&&typeof Worker!=="undefined"&&typeof WebAssembly==="object"&&typeof BigInt64Array!=="undefined";
-const ASRX={W:null,mem:{},have:false,dl:-1,q:[],cur:null,total:0,doneN:0,idle:0,wait:{},id:0,
-  async init(){try{for(const k of[...Store.k]){const m=/^mw:(\d+):(\d+)$/.exec(k);if(m){const v=await IDB.get(k);if(v&&v.v>=1)this.mem[m[1]+":"+m[2]]=v}}}catch(e){}
+/* A heavy job that was cut off because the phone closed the app is not started over and over at every opening. */
+const GUARD={g:{},cur:new Set(),
+  init(){try{this.g=JSON.parse(localStorage.getItem("maqrati-busy")||"{}")||{}}catch(e){}document.addEventListener("visibilitychange",()=>{for(const id of this.cur)this.add(id,document.hidden?-1:1)})},
+  add(id,d){const n=(this.g[id]||0)+d;if(n>0)this.g[id]=n;else delete this.g[id];try{localStorage.setItem("maqrati-busy",JSON.stringify(this.g))}catch(e){}return n},
+  on(id){this.cur.add(id);return document.hidden?this.n(id)+1:this.add(id,1)},off(id){this.cur.delete(id);if(this.g[id])this.add(id,-this.g[id])},n(id){return this.g[id]||0},
+  cut(c){return Object.keys(this.g).some(k=>k[0]===c)}};
+const ASRX={W:null,mem:{},have:false,dl:-1,q:[],cur:null,total:0,doneN:0,idle:0,wait:{},id:0,gone:new Set(),
+  async init(){const slow=GUARD.cut("l");
+    try{await IDB.pre("mw",(k,v)=>{const id=k.slice(3);if(v&&v.v>=1&&!this.mem[id]&&!this.gone.has(id))this.mem[id]=v})}catch(e){}
+    if(!$("t-record").classList.contains("hidden")&&!recOn())recShow();
     if(!CAN_ASR)return;try{const c=await caches.open("maqrati-asr");const n=(await c.keys()).filter(r=>/model\.onnx\.0\d$/.test(r.url)).length;this.have=n>=3;this.part=n}catch(e){}
-    if(this.have)setTimeout(()=>this.old(),3000)},
+    if(!$("t-record").classList.contains("hidden"))this.box();
+    if(this.have)setTimeout(()=>this.old(),slow?9e4:12e3)},      /* the listener needs much memory: the app opens first */
   get(s,a){return this.mem[s+":"+a]||null},
   nbad(s,a){const r=this.get(s,a);return r&&r.clear?Object.keys(r.bad).length:0},
   async times(s,a){const r=this.get(s,a);return r&&r.ev&&r.ev.length?r.ev:null},
-  drop(s,a){delete this.mem[s+":"+a];IDB.del(`mw:${s}:${a}`);Store.k.delete(`mw:${s}:${a}`)},
+  drop(s,a){const id=s+":"+a;this.gone.add(id);delete this.mem[id];if(this.cur&&this.cur.s===s&&this.cur.a===a)this.cur.void=true;this.q=this.q.filter(x=>x.s!==s||x.a!==a);IDB.del("mw:"+id);Store.k.delete("mw:"+id)},
   /* recordings made before the listener was there (or by an older version of it) */
-  old(){let n=0;for(const k of Store.k){const m=/^me:(\d+):(\d+)$/.exec(k);if(m&&!this.mem[m[1]+":"+m[2]]&&this.add(+m[1],+m[2],true))n++}return n},
+  old(){let n=0;for(const k of Store.k){const m=/^me:(\d+):(\d+)$/.exec(k);if(m&&!this.mem[m[1]+":"+m[2]]&&!SAVE.has(m[1],m[2])&&GUARD.n("l"+m[1]+":"+m[2])<3&&this.add(+m[1],+m[2],true))n++}return n},
   add(s,a,back){if(!CAN_ASR||!this.have)return false;if(this.cur&&this.cur.s===s&&this.cur.a===a){this.cur.again=true;return false}this.q=this.q.filter(x=>x.s!==s||x.a!==a);
     if(back)this.q.push({s,a,back});else this.q.unshift({s,a});if(!this.cur){this.total=this.q.length;this.doneN=0}else this.total=this.doneN+1+this.q.length;this.run();return true},
   worker(){if(this.W)return this.W;const w=this.W=new Worker("asr/worker.js");
@@ -1274,15 +1309,15 @@ const ASRX={W:null,mem:{},have:false,dl:-1,q:[],cur:null,total:0,doneN:0,idle:0,
     catch(e){this.dl=-1;this.kill();this.err=navigator.onLine?T("The download stopped. Tap to continue.","توقّف التنزيل. اضغط للمتابعة."):T("No internet. Try again when you are online.","لا يوجد إنترنت. حاول عند الاتصال.")}this.box()},
   sleep(){clearTimeout(this.idle);this.idle=setTimeout(()=>{if(!this.cur&&!this.q.length&&this.dl<0)this.kill()},45000)},
   async run(){if(this.cur||!this.q.length)return;
-    if(mr&&mr.state==="recording"){setTimeout(()=>this.run(),1500);return}      /* do not slow the phone down while recording */
-    const j=this.cur=this.q.shift(),{s,a}=j;this.box();
-    try{const b=await IDB.get(`meo:${s}:${a}`)||await IDB.get(`me:${s}:${a}`);
+    if(recOn()||SAVE.busy()){clearTimeout(this.later);this.later=setTimeout(()=>this.run(),1500);return}      /* do not slow the phone down while recording or saving */
+    const j=this.cur=this.q.shift(),{s,a}=j,gid="l"+s+":"+a;GUARD.on(gid);this.box();
+    try{const b=await master(s,a);
       if(b){const{y}=await decode(b,16000),x=new Float32Array(y),id="r"+(++this.id);const r=await this.ask({t:"go",id,x,text:Q.t[s-1][a-1],s,a},id,[x.buffer]);
-        if(!j.again&&Store.has("me",s,a)){this.mem[s+":"+a]=r;await IDB.put(`mw:${s}:${a}`,r);Store.k.add(`mw:${s}:${a}`);this.fails=0;
-          const n=this.nbad(s,a),here=C.rec.s===s&&C.rec.a===a;if(here)recShow();else if(!j.back)toast(!r.clear?T(`${sName(s)} ${a}: not heard clearly`,`${sName(s)} ${a}: لم تُسمع القراءة بوضوح`):n?T(`${sName(s)} ${a}: ${n} word(s) to check`,`${sName(s)} ${a}: ${n===1?"كلمة تحتاج":n===2?"كلمتان تحتاجان":n+" كلمات تحتاج"} إلى مراجعة`):T(`${sName(s)} ${a}: ✓`,`${sName(s)} ${a}: ✓`));
+        if(!j.again&&!j.void&&Store.has("me",s,a)){this.mem[s+":"+a]=r;await IDB.put(`mw:${s}:${a}`,r);Store.k.add(`mw:${s}:${a}`);this.fails=0;
+          const n=this.nbad(s,a),here=C.rec.s===s&&C.rec.a===a;if(here){if(!recOn())recShow()}else if(recOn()){}else if(!j.back)toast(!r.clear?T(`${sName(s)} ${a}: not heard clearly`,`${sName(s)} ${a}: لم تُسمع القراءة بوضوح`):n?T(`${sName(s)} ${a}: ${n} word(s) to check`,`${sName(s)} ${a}: ${n===1?"كلمة تحتاج":n===2?"كلمتان تحتاجان":n+" كلمات تحتاج"} إلى مراجعة`):T(`${sName(s)} ${a}: ✓`,`${sName(s)} ${a}: ✓`));
           if(active&&active.fixed&&active.P&&active.P.list[active.P.i]&&active.P.list[active.P.i].s===s&&active.P.list[active.P.i].a===a){active.wr=r.ev;active.wt=null;active.hlKey=null;markBad(active.$("verse"),s,a)}}}}
     catch(e){this.kill();if(String(e.message)==="nomodel"){this.have=false;this.q=[]}else if((this.fails=(this.fails||0)+1)>=3)this.q=[]}
-    this.cur=null;this.doneN++;if(j.again)this.add(s,a);this.box();if(this.q.length)setTimeout(()=>this.run(),30);else this.sleep()},
+    GUARD.off(gid);this.cur=null;this.doneN++;if(j.again&&Store.has("me",s,a))this.add(s,a);this.box();if(this.q.length)setTimeout(()=>this.run(),30);else this.sleep()},
   /* what the record tab says under the ayah */
   box(){const el=$("asrBox");if(!el)return;if(!CAN_ASR){el.innerHTML="";return}
     const{s,a}=C.rec,r=this.get(s,a),has=Store.has("me",s,a);
@@ -1297,7 +1332,7 @@ const ASRX={W:null,mem:{},have:false,dl:-1,q:[],cur:null,total:0,doneN:0,idle:0,
       h+=`<p class="note" style="text-align:center;margin-top:2px">${T("An automatic hint. It does not replace your teacher.","تنبيه آلي لا يُغني عن المعلّم.")}</p>`}
     if(this.cur&&this.total>1&&!(here&&this.total<2))h+=`<p class="note" style="text-align:center">${T(`Checking your recordings: ${Math.min(this.total,this.doneN+1)} of ${this.total}`,`مراجعة تسجيلاتك: ${Math.min(this.total,this.doneN+1)} من ${this.total}`)}</p>`;
     else if(has&&!r&&!here)h=`<button class="btn ghost wide" data-chk style="margin-top:12px">${T("Check this recording","راجع هذا التسجيل")}</button>`;
-    el.innerHTML=h;const cb=el.querySelector("[data-chk]");if(cb)cb.onclick=()=>{this.fails=0;this.add(s,a)}}
+    el.innerHTML=h;const cb=el.querySelector("[data-chk]");if(cb)cb.onclick=()=>{this.fails=0;GUARD.off("l"+s+":"+a);this.add(s,a)}}
 };
 /* red words: from the last time each word was read, so a word you went back and corrected is not marked */
 function markBad(box,s,a){const r=ASRX.get(s,a),els=wordEls(box,s,a);els.forEach(e=>e.classList.remove("bad"));if(!r||!r.clear||!els.length)return;
@@ -1344,38 +1379,56 @@ async function pack(blob){try{if(!blob||!/wav/.test(blob.type)||!(await canPack(
 /* recordings made before: one by one, only while the app is not busy */
 const PACK={run:false,d:0,n:0,
   async all(){if(this.run||C.packed||!(await canPack()))return;const ks=[...Store.k].filter(k=>/^(me|meo|mefx:\w+):\d+:\d+$/.test(k));this.run=true;this.d=0;this.n=ks.length;let left=0;
-    for(const k of ks){while(mr&&mr.state==="recording"||refxBusy||ASRX.cur||active&&active.P&&!A.paused)await new Promise(r=>setTimeout(r,2000));
+    for(const k of ks){while(recOn()||SAVE.busy()||ASRX.cur||active&&active.P&&!A.paused)await new Promise(r=>setTimeout(r,2000));
       try{const b=await IDB.get(k);if(b instanceof Blob&&/wav/.test(b.type)){const o=await pack(b);if(o===b)left++;else{const now=await IDB.get(k);if(now&&now.size===b.size&&now.type===b.type)await IDB.put(k,o)}}}catch(e){left++}
       this.d++;if(!$("t-progress").classList.contains("hidden")){const el=$("pPack");if(el)el.textContent=this.text()}await new Promise(r=>setTimeout(r,60))}
-    this.run=false;if(!left){C.packed=1;saveCfg()}for(const k in fxMem)delete fxMem[k];if(ks.length&&!$("t-progress").classList.contains("hidden"))storShow()},
+    this.run=false;if(!left){C.packed=1;saveCfg()}fxMem.clear();if(ks.length&&!$("t-progress").classList.contains("hidden"))storShow()},
   text(){return T(`Making your recordings smaller: ${this.d} of ${this.n}`,`جارٍ تصغير تسجيلاتك: ${this.d} من ${this.n}`)}};
 /* ---------- recording clean-up: filter, noise gate, trim breath/silence, normalise ---------- */
 async function decode(blob,SR=22050){const buf=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer());return{y:buf.getChannelData(0),SR}}
-async function applyFx(blob){const fx=C.rec.fx||"studio";if(fx==="off")return blob;try{const r=await decode(blob);return wavBlob(await voiceFx(r.y,r.SR,fx),r.SR)}catch(e){return blob}}
-async function prepRec(blob){
-  let orig=blob;if(C.rec.clean!==false){try{const r=await cleanAudio(blob);if(r)orig=wavBlob(r.y,r.SR)}catch(e){}}
-  return{orig,out:await applyFx(orig)}}
-async function putRec(s,a,blob){await fxDrop(s,a);const p=await prepRec(blob),o=await pack(p.orig);await IDB.put(`meo:${s}:${a}`,o);await Store.put("me",s,a,p.out===p.orig?o:await pack(p.out));ASRX.drop(s,a);ASRX.add(s,a)}
-let refxBusy=false;
+async function applyFx(blob,fx){if(fx==="off")return blob;const r=await decode(blob);return wavBlob(await voiceFx(r.y,r.SR,fx),r.SR)}
 function syncFx(){document.querySelectorAll("[data-fx]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.fx===(C.rec.fx||"studio")))}
-const fxMem={};
-async function fxBlob(s,a,fx=C.rec.fx||"studio"){
-  const o=await IDB.get(`meo:${s}:${a}`)||await IDB.get(`me:${s}:${a}`);if(!o)return null;if(fx==="off")return o;
-  const k=`mefx:${fx}:${s}:${a}`;if(fxMem[k])return fxMem[k];
-  let b=await IDB.get(k);if(!b){b=await pack(await applyFx(o));IDB.put(k,b).catch(()=>{});Store.k.add(k)}
-  return fxMem[k]=b}
-async function fxDrop(s,a){for(const fx of ["studio","masjid"]){const k=`mefx:${fx}:${s}:${a}`;delete fxMem[k];await IDB.del(k);Store.k.delete(k)}}
-let refxAgain=false;
-async function refxAll(msgEl,quiet){if(quiet&&refxBusy){refxAgain=true;return}
-  const keys=[...Store.k].filter(k=>/^me:\d+:\d+$/.test(k));if(!keys.length){if(msgEl)msgEl.textContent="";return toast(T("No recordings yet","لا توجد تسجيلات بعد"))}
-  if(refxBusy)return;refxBusy=true;if(!quiet&&active&&!active.fixed)active.stop(false);
-  const b=$("rRefx");b.disabled=true;let n=0;
-  for(const k of keys){const[,s,a]=k.split(":");const m=T(`Applying… ${++n} of ${keys.length}`,`جارٍ التطبيق… ${n} من ${keys.length}`);b.textContent=m;if(msgEl)msgEl.textContent=m;
-    let src=await IDB.get(`meo:${s}:${a}`);if(!src){src=await IDB.get(k);if(!src)continue;await IDB.put(`meo:${s}:${a}`,src)}
-    await IDB.put(k,await pack(await applyFx(src)))}
-  b.disabled=false;refxBusy=false;if(msgEl)msgEl.textContent="";b.innerHTML=T("Apply this effect to all my recordings","تطبيق هذا التأثير على كل تسجيلاتي");
-  if(!quiet)toast(T(`Done — ${keys.length} recordings updated`,`تمّ — حُدّث ${keys.length} تسجيل`));
-  if(refxAgain){refxAgain=false;refxAll(null,true)}}
+const FXS=["studio","masjid"];
+/* the clean recording without an effect */
+async function master(s,a){const id=s+":"+a;for(const k of["meo:","me:"]){const b=await IDB.get(k+id);if(b instanceof Blob)return b}const v=await IDB.get("new:"+id);return v&&v.b instanceof Blob?v.b:null}
+/* A recording is kept the moment you stop. Cleaning, effect and compression follow one by one, never while the microphone is open,
+   and take its place in one step: an ayah always has either its old recording or its new one, also if the phone closes the app. */
+const SAVE={q:[],cur:null,w:{},ver:{},lost:null,
+  has(s,a){return Store.k.has(`new:${s}:${a}`)},busy(){return !!this.cur||this.q.length>0},
+  async add(s,a,blob){const id=s+":"+a,v={b:blob,t:Date.now()+Math.random(),clean:C.rec.clean!==false};
+    await IDB.edit(st=>st.put(v,"new:"+id),{durability:"strict"});this.ver[id]=(this.ver[id]||0)+1;Store.k.add("new:"+id);Store.k.add("me:"+id);fxForget(id);ASRX.drop(s,a);
+    this.q=this.q.filter(x=>x!==id);this.q.push(id);this.run()},
+  resume(){for(const k of Store.k)if(k.startsWith("new:")&&!this.q.includes(k.slice(4)))this.q.push(k.slice(4));this.run()},
+  /* wanted now (to be played): it goes first */
+  now(s,a){const id=s+":"+a;if(!this.has(s,a))return Promise.resolve();return new Promise(r=>{(this.w[id]=this.w[id]||[]).push(r);if(this.cur!==id){this.q=this.q.filter(x=>x!==id);this.q.unshift(id)}this.run()})},
+  async run(){if(this.cur)return;while(this.q.length){const id=this.cur=this.q.shift();try{await this.one(id)}catch(e){}this.cur=null;
+      if(!this.q.includes(id)){(this.w[id]||[]).forEach(r=>r());delete this.w[id]}
+      const[s,a]=id.split(":");if(!recOn()&&!$("t-record").classList.contains("hidden")&&C.rec.s==s&&C.rec.a==a)recStat()}},
+  async one(id){const key="new:"+id,v=await IDB.read(key);if(!v||!(v.b instanceof Blob)){Store.k.delete(key);return}
+    const quiet=async()=>{while(recOn())await nap(300)},fx=C.rec.fx||"studio";let w=v.b,p=null;await quiet();const n=GUARD.on("s"+id);
+    try{if(n<3){                                                      /* closed twice in the middle of this one: keep it as it was recorded */
+        if(v.clean)try{const r=await cleanAudio(v.b);if(r)w=wavBlob(r.y,r.SR)}catch(e){}
+        await quiet();if(fx!=="off")try{p=await applyFx(w,fx);await quiet();p=await pack(p)}catch(e){p=null}
+        await quiet();w=await pack(w)}
+      let ok=false;await IDB.edit(st=>{ok=false;const g=st.get(key);g.onsuccess=()=>{if(!g.result||g.result.t!==v.t)return;ok=true;   /* recorded again meanwhile: the newer one is next in line */
+        FXS.forEach(f=>st.delete(`mefx:${f}:${id}`));st.put(w,"meo:"+id);st.put(1,"me:"+id);if(p)st.put(p,`mefx:${fx}:${id}`);st.delete(key)}});
+      if(ok){Store.k.delete(key);FXS.forEach(f=>Store.k.delete(`mefx:${f}:${id}`));Store.k.add("meo:"+id);if(p)Store.k.add(`mefx:${fx}:${id}`);fxForget(id);const[s,a]=id.split(":").map(Number);ASRX.add(s,a)}
+    }finally{GUARD.off("s"+id)}}};
+async function recDelete(s,a){const id=s+":"+a,ks=["new:","me:","meo:","mw:",...FXS.map(f=>`mefx:${f}:`)].map(k=>k+id);await IDB.drop(ks);
+  SAVE.q=SAVE.q.filter(x=>x!==id);SAVE.ver[id]=(SAVE.ver[id]||0)+1;ks.forEach(k=>Store.k.delete(k));fxForget(id);ASRX.drop(s,a)}
+/* a recording with the chosen effect: made once per ayah when first played, then kept */
+const fxMem=new Map(),fxRun={};
+function fxForget(id){for(const f of FXS)fxMem.delete(`mefx:${f}:${id}`)}
+function fxKeep(k,b){fxMem.delete(k);fxMem.set(k,b);while(fxMem.size>12)fxMem.delete(fxMem.keys().next().value);return b}
+async function fxBlob(s,a,fx=C.rec.fx||"studio"){const id=s+":"+a,k=`mefx:${fx}:${id}`;if(SAVE.has(s,a))await SAVE.now(s,a);
+  if(fx==="off")return master(s,a);if(fxMem.has(k))return fxMem.get(k);
+  if(Store.k.has(k)){const b=await IDB.get(k);if(b instanceof Blob)return fxKeep(k,b)}
+  const v=SAVE.ver[id],rk=k+"#"+v;
+  if(!fxRun[rk])fxRun[rk]=(async()=>{const o=await master(s,a);if(!o)return null;let b;try{b=await pack(await applyFx(o,fx))}catch(e){return o}
+    if(SAVE.ver[id]===v&&!SAVE.has(s,a)){fxKeep(k,b);IDB.put(k,b).then(()=>{if(SAVE.ver[id]===v)Store.k.add(k)}).catch(()=>{})}return b})().finally(()=>delete fxRun[rk]);
+  return fxRun[rk]}
+/* the effects that are not chosen any more take up room for nothing: they can be made again */
+function fxTidy(){const cut=[...Store.k].filter(k=>{const m=/^mefx:(\w+):/.exec(k);return m&&m[1]!==(C.rec.fx||"studio")});if(cut.length)IDB.drop(cut).then(()=>cut.forEach(k=>{Store.k.delete(k);fxMem.delete(k)})).catch(()=>{})}
 function softCurve(){const n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(1.2*x)/Math.tanh(1.2)}return c}
 /* warm "microphone" sound: bass, presence, compression and reverb */
 function makeIR(SR,sec,bright){const n=Math.floor(SR*sec),b=new Float32Array(n);let lp=0;const a=bright?.55:.25;
@@ -1435,28 +1488,45 @@ async function cleanAudio(blob){
 function wavBlob(y,SR){const n=y.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,y[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}return new Blob([b],{type:"audio/wav"})}
-async function saveRec(blob){const s=C.rec.s,a=C.rec.a,had=Store.has("me",s,a);$("recState").textContent=T("Saving…","جارٍ الحفظ…");
-  try{$("recState").textContent=C.rec.clean!==false?T("Cleaning up…","جارٍ التنقية…"):T("Saving…","جارٍ الحفظ…");if(had)await Store.del("me",s,a);await putRec(s,a,blob);toast(had?T(`Replaced — old recording of ${s}:${a} deleted`,`استُبدل — حُذف التسجيل القديم لـ ${s}:${a}`):T(`Saved ${s}:${a}`,`حُفظ ${s}:${a}`));if(C.rec.auto&&!had)recNextAfterSave();saveCfg()}catch(e){toast(T("Couldn't save the recording","تعذّر حفظ التسجيل"))}recShow()}
-async function gotFile(inp){const f=inp.files[0];inp.value="";if(f)await saveRec(f)}
+async function saveRec(blob,s=C.rec.s,a=C.rec.a){const had=Store.has("me",s,a);$("recState").textContent=T("Saving…","جارٍ الحفظ…");
+  try{await SAVE.add(s,a,blob)}catch(e){SAVE.lost={blob,s,a,full:/Quota/.test(e&&e.name)};toast(T("Couldn't save the recording","تعذّر حفظ التسجيل"));return recShow()}
+  toast(had?T(`Replaced — old recording of ${s}:${a} deleted`,`استُبدل — حُذف التسجيل القديم لـ ${s}:${a}`):T(`Saved ${s}:${a}`,`حُفظ ${s}:${a}`));
+  if(recOn())return;if(C.rec.auto&&!had&&C.rec.s===s&&C.rec.a===a)recNextAfterSave();saveCfg();recShow()}
 async function gotMany(inp){const fs=[...inp.files].sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true})||x.lastModified-y.lastModified);inp.value="";if(!fs.length)return;
   const L=recList();let i=Math.max(0,recIdx()),n=0;
-  for(const f of fs){if(i>=L.length)break;$("recState").textContent=T(`Saving ${n+1} of ${fs.length}…`,`جارٍ الحفظ ${n+1} من ${fs.length}…`);await putRec(L[i].s,L[i].a,f);n++;i++}
+  for(const f of fs){if(i>=L.length)break;$("recState").textContent=T(`Saving ${n+1} of ${fs.length}…`,`جارٍ الحفظ ${n+1} من ${fs.length}…`);
+    try{await SAVE.add(L[i].s,L[i].a,new Blob([await f.arrayBuffer()],{type:f.type||"audio/mpeg"}))}catch(e){toast(T(`Couldn't save ${f.name}`,`تعذّر حفظ ${f.name}`));break}n++;i++}
+  if(!n)return recShow();
   const j=Math.min(L.length-1,i);C.rec.s=L[j].s;C.rec.a=L[j].a;saveCfg();toast(n===1?T(`Saved ${L[i-1].s}:${L[i-1].a}`,`حُفظ ${L[i-1].s}:${L[i-1].a}`):T(`${n} recordings saved`,`حُفظ ${n} تسجيل`)+(n<fs.length?T(` · ${fs.length-n} extra skipped (end of range)`,` · تُخطّي ${fs.length-n} (نهاية المقطع)`):""));recShow()}
+/* The level meter needs an audio context. Each one holds a sound channel of the phone and there are only about ten: it is closed after every recording. */
+function meterStop(){cancelAnimationFrame(raf);$("meter").classList.add("hidden");const c=meterAC;meterAC=null;if(c)c.close().catch(()=>{})}
+function meterStart(st){meterStop();try{const ac=meterAC=new AudioContext(),src=ac.createMediaStreamSource(st),an=ac.createAnalyser();an.fftSize=256;src.connect(an);const d=new Uint8Array(an.fftSize);$("meter").classList.remove("hidden");
+  const loop=()=>{if(meterAC!==ac)return;an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));$("meter").firstElementChild.style.width=Math.min(100,m*1.6)+"%";raf=requestAnimationFrame(loop)};loop()}catch(e){}}
+/* While the microphone is open the phone may play sound as in a phone call (quiet, or in the ear speaker): it is let go before anything is played. */
+function micOff(){clearTimeout(micT);if(recOn()||!stream)return;stream.getTracks().forEach(t=>t.stop());stream=null}
+const MIC_NO=e=>({NotAllowedError:T("The microphone is not allowed. Allow it in the site's permissions, then tap again.","الميكروفون غير مسموح به. اسمح به من أذونات الموقع ثم اضغط مرة أخرى."),SecurityError:T("The microphone is not allowed. Allow it in the site's permissions, then tap again.","الميكروفون غير مسموح به. اسمح به من أذونات الموقع ثم اضغط مرة أخرى."),
+  NotFoundError:T("No microphone was found.","لم يُعثر على ميكروفون.")})[e&&e.name]||T("The microphone is busy in another app. Close that app, then tap again.","الميكروفون مشغول في تطبيق آخر. أغلق ذلك التطبيق ثم اضغط مرة أخرى.");
 async function recPress(){
-  if(mr&&mr.state==="recording"){mr.stop();return}
+  if(recOn()){recWait=true;clearTimeout(waitT);waitT=setTimeout(()=>{recWait=false},5000);mr.stop();return}      /* a second tap in the same moment does not start over */
   if(!CAN_MIC){$("capIn").click();return}
-  try{if(!stream)stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}catch(e){$("capIn").click();return}
-  const type=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(t=>MediaRecorder.isTypeSupported?.(t));
-  mr=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:128000},type?{mimeType:type}:{}));chunks=[];
-  mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  mr.onstop=()=>{clearInterval(tick);cancelAnimationFrame(raf);$("meter").classList.add("hidden");$("recBtn").classList.remove("on");$("recLbl").textContent=T("Record","تسجيل");
-    const b=new Blob(chunks,{type:mr.mimeType||"audio/webm"});if(b.size<1500){toast(T("Too short","قصير جدًا"));return recShow()}saveRec(b)};
-  mr.start();const t0=Date.now();$("recBtn").classList.add("on");$("recLbl").textContent=T("Stop","إيقاف");
-  tick=setInterval(()=>{$("recState").textContent=`● ${T("Recording","جارٍ التسجيل")} ${C.rec.s}:${C.rec.a} · ${Math.floor((Date.now()-t0)/1000)}s`;$("recState").className="recstate"},250);
-  try{const ac=new AudioContext(),src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=256;src.connect(an);const d=new Uint8Array(an.fftSize);$("meter").classList.remove("hidden");
-    const loop=()=>{an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));$("meter").firstElementChild.style.width=Math.min(100,m*1.6)+"%";raf=requestAnimationFrame(loop)};loop()}catch(e){}
+  if(recWait)return;recWait=true;clearTimeout(micT);
+  try{if(active)active.stop(false);refStop();
+    if(!stream||!stream.getAudioTracks().some(t=>t.readyState==="live")){micOff();$("recState").textContent=T("Opening the microphone…","جارٍ فتح الميكروفون…");$("recState").className="recstate";
+      try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}
+      catch(e){recStat();const m=MIC_NO(e);toast(m);$("recState").textContent=m;$("recState").className="recstate chk";return}}
+    if($("t-record").classList.contains("hidden")){micOff();return}
+    const s=C.rec.s,a=C.rec.a,parts=[],type=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(t=>MediaRecorder.isTypeSupported?.(t));
+    const R=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:128000},type?{mimeType:type}:{}));
+    R.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+    R.onstop=async()=>{const t1=Date.now();clearInterval(tick);meterStop();$("recBtn").classList.remove("on");$("recLbl").textContent=T("Record","تسجيل");clearTimeout(micT);micT=setTimeout(micOff,45000);
+      const b=new Blob(parts,{type:R.mimeType||"audio/webm"});if(b.size<1500){toast(T("Too short","قصير جدًا"));recShow()}else await saveRec(b,s,a);clearTimeout(waitT);waitT=setTimeout(()=>{recWait=false},Math.max(0,600-(Date.now()-t1)))};
+    R.start(1000);mr=R;const t0=Date.now();$("recBtn").classList.add("on");$("recLbl").textContent=T("Stop","إيقاف");
+    clearInterval(tick);const say=()=>{$("recState").textContent=`● ${T("Recording","جارٍ التسجيل")} ${s}:${a} · ${Math.floor((Date.now()-t0)/1000)}s`;$("recState").className="recstate";$("recState").onclick=null};say();tick=setInterval(say,250);
+    meterStart(stream)
+  }catch(e){micOff();toast(T("Couldn't start recording. Tap again.","تعذّر بدء التسجيل. اضغط مرة أخرى."));recStat()}
+  finally{recWait=false}
 }
-function recStopStream(){if(mr&&mr.state==="recording")mr.stop();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function recStopStream(){if(recOn())mr.stop();clearTimeout(micT);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 
 /* ---------- language ---------- */
 function setLang(l){C.lang=l;saveCfg();location.reload()}
@@ -1484,12 +1554,16 @@ function applyHash(){const h=location.hash.slice(1);if(!h)return false;const q=n
 
 /* ---------- boot ---------- */
 (async()=>{
-  try{Q=await loadQuran()}catch(e){document.querySelector("main").innerHTML='<div class="card empty"><p>Couldn\'t load the Quran text.</p></div>';return}
+  try{Q=await loadQuran()}catch(e){document.querySelector("main").innerHTML='<div class="card empty"><p>'+T("Couldn\'t load the Quran text. Check the internet.","تعذّر تحميل نص القرآن. تحقق من الإنترنت.")+'</p><button class="btn" onclick="location.reload()">'+T("Try again","حاول مرة أخرى")+"</button></div>";return}
   indexQ();
   players.listen=new Player("listen",document.querySelector('[data-player="listen"]'));
   players.voice=new Player("voice",document.querySelector('[data-player="voice"]'));
-  recInit();applyQs();
-  await Store.init();await Store.loadT();await ASRX.init();for(const k of[...Store.k]){const m=/^mefx:(\w+):/.exec(k);if(m&&m[1]!==(C.rec.fx||"studio")){IDB.del(k);Store.k.delete(k)}}
+  recInit();applyQs();GUARD.init();delete C.rec.fxDirty;
+  /* the recordings are opened next to the app, not before it: the app waits for them a moment at most, however many there are */
+  let ready=false;const opened=(async()=>{while(!(await Store.init())){toast(T("Your recordings could not be opened yet. Trying again…","لم تُفتح تسجيلاتك بعد. تُعاد المحاولة…"));await nap(3000)}await Store.loadT().catch(()=>{});ready=true})();
+  await Promise.race([opened,nap(2500)]);
+  {const late=!ready,on=t=>!$("t-"+t).classList.contains("hidden");opened.then(()=>{ASRX.init();setTimeout(()=>SAVE.resume(),1500);setTimeout(()=>PACK.all(),6000);setTimeout(fxTidy,15000);
+    if(late){Object.values(players).forEach(p=>p.render());if(on("record")&&!recOn())recShow();if(on("progress")){renderProgress();storShow()}}})}
   const fromUrl=applyHash();
   Object.values(players).forEach(p=>p.render());
   if(!fromUrl&&C.ui&&C.ui.tab&&C.ui.tab!=="listen")tab(C.ui.tab);
@@ -1497,7 +1571,6 @@ function applyHash(){const h=location.hash.slice(1);if(!h)return false;const q=n
   addEventListener("hashchange",()=>{if(applyHash())players.listen.render()});
   if(!document.querySelector("#t-record").classList.contains("hidden"))recShow();
   if(!IN_ART&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
-  setTimeout(()=>PACK.all(),6000);
   if(!IN_ART&&(location.protocol==="https:"||location.hostname==="localhost")&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
   /* a newer version of the app on the server: load it as soon as nothing is playing (an app left open keeps old code) */
   $("appVer").textContent=T("Version ","الإصدار ")+APP_V;

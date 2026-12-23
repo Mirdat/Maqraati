@@ -3,7 +3,7 @@
    - Mushaf fonts: cached after first use (or downloaded all at once from the app).
    - Reciter audio downloaded for offline: kept in AUDIO cache under the original URL
      and served with byte ranges so the player can seek inside a surah file. */
-const V = "maqrati-v24", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio", ASR = "maqrati-asr";   /* ASR: the recitation listener, kept across updates */
+const V = "maqrati-v25", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio", ASR = "maqrati-asr";   /* ASR: the recitation listener, kept across updates */
 const SHELL = ["./", "./index.html", "./quran.json", "./mushaf.json", "./manifest.json", "./icon-192.png", "./icon-512.png",
   "./data/yasser_saudi.json", "./data/usama.json", "./data/bandar.json", "./data/husary_iza3a.json", "./data/qarafi.json", "./data/badr.json", "./data/mustafa.json", "./data/juhani.json", "./data/burhaji.json", "./data/talib.json", "./data/ayyub.json", "./data/yasser_haram.json", "./data/yasser_juz.json", "./data/bandar_haram.json", "./data/tafsir.json",
   "./asr/worker.js", "./asr/core.js", "./asr/fb.bin"];
@@ -23,7 +23,7 @@ async function appFile(req) {
   try {
     /* the page itself is always checked with the server (no stale copy from the HTTP cache), so updates arrive at once */
     const nav = req.mode === "navigate" || key.pathname.endsWith("/index.html") || key.pathname.endsWith("/");
-    const res = await timeout(nav ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }) : fetch(req), nav ? 4000 : 8000);
+    const res = await timeout(nav ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }) : fetch(req), nav ? 3000 : 8000);
     if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(key.href, c)); }
     return res;
   } catch (e) {
@@ -31,6 +31,21 @@ async function appFile(req) {
     if (m) return m;
     throw e;
   }
+}
+
+/* Large files that rarely change (mushaf text, reciter timings): the saved copy opens at once, and a newer one is fetched behind it
+   for the next opening. A file whose layout changes must therefore get a new name. */
+const BIG = /\/(quran|mushaf)\.json$|\/data\/[^/]+\.json$|\/icon-\d+\.png$/;
+async function savedFirst(req, e) {
+  const key = new URL(req.url); key.search = "";
+  const hit = await caches.match(key.href);
+  const net = fetch(req).then(async res => {
+    if (res.ok && !(hit && hit.headers.get("etag") && hit.headers.get("etag") === res.headers.get("etag"))) try { const c = await caches.open(V); await c.put(key.href, res.clone()); } catch (x) { /* no room: the file is still given to the page */ }
+    return res;
+  });
+  if (!hit) return net;
+  e.waitUntil(net.catch(() => {}));
+  return hit;
 }
 
 async function rangeFrom(cached, req) {
@@ -62,6 +77,7 @@ self.addEventListener("fetch", e => {
   const u = new URL(r.url);
   if (r.destination === "audio" || /\.(mp3|m4a|ogg|wav|opus)$/i.test(u.pathname)) { e.respondWith(audio(r)); return; }
   if (u.origin === location.origin && u.pathname.includes("/asr/ort-")) { e.respondWith(caches.match(u.href).then(m => m || fetch(r))); return; }   // big and never changes
+  if (u.origin === location.origin && BIG.test(u.pathname)) { e.respondWith(savedFirst(r, e)); return; }
   if (u.origin === location.origin) { e.respondWith(appFile(r)); return; }
   if (/(^|\.)(jsdelivr\.net|gstatic\.com|googleapis\.com)$/.test(u.hostname)) {
     e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(FONTS).then(x => x.put(r, c)); } return res; })));
