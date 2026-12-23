@@ -6,6 +6,7 @@ Writes data/<rec>.json, with the byte ranges of the new cuts for the servers tha
 import json, sys
 sys.path.insert(0, "scripts")
 import numpy as np
+only, sys.argv = sys.argv[1:], ["recut", "-"]      # align2 reads its mode from the command line
 from align2 import get, decode, emissions, force2, words, rms_frames, mp3_index, byte_range, SR, FPS
 
 last = [None, None, None]
@@ -20,7 +21,7 @@ def times(x, t0, t1, s, read):
     rms = rms_frames(y); thr = max(np.percentile(rms, 75) * .07, np.percentile(rms, 8) * 2.5)
     return [(a, k, t0 + p / FPS, t0 + q / FPS) for (a, k), p, q in zip(W, r[0], r[1])], r[2], rms >= thr
 
-only = sys.argv[1:]; jobs = [j for j in json.load(open("scripts/recut.json")) if not only or j["rec"] in only]
+jobs = [j for j in json.load(open("scripts/recut.json")) if not only or j["rec"] in only]
 for rec in dict.fromkeys(j["rec"] for j in jobs):
     D = json.load(open(f"data/{rec}.json")); write = False
     for j in (j for j in jobs if j["rec"] == rec):
