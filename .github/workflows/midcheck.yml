@@ -1,0 +1,41 @@
+name: Repeats inside an ayah that were not noticed
+on:
+  workflow_dispatch:
+    inputs:
+      recs: {description: "mushafs, as a JSON list", default: '["shaheen","tablawi","badr","yasser_juz","yasser_haram","yasser_saudi","bandar","bandar_haram","juhani","qarafi","burhaji","talib","ayyub","usama","mustafa","husary_iza3a"]'}
+      save: {description: "yes: put the new cuts into data/", default: "no"}
+permissions: {contents: write}
+jobs:
+  edges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        rec: ${{ fromJSON(inputs.recs) }}
+        part: ["0/2", "1/2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - run: python3 scripts/midcheck.py ${{ matrix.rec }} ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        with: {name: "edges-${{ matrix.rec }}-${{ strategy.job-index }}", path: edges/}
+  apply:
+    needs: edges
+    if: always() && inputs.save == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/download-artifact@v4
+        with: {path: parts, pattern: "edges-*"}
+      - run: python3 scripts/edgemerge.py
+      - run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git commit -q -m "Repeats inside ayahs that had not been noticed"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 20 + 5)); done
