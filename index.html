@@ -448,7 +448,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-24.1";
+const APP_V="2026-12-24.2";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -462,6 +462,7 @@ ONLINE.push({id:"bandar_haram",name:T("Bandar Baleela · Masjid al-Haram","بن�
 ONLINE.push({id:"qarafi",name:T("Abdullah Al-Qarafi · Madinah","عبدالله القرافي — المسجد النبوي"),type:"json",data:"data/qarafi.json",src:"haramain",where:["Prophet's Mosque 1445","المسجد النبوي ١٤٤٥"],builtin:1});
 ONLINE.push({id:"burhaji",name:T("Muhammad Burhaji · Prophet's Mosque","محمد برهجي — المسجد النبوي"),type:"json",data:"data/burhaji.json",src:"burhaji",builtin:1});
 ONLINE.push({id:"ayyub",name:T("Muhammad Ayyub · Prophet's Mosque","محمد أيوب — المسجد النبوي"),type:"json",data:"data/ayyub.json",src:"haramain",where:["his official site's mushaf","المصحف المميز لموقعه الرسمي"],builtin:1});
+ONLINE.push({id:"akhdar",name:T("Ibrahim Al-Akhdar","إبراهيم الأخضر"),type:"json",data:"data/akhdar.json",src:"mp3quran.net",builtin:1});
 ONLINE.push({id:"juhani",name:T("Abdullah Al-Juhani · Masjid al-Haram","عبدالله الجهني — المسجد الحرام"),type:"json",data:"data/juhani.json",src:"haramain",where:["Masjid al-Haram","المسجد الحرام"],builtin:1});
 ONLINE.push({id:"badr",name:T("Badr Al-Turki · Murattal","بدر التركي — المصحف المرتل"),type:"json",data:"data/badr.json",src:"haramain",where:["Murattal mushaf","المصحف المرتل"],builtin:1});
 ONLINE.push({id:"husary_iza3a",name:T("Al-Husari · Egyptian Radio","محمود الحصري (إذاعة)"),type:"json",data:"data/husary_iza3a.json",src:"quranicaudio.com",builtin:1});
@@ -478,9 +479,15 @@ ONLINE.splice(ONLINE.findIndex(r=>r.id==="ea_Ahmed_Neana_128kbps")+1,0,
 ONLINE.push({id:"rajih",name:T("Karim Rajih","محمد كريم راجح"),type:"json",data:"data/rajih.json",src:"archive.org",builtin:1});
 ONLINE.push({id:"rajih_khallad",name:T("Karim Rajih · Khallad 'an Hamzah","محمد كريم راجح — خلاد عن حمزة"),type:"json",data:"data/rajih_khallad.json",src:"way2quran.com",builtin:1,
   tip:["Recited in the riwayah of Khallad from Hamzah. The text on screen is Hafs, so some words are read differently.","برواية خلاد عن حمزة، والنص المعروض برواية حفص، فتختلف قراءة بعض الكلمات."]});
+/* Abdul Rashid Sufi: Hafs, and Khalaf 'an Hamzah (same ayah count as Hafs; the mushaf on screen is Hafs) */
+ONLINE.push({id:"sufi",name:T("Abdul Rashid Sufi","عبد الرشيد صوفي"),type:"json",data:"data/sufi.json",src:"mp3quran.net",builtin:1});
+ONLINE.push({id:"sufi_khalaf",name:T("Abdul Rashid Sufi · Khalaf 'an Hamzah","عبد الرشيد صوفي — خلف عن حمزة"),type:"json",data:"data/sufi_khalaf.json",src:"mp3quran.net",builtin:1,
+  tip:["Recited in the riwayah of Khalaf from Hamzah. The text on screen is Hafs, so some words are read differently.","برواية خلف عن حمزة، والنص المعروض برواية حفص، فتختلف قراءة بعض الكلمات."]});
 ONLINE.push({id:"khalid_ghamdi",name:T("Khalid bin Ali Al-Ghamdi","خالد بن علي الغامدي"),type:"json",data:"data/khalid_ghamdi.json",src:"mp3quran.net",builtin:1,
   tip:["Not in his recording: Sad, Ad-Dukhan, Al-Fath, Al-Waqi'ah, Al-Jinn, Al-Muddaththir, An-Naba', An-Nazi'at, At-Takwir, Al-Inshiqaq, Al-'Alaq, Al-'Adiyat.","ليست في تسجيله: ص، الدخان، الفتح، الواقعة، الجن، المدثر، النبأ، النازعات، التكوير، الانشقاق، العلق، العاديات."]});
 ONLINE.push({id:"kurdi",name:T("Muhyi ad-Din Al-Kurdi","محيي الدين الكردي"),type:"json",data:"data/kurdi.json",src:"archive.org",builtin:1});
+ONLINE.push({id:"ranjdar",name:T("Ranjdar Azad Majid · Hadr","ره نجده ر آزاد مجيد — حدر"),type:"json",data:"data/ranjdar.json",src:"archive.org",builtin:1,
+  tip:["A quick recitation (hadr), good for revision.","تلاوة سريعة (حدر)، مناسبة للمراجعة."]});
 /* Al-Mukhtasar read aloud in English: the publisher's own podcast, one episode per surah; each ayah is recited, then explained */
 ONLINE.push({id:"mukhtasar_en",name:T("Al-Mukhtasar · English","المختصر — الإنجليزية"),type:"json",data:"data/mukhtasar_en.json",src:"mokhtasr",tafsir:1,cap:"data/cap/mukhtasar_en/",builtin:1,
   tip:["Each ayah is recited, then explained in English.","تُتلى الآية ثم يُقرأ تفسيرها بالإنجليزية."]});
