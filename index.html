@@ -191,6 +191,13 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
     <div id="tfVids"></div>
     <button class="btn wide" id="tfListen" style="margin-top:4px"><span class="L-en">🎧 Listen to this page</span><span class="L-ar">🎧 استمع إلى هذه الصفحة</span></button>
     <p class="note" id="tfSrc"></p>
+    <div id="tfMk"></div>
+    <div class="card tfx">
+      <div class="tfxh"><span class="ar">المختصر في التفسير</span><small>Al-Mukhtasar</small></div>
+      <div class="chips"><button type="button" data-tfl="ar">العربية</button><button type="button" data-tfl="en">English</button></div>
+      <div id="tfList"></div>
+      <p class="note">Al-Mukhtasar · Tafsir Center for Quranic Studies (Tarteel QUL)</p>
+    </div>
   </section>
   <section id="t-voice" class="tab hidden">
     <div class="tabtitle"><h2><span class="L-en">My voice</span><span class="L-ar">صوتي</span></h2></div>
@@ -313,6 +320,10 @@ html[data-lang=ar] [data-r="rec"]{font-family:Amiri,Figtree,serif;font-size:20px
 .tfb{flex:none;width:50px;height:50px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--pri);display:grid;place-items:center;padding:0}.tfb:disabled{opacity:.35}html[dir=rtl] .tfb svg{transform:scaleX(-1)}
 .tfcard{padding:8px;margin-top:10px}.tfcard .tfb{width:38px;height:38px;border-radius:11px}.tfcard .tfb svg{width:20px;height:20px}.tfcard .sel select{padding:4px 30px 4px 10px;min-height:0;height:38px;font-size:15px;border-radius:11px}.tfrow .tfsel{flex:1;margin-top:0}.tfsel select{font-weight:700;text-align:center;text-align-last:center}
 #tfMushaf{cursor:pointer;touch-action:pan-y}
+.tfx{padding:14px}.tfxh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;direction:ltr}.tfxh .ar{font-size:20px;font-weight:700;order:2}.tfxh small{color:var(--mute);order:1}.tfx .chips button{height:34px;padding:0 16px}
+.tfa{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.tfa .ref{display:block;font-size:12px;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}.tfa .q{font-size:19px;line-height:2.1;margin:2px 0 6px}
+.tfa .t-ar{font-family:Amiri,serif;direction:rtl;text-align:right;font-size:18px;line-height:1.95;margin:0 0 8px}.tfa .nx{color:var(--mute)}.tfa .t-en{font-family:Figtree,sans-serif;direction:ltr;text-align:left;font-size:15px;line-height:1.6;margin:0 0 8px}
+.mkic{flex:none;width:64px;height:48px;border-radius:12px;background:var(--pri);color:var(--onpri);display:grid;place-items:center;font-size:18px}
 .vid{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:10px;margin-bottom:10px}
 .vid img{width:128px;aspect-ratio:16/9;border-radius:12px;object-fit:cover;background:var(--bg2);flex:none}
 .vid b{display:block;font-size:15px;line-height:1.4;font-weight:600}.vid small{display:block;color:var(--mute);margin-top:2px}
@@ -430,7 +441,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-23.3";
+const APP_V="2026-12-23.4";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna","محمود علي البنا")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -1036,7 +1047,28 @@ $("offScope").onchange=offInit;$("offRec").onchange=offStat;["offFrom","offTo","
 let TF=null;
 function tfLoad(){if(!TF)TF=fetch("data/tafsir.json").then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{if(!d)setTimeout(()=>TF=null,5000);return d});return TF}
 const tfFirst=p=>(PAGES[p]&&PAGES[p][0])||{s:1,a:1};
+/* Al-Mukhtasar in words, Arabic and English, under the page: open text files served by jsDelivr, kept by sw.js after the first reading */
+const TFX="https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/",TFS={ar:"ar-tafsir-al-mukhtasar",en:"en-tafsir-al-mukhtasar"},tfCache={};
+function tfSurahText(l,s){const k=l+s;return tfCache[k]||(tfCache[k]=fetch(TFX+TFS[l]+"/"+s+".json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>Object.fromEntries((j.ayahs||j).map(x=>[x.ayah,x.text]))).catch(e=>{delete tfCache[k];throw e}))}
+const tfOn=l=>(C.ui&&C.ui["tf_"+l])??(l==="en"||LANG==="ar");
+async function renderTfText(){const p=Math.min(604,Math.max(1,(C.ui&&C.ui.tf)||1)),A=PAGES[p]||[],L=["ar","en"].filter(tfOn),box=$("tfList"),key=p+L.join();
+  document.querySelectorAll("[data-tfl]").forEach(b=>{const on=tfOn(b.dataset.tfl);b.classList.toggle("cur",on);b.setAttribute("aria-pressed",on)});
+  if(box.dataset.k===key)return;box.dataset.k=key;
+  if(!L.length){box.innerHTML="";return}
+  box.innerHTML=`<p class="note">${T("Loading the tafsir…","جارٍ تحميل التفسير…")}</p>`;
+  const D={};
+  try{await Promise.all(L.flatMap(l=>[...new Set(A.map(x=>x.s))].map(async s=>{D[l+s]=await tfSurahText(l,s)})))}
+  catch(e){if(box.dataset.k===key){box.dataset.k="";box.innerHTML=`<p class="note">${IN_ART?T("The tafsir text loads in the GitHub app.","نص التفسير يظهر في تطبيق GitHub."):T("Connect to the internet once to load the tafsir of this surah.","اتصل بالإنترنت مرة واحدة لتحميل تفسير هذه السورة.")}</p>`}return}
+  if(box.dataset.k!==key)return;
+  box.innerHTML=A.map(({s,a})=>{const w=Q.t[s-1][a-1].split(" ");
+    return `<div class="tfa"><span class="ref">${esc(sName(s))} · ${s}:${a}</span><p class="q">﴿ ${esc(w.slice(0,7).join(" "))}${w.length>7?" …":""} ﴾</p>${L.map(l=>{const t=D[l+s][a],next=!t||(t===D[l+s][a+1]&&A.some(x=>x.s===s&&x.a===a+1));return `<p class="t-${l}${next?" nx":""}" lang="${l}">${esc(next?(l==="ar"?`فُسّرت مع الآية ${a+1}.`:`Explained together with ayah ${a+1}.`):t)}</p>`}).join("")}</div>`}).join("")}
+/* Al-Mukhtasar in English as video, a surah at a time, on mokhtasrmedia.com (the surahs it has so far); opened there, not copied */
+const MKV=new Set("1 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 25 27 28 29 31 33 34 38 39 40 41 45 46 47 48 49 51 53 54 55 56 57 58 59 60 61 62 63 64 66 67 68 71 72 82 86 87 90 91 93 95 97 98 99 101 102 103 104 105 107 108 110 111 112 113 114".split(" ").map(Number));
+function renderTfMk(p){const S=[...new Set((PAGES[p]||[]).map(x=>x.s))],have=S.filter(s=>MKV.has(s)),miss=S.filter(s=>!MKV.has(s));
+  $("tfMk").innerHTML=have.map(s=>`<a class="vid card" href="https://mokhtasrmedia.com/english/${String(s).padStart(3,"0")}/" target="_blank" rel="noopener"><span class="mkic">▶</span><span><b>Al-Mukhtasar · ${esc(sName(s))}</b><small>${T("English tafsir video, the whole surah","فيديو التفسير بالإنجليزية للسورة كاملة")} · mokhtasrmedia.com</small></span></a>`).join("")+
+    (miss.length?`<p class="note" style="margin:0 2px 12px">${T("No English Al-Mukhtasar video yet for","لا يوجد بعد فيديو المختصر بالإنجليزية لسورة")} ${esc(miss.map(sName).join(T(", ","، ")))}.</p>`:"")}
 function tfInit(){if($("tfSurah").options.length)return;
+  document.querySelectorAll("[data-tfl]").forEach(b=>b.onclick=()=>{const l=b.dataset.tfl;C.ui["tf_"+l]=!tfOn(l);saveCfg();renderTfText()});
   $("tfSurah").innerHTML=Q.s.map((x,i)=>`<option value="${i+1}">${i+1}. ${LANG==="ar"?x[0]:x[1]}</option>`).join("");
   $("tfJuz").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">${T("Juz","جزء")} ${i+1}</option>`).join("");
   /* choose the page from a list (no typing): "Page 50 · Ali 'Imran" */
@@ -1057,7 +1089,7 @@ async function renderTafsir(){tfInit();C.ui=C.ui||{};const p=Math.min(604,Math.m
   $("tfPage").value=p;$("tfSurah").value=f.s;$("tfJuz").value=Q.j[f.s-1][f.a-1];
   $("tfPrev").disabled=p<=1;$("tfNext").disabled=p>=604;
   $("tfInfo").textContent=`ص ${p} · ${T("Juz","جزء")} ${Q.j[f.s-1][f.a-1]}`;$("tfName").textContent="سورة "+Q.s[f.s-1][0];
-  renderPage($("tfVerse"),p,null);
+  renderPage($("tfVerse"),p,null);renderTfMk(p);renderTfText();
   const d=await tfLoad();if((C.ui.tf||1)!==p)return;const box=$("tfVids");
   if(!d){box.innerHTML=`<p class="note">${T("Connect to the internet to load the tafsir videos.","اتصل بالإنترنت لتحميل مقاطع التفسير.")}</p>`;return}
   $("tfSrc").textContent=T(`Tafsir videos: “${d.title}” by ${d.channel} (YouTube).`,`مقاطع التفسير: «${d.title}» — ${d.channel} (يوتيوب).`);
