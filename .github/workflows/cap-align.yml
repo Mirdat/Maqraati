@@ -39,6 +39,6 @@ jobs:
       - run: pip install -q numpy && python3 scripts/cap_align.py pack && rm -rf parts
       - if: inputs.save == 'yes'
         run: |
-          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git add cap_draft 2>/dev/null || true; git diff --cached --quiet && exit 0
           git commit -q -m "English explanations: when each word is said"
           for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 20 + 5)); done
