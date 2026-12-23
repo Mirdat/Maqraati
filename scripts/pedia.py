@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 N = [len(s) for s in json.load(open("data/qpc_words.json"))]; H = {"User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36 (Maqraati, a personal memorisation app)", "Accept-Language": "ar"}
 def nid(s, a): return sum(N[:s - 1]) + a
 def get(u, ajax=False):
-    for k in range(5):
+    for k in range(5 if "projects/33" in u else 1):
         try: r = urllib.request.urlopen(urllib.request.Request(u, headers=dict(H, **({"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"} if ajax else {}))), timeout=60); return r.headers.get("Content-Type"), r.read().decode("utf-8", "replace")
         except Exception as e: err = e; time.sleep(4 * (k + 1))
     return "failed", str(err)
