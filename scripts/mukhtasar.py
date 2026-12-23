@@ -117,16 +117,31 @@ elif mode == "place":
                 if eng_: two[a] = eng_
                 oe_[a] = e1
         segs, w, r, x_, q, rec, held = [], [], [], [], [], [], []
-        def voice0(f0):
-            """the voice starts where the pause before a letter ends"""
-            k = np.searchsorted(re_, f0 + 8) - 1; return max(0, (re_[k] if k >= 0 and f0 - re_[k] < 60 else f0 - 10) - 8)
-        def voice1(f1, a=0):
+        soft = np.convolve(rms, np.ones(5) / 5, "same"); near0, near1 = [], []
+        def quietest(u, v): u, v = u + 2, max(u + 4, v); return u + int(soft[u:v].argmin())
+        def between(u, v): return int(np.searchsorted(hf, v) - np.searchsorted(hf, u))       # letters heard from frame u till frame v
+        def voice0(f0, a=0):
+            """the voice starts where the pause before a letter ends; when English runs into it without a pause, at the quietest place before it"""
+            k = np.searchsorted(re_, f0 + 8) - 1; p = int(re_[k]) if k >= 0 else 0; i = int(np.searchsorted(hf, f0)); n = between(p, f0)
+            if f0 - p < 60 and n < 4 or f0 - p < 150 and n < 2: return max(0, p - 8)
+            if f0 - p >= 60 and i and f0 - hf[i - 1] > 150: return max(0, f0 - 18)
+            g = quietest(int(hf[i - 1]), f0) if i else f0 - 10
+            if a: near0.append((a, round(g / FPS, 2), round((f0 - g) / FPS, 1), hyp[max(0, i - 8):i] + "|" + hyp[i:i + 6]))
+            return max(0, g)
+        def voice1(f1, a=0, tail=""):
             """... and stops where the next pause starts; the last syllable may be held long: then no other letters are heard in it, and no English"""
-            k = np.searchsorted(rs, f1 - 3); g1 = f1 + 25
-            if k < len(rs) and rs[k] - f1 < 100: g1 = rs[k]
-            elif k < len(rs) and rs[k] - f1 < 300 and np.searchsorted(hf, rs[k]) - np.searchsorted(hf, f1 + 5) < 2 and ((es > f1 / FPS + .3) & (es < rs[k] / FPS - .2)).sum() < 2:
-                g1 = rs[k]
-                if a: held.append((a, round(float(rs[k] - f1) / FPS, 1)))
+            k = np.searchsorted(rs, f1 - 3); p = int(rs[k]) if k < len(rs) else T; n = between(f1 + 5, p); g1 = f1 + 25; j = int(np.searchsorted(hf, f1 + 1))
+            sure = tail and edlib.align(tail[-5:], hyp[max(0, j - 6):j], mode="HW")["editDistance"] <= 1             # the end of the ayah was heard well: what follows is something else
+            if p - f1 < 100 and (n < 2 or not sure): g1 = p
+            elif p - f1 < 300 and n < 2 and ((es > f1 / FPS + .3) & (es < p / FPS - .2)).sum() < 2:
+                g1 = p
+                if a: held.append((a, round((p - f1) / FPS, 1)))
+            elif n:
+                fl = int(hf[np.searchsorted(hf, f1 + 5)])
+                if fl - f1 < 250:
+                    g1 = quietest(f1, fl)
+                    if a: near1.append((a, round(g1 / FPS, 2), round((g1 - f1) / FPS, 1), hyp[max(0, j - 6):j] + "|" + hyp[j:j + 8]))
+                    return int(min(T, g1 + 2))
             return int(min(T, g1 + 6))
         def heard(X, i0, i1):
             """X: [(key, text)]; the one that is heard best among the letters i0..i1 -> key, frames of its first and last letter, letters, wrong"""
@@ -138,7 +153,7 @@ elif mode == "place":
         for a in range(N):
             h = hyp[os_[a]:oe_[a] + 1]; t = ref[off[a]:off[a + 1]]; q.append(1 - edlib.align(t, h, task="distance")["editDistance"] / max(len(t), len(h), 1))
             f0, f1 = int(hf[os_[a]]), int(hf[oe_[a]])
-            g0, g1 = voice0(f0), voice1(f1, a + 1)
+            g0, g1 = voice0(f0, a + 1), voice1(f1, a + 1, t)
             rec.append((g0, g1))
         for a in range(N):
             g0, g1 = rec[a]; g1 = min(g1, rec[a + 1][0] + 4) if a + 1 < N else g1; wl = W[a]; one = force2(em, g0, g1, wl)
@@ -150,7 +165,7 @@ elif mode == "place":
                 if k0 > m:                                            # words in between that were heard badly: where they fit best
                     c = [(heard([(0, "".join(wl[:v]))], i0, max(i1, i0 + 3)), heard([(0, "".join(wl[v:]))], max(i1, i0 + 3), i2), v) for v in range(m, k0 + 1)]
                     (_, _, e1, l1, d1), (_, b2, _, l2, d2), m = min(c, key=lambda v: v[0][4] + v[1][4]); k0 = m
-                p1, p2 = min(voice1(e1), two[a][0] + 25), voice0(b2); A1, A2 = force2(em, g0, p1, wl[:m]), force2(em, p2, g1, wl[k0:])
+                p1, p2 = min(voice1(e1, 0, "".join(wl[:m])), two[a][0] + 25), voice0(b2); A1, A2 = force2(em, g0, p1, wl[:m]), force2(em, p2, g1, wl[k0:])
                 if A1 and A2 and k0 <= m:
                     ev = [[round(max(g0 / FPS, f / FPS + LEAD), 2), k] for k, f in enumerate(A1[0])] + [[round(p1 / FPS, 2), -1]] + [[round(f / FPS + LEAD, 2), k0 + k] for k, f in enumerate(A2[0])]
                 print(f"   {s}:{a + 1} {'read in two parts' if ev else 'NOT TAKEN as read in two parts'}: words 1-{m} from {g0 / FPS:.1f} ({l1} letters, {d1} wrong), explanation {p1 / FPS:.1f}-{p2 / FPS:.1f}, words {k0 + 1}-{n} till {g1 / FPS:.1f} ({l2}, {d2})")
@@ -193,6 +208,8 @@ elif mode == "place":
         rr = [len(W[a]) and (x_[a] - segs[a][0]) / max(1, off[a + 1] - off[a]) for a in range(N)]
         print(f"{s}: {N} ayahs, letters right p5/p50 {np.percentile(q, 5):.2f}/{np.percentile(q, 50):.2f}, basmala {bs}, first ayah at {float(segs[0][0])}, last {float(segs[-1][0])}-{float(segs[-1][1])} of {info['dur']}, repeats {sum(v is not None for v in r)}, own text likeness p50 {np.median([off_[a, a] for a in range(N)]) if off_ is not None else -1:.2f} ({time.time() - t0:.0f}s)")
         if held: print(f"   last syllable held long: {len(held)} ayahs, longest", sorted(held, key=lambda v: -v[1])[:4])
+        if near0: print(f"   begins without a pause: {len(near0)} ayahs", near0[:60])
+        if near1: print(f"   English follows without a pause: {len(near1)} ayahs", near1[:60])
         if low: print("   letters doubtful:", low[:60])
         if short: print("   recited with hardly any explanation after it:", short[:80])
         if miss: print("   explanation looks like another ayah's (ayah, looks like, own, other):", miss[:60])
