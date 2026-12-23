@@ -117,27 +117,40 @@ elif mode == "place":
                 if eng_: two[a] = eng_
                 oe_[a] = e1
         segs, w, r, x_, q, rec, held = [], [], [], [], [], [], []
+        def voice0(f0):
+            """the voice starts where the pause before a letter ends"""
+            k = np.searchsorted(re_, f0 + 8) - 1; return max(0, (re_[k] if k >= 0 and f0 - re_[k] < 60 else f0 - 10) - 8)
+        def voice1(f1, a=0):
+            """... and stops where the next pause starts; the last syllable may be held long, but not into the English"""
+            k = np.searchsorted(rs, f1 - 3); g1 = f1 + 25
+            if k < len(rs) and rs[k] - f1 < 100: g1 = rs[k]
+            elif k < len(rs) and rs[k] - f1 < 300 and ((es > f1 / FPS + .3) & (es < rs[k] / FPS - .2)).sum() < 2:
+                g1 = rs[k]
+                if a: held.append((a, round(float(rs[k] - f1) / FPS, 1)))
+            return int(min(T, g1 + 6))
+        def heard(X, i0, i1):
+            """X: [(key, text)]; the one that is heard best among the letters i0..i1 -> key, frames of its first and last letter, letters, wrong"""
+            best = None
+            for k, y in X:
+                z_ = edlib.align(y, hyp[i0:i1], mode="HW", task="locations"); d = z_["editDistance"]; v = len(y) - 2.5 * d
+                if best is None or v > best[0]: best = (v, k, int(hf[i0 + z_["locations"][0][0]]), int(hf[i0 + z_["locations"][0][1]]), len(y), d)
+            return best[1:]
         for a in range(N):
             h = hyp[os_[a]:oe_[a] + 1]; t = ref[off[a]:off[a + 1]]; q.append(1 - edlib.align(t, h, task="distance")["editDistance"] / max(len(t), len(h), 1))
             f0, f1 = int(hf[os_[a]]), int(hf[oe_[a]])
-            k = np.searchsorted(re_, f0 + 8) - 1; g0 = max(0, (re_[k] if k >= 0 and f0 - re_[k] < 60 else f0 - 10) - 8)       # the voice starts where the pause before it ends
-            k = np.searchsorted(rs, f1 - 3); g1 = f1 + 25                                                                                              # ... and stops where the next pause starts
-            if k < len(rs) and rs[k] - f1 < 100: g1 = rs[k]
-            elif k < len(rs) and rs[k] - f1 < 300 and ((es > f1 / FPS + .3) & (es < rs[k] / FPS - .2)).sum() < 2: held.append((a + 1, round((rs[k] - f1) / FPS, 1))); g1 = rs[k]
-            g1 = min(T, g1 + 6)
+            g0, g1 = voice0(f0), voice1(f1, a + 1)
             rec.append((g0, g1))
         for a in range(N):
             g0, g1 = rec[a]; g1 = min(g1, rec[a + 1][0] + 4) if a + 1 < N else g1; wl = W[a]; one = force2(em, g0, g1, wl)
             if one is None: w.append(None); r.append(None); x_.append(round(g1 / FPS, 2)); continue
             st = one[0]; ev = None
             if a in two:                                              # each part takes the words that are heard in it
-                p1, p2 = min(two[a][0], g1 - 50), max(two[a][1], g0 + 50); ed = lambda u, v: edlib.align(u, v)["editDistance"] if u and v else max(len(u), len(v))
-                L1, L2 = (hyp[int(np.searchsorted(hf, u)):int(np.searchsorted(hf, v))] for u, v in ((g0, p1), (p2, g1)))
-                m = min(range(1, len(wl) + 1), key=lambda v: ed(L1, "".join(wl[:v]))); k0 = min(range(len(wl)), key=lambda v: ed(L2, "".join(wl[v:])))
-                A1, A2 = force2(em, g0, p1, wl[:m]), force2(em, p2, g1, wl[k0:])
+                i0, i1, i2 = (int(np.searchsorted(hf, v)) for v in (g0, two[a][0] + 25, g1)); n = len(wl)
+                m, _, e1, l1, d1 = heard([(v, "".join(wl[:v])) for v in range(1, n + 1)], i0, max(i1, i0 + 3)); k0, b2, _, l2, d2 = heard([(v, "".join(wl[v:])) for v in range(n)], max(i1, i0 + 3), i2)
+                p1, p2 = min(voice1(e1), two[a][0] + 25), voice0(b2); A1, A2 = force2(em, g0, p1, wl[:m]), force2(em, p2, g1, wl[k0:])
                 if A1 and A2 and k0 <= m:
                     ev = [[round(max(g0 / FPS, f / FPS + LEAD), 2), k] for k, f in enumerate(A1[0])] + [[round(p1 / FPS, 2), -1]] + [[round(f / FPS + LEAD, 2), k0 + k] for k, f in enumerate(A2[0])]
-                    print(f"   {s}:{a + 1} read in two parts: words 1-{m} from {g0 / FPS:.1f}, explanation {p1 / FPS:.1f}-{p2 / FPS:.1f}, words {k0 + 1}-{len(wl)} till {g1 / FPS:.1f}")
+                print(f"   {s}:{a + 1} {'read in two parts' if ev else 'NOT TAKEN as read in two parts'}: words 1-{m} from {g0 / FPS:.1f} ({l1} letters, {d1} wrong), explanation {p1 / FPS:.1f}-{p2 / FPS:.1f}, words {k0 + 1}-{n} till {g1 / FPS:.1f} ({l2}, {d2})")
             rep = refine_repeats(em, rms, thr, wl, g0, g1) if not ev else None
             if rep:
                 again = force2(em, g0, g1, [wl[k] for _, k in rep[0]])
@@ -176,7 +189,7 @@ elif mode == "place":
                 if b != a and off_[a, b] > off_[a, a] + .12: miss.append((a + 1, b + 1, round(float(off_[a, a]), 2), round(float(off_[a, b]), 2)))
         rr = [len(W[a]) and (x_[a] - segs[a][0]) / max(1, off[a + 1] - off[a]) for a in range(N)]
         print(f"{s}: {N} ayahs, letters right p5/p50 {np.percentile(q, 5):.2f}/{np.percentile(q, 50):.2f}, basmala {bs}, first ayah at {float(segs[0][0])}, last {float(segs[-1][0])}-{float(segs[-1][1])} of {info['dur']}, repeats {sum(v is not None for v in r)}, own text likeness p50 {np.median([off_[a, a] for a in range(N)]) if off_ is not None else -1:.2f} ({time.time() - t0:.0f}s)")
-        if held: print("   last syllable held long (ayah, seconds):", held)
+        if held: print(f"   last syllable held long: {len(held)} ayahs, longest", sorted(held, key=lambda v: -v[1])[:4])
         if low: print("   letters doubtful:", low[:60])
         if short: print("   recited with hardly any explanation after it:", short[:80])
         if miss: print("   explanation looks like another ayah's (ayah, looks like, own, other):", miss[:60])
@@ -200,7 +213,7 @@ elif mode == "merge":
     FIX = {(45, 1): dict(st=58.55, x=64.9, w=[58.65]),                       # ha mim, not the "in the name of Allah" before it
            (69, 2): dict(st=59.45, x=63.45, w=[59.55, 60.0]),                # ma l-haqqah, said right after the explanation of 69:1
            (7, 204): dict(en=9740.45, j=[9715.75, 9728.5]),                  # its explanation comes after the first part of 7:205,
-           (7, 205): dict(j=[9728.4, 9740.55]),                              # ... which is then finished
+           (7, 205): dict(j=[9728.4, 9740.55], x=9752.75),                   # ... which is then finished
            (38, 53): dict(en=1588.2), (38, 54): dict(en=1599.0, j=[1608.35, 1588.35]),   # the explanation of 38:54 is read before it
            (28, 30): dict(en_x=.35)}                                          # the episode has the explanation of 26:218 here by mistake: only the recitation is kept
     # in the episode of surah 43 each explanation from ayah 62 on comes after the recitation of the next ayah; at 85 two follow each other (the second starts at 2374.1)
@@ -212,12 +225,13 @@ elif mode == "merge":
         if not e.get("r"): e.pop("r", None)
     for (s, a), c in FIX.items():
         e = D[str(s)]; i = a - 1
-        if "st" in c: e["segs"][i][0] = c["st"]; e["x"][i] = c["x"]; e["w"][i] = c["w"]
+        if "st" in c: e["segs"][i][0] = c["st"]; e["w"][i] = c["w"]
         if "st" in c and i: e["segs"][i - 1][1] = c["st"]
+        if "x" in c: e["x"][i] = c["x"]
         if "en_x" in c: e["segs"][i][1] = round(e["x"][i] + c["en_x"], 2)
         if "en" in c: e["segs"][i][1] = c["en"]
         if "j" in c: e.setdefault("j", {})[str(a)] = c["j"]
-        print("corrected", (s, a), e["segs"][i], "recited till", e["x"][i], "jump", e.get("j", {}).get(str(a)), "words", e["w"][i], e["r"] and e["r"][i])
+        print("corrected", (s, a), e["segs"][i], "recited till", e["x"][i], "jump", e.get("j", {}).get(str(a)), "words", e["w"][i], (e.get("r") or {i: None})[i])
     for s, (a0, a1, cut) in LATE.items():
         e = D[str(s)]; S0 = [list(g) for g in e["segs"]]; J = e["j"] = {}
         for a in range(a0, a1 + 1):
