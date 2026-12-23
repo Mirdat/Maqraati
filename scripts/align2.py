@@ -49,7 +49,8 @@ def words(s, a):
 BASMALA = [norm(w) for w in QPC[0][0]]
 
 def is_audio(b):
-    return b[:3] == b"ID3" or b[4:8] == b"ftyp" or (len(b) > 1 and b[0] == 0xFF and b[1] & 0xE0 == 0xE0) or b[:4] in (b"OggS", b"RIFF", b"fLaC")
+    return b[:3] == b"ID3" or b[4:8] == b"ftyp" or (len(b) > 1 and b[0] == 0xFF and b[1] & 0xE0 == 0xE0) or b[:4] in (b"OggS", b"RIFF", b"fLaC") \
+        or re.search(rb"\xff[\xfa\xfb\xf2\xf3][\x10-\xef]", b[:4096]) is not None      # an mp3 that was cut out of a longer one: it starts inside a frame
 
 def get(url, tries=4):
     audio = re.search(r"\.(mp3|m4a|aac|ogg)$", url.lower()) is not None
