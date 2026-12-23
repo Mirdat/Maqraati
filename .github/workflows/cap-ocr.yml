@@ -1,0 +1,37 @@
+name: Words on the screen of the publisher's videos (72 surahs)
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        s: ["7,64,86,99,114", "6,56,66,102,108", "9,15,54,61,113", "16,25,45,51,90,101,97", "11,14,31,53,98,91,110", "10,19,47,55,63,103", "12,13,48,49,72", "17,29,57,59,87,93,107", "18,27,46,58,82,95,111", "8,39,34,67,62,112", "28,40,38,60,1,104,105", "33,20,41,68,71"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg tesseract-ocr && pip install -q numpy opencv-python-headless && mkdir -p /tmp/tess && curl -sL -o /tmp/tess/eng.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata
+      - run: python3 scripts/cap_ocr.py ${{ matrix.s }}
+      - uses: actions/upload-artifact@v4
+        with: {name: "ocr-${{ strategy.job-index }}", path: cap/, retention-days: 14}
+  pack:
+    needs: ocr
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: cap, pattern: "ocr-*", merge-multiple: true}
+      - run: |
+          python3 - <<'PY'
+          import glob, json, zlib, base64, re
+          D = {re.search(r"_(\d+)\.json", f)[1]: json.load(open(f)) for f in glob.glob("cap/ocr_*.json")}
+          print(len(D), "surahs", sum(len(d["scr"]) for d in D.values()), "screens", sum(len(x[2].split()) for d in D.values() for x in d["scr"]), "words")
+          b = base64.b64encode(zlib.compress(json.dumps(D, ensure_ascii=False).encode(), 9)).decode()
+          for i in range(0, len(b), 30000): print("PACK", b[i:i + 30000])
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: "ocr-all", path: cap/, retention-days: 14}
