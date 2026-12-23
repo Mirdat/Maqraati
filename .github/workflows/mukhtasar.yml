@@ -59,8 +59,8 @@ jobs:
         with: {ref: main}
       - uses: actions/download-artifact@v4
         with: {path: parts, pattern: "mkh-cut-*"}
-      - run: python3 scripts/mukhtasar.py merge
-      - run: pip install -q numpy && python3 scripts/mkh_compare.py
+      - run: pip install -q numpy && python3 scripts/mukhtasar.py merge
+      - run: python3 scripts/mkh_compare.py
       - uses: actions/upload-artifact@v4
         with: {name: mkh-all, path: data/mukhtasar_en.json}
       - if: inputs.save == 'yes'
