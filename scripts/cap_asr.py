@@ -12,8 +12,12 @@ PROMPT = ("Say, O Messenger, to these rejecting polytheists: Allah (may He be Ex
 t0 = time.time(); wm = WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=os.cpu_count(), num_workers=1); print(model, "ready", round(time.time() - t0), "s", os.cpu_count(), "cores", flush=True)
 WIN = json.load(open("scripts/cap_windows.json"))          # where each explanation is read: {surah: {ayah: [[from, till], ...]}}
 if __name__ == "__main__":
+    last = 0
     for spec in SS:
-        s = int(spec.split(":")[0]); e = D[str(s)]; A0, A1 = map(int, spec.split(":")[1].split("-")) if ":" in spec else (1, len(e["segs"])); t0 = time.time(); req = urllib.request.Request(e["u"], headers={"User-Agent": "Mozilla/5.0"}); open("/tmp/a.mp3", "wb").write(urllib.request.urlopen(req, timeout=600).read()); x = decode_audio("/tmp/a.mp3", sampling_rate=SR); t1 = time.time(); out = {}; sec = 0
+        s = int(spec.split(":")[0]); e = D[str(s)]; A0, A1 = map(int, spec.split(":")[1].split("-")) if ":" in spec else (1, len(e["segs"])); t0 = time.time(); out = {}; sec = 0
+        if s != last:
+            req = urllib.request.Request(e["u"], headers={"User-Agent": "Mozilla/5.0"}); open("/tmp/a.mp3", "wb").write(urllib.request.urlopen(req, timeout=600).read()); x = decode_audio("/tmp/a.mp3", sampling_rate=SR); last = s
+        t1 = time.time()
         z = x[:len(x) // 320 * 320].reshape(-1, 320); lv = np.sqrt((z * z).mean(1)); loud = np.percentile(lv, 75)
         for a in range(A0, A1 + 1):
             L = []
