@@ -1,0 +1,13 @@
+name: One script, nothing to install
+on:
+  workflow_dispatch:
+    inputs:
+      cmd: {description: "a command of this repository's scripts", required: true}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - env: {CMD: "${{ inputs.cmd }}", GH_TOKEN: "${{ github.token }}"}
+        run: bash -euo pipefail -c "$CMD"
