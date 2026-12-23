@@ -180,6 +180,8 @@ if mode == "place":
         # an explanation that is not read at all: the ayah was explained together with the next one
         gone = [k for k, u in enumerate(U) if u[0] == "t" and sure[k] < .3 and len("".join(u[2])) > 12]
         if gone: print("MP    not explained by itself:", [(nm(U[k]), round(sure[k], 2)) for k in gone]); U = [u for k, u in enumerate(U) if k not in gone]; ref, off, at, runs, sure, dist = lay(U)
+        right = np.zeros(len(ref), bool)
+        for a0, a1, _, _ in runs: right[a0:a1] = True
         unit = lambda i: U[max(0, int(np.searchsorted(off, i, "right")) - 1)]
         extra, unread = [], []
         for (a0, a1, h0, h1), (b0, b1, g0, g1) in zip(runs, runs[1:]):
