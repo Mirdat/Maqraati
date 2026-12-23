@@ -170,32 +170,28 @@ if mode == "place":
             C = [(max(int(qa[i]), p + 1), min(int(qb[i]), f + 10)) for i in range(np.searchsorted(qb, p - 12), np.searchsorted(qa, f + 14)) if qb[i] > p + 2 and qa[i] < f + 6]; C = [c for c in C if c[1] - c[0] >= 5]
             if C: c = max(C, key=lambda c: c[1] - c[0]); return c[0], c[1], c[1] - c[0]
             u_, v_ = p + 4, max(p + 6, f - 2); m = u_ + int(soft[u_:v_].argmin()); return m, min(m + 2, f), 0
-        F0, F1 = [u[4] for u in U], [u[5] for u in U]; B = []; quiet = []
+        F0, F1 = [u[4] for u in U], [u[5] for u in U]; B = []
         for k in range(1, K):
-            if F0[k] < 0: F0[k] = F1[k] = F1[k - 1] + 8; quiet.append(k)                       # a word that the listener did not write down: it lies in the gap
             B.append(border(F1[k - 1], F0[k]))
-        for k in quiet:                                                                      # ... between the last word before it and the first one after it, all three put on the sound together
-            ltr = lambda u: BASMALA if u[0] == "b" else words(s, u[1])[u[2]:u[3]] if u[0] == "r" else [said(BK[u[1]][i], s, u[1], i) for i in range(u[2], u[3])]
-            wl = [ltr(U[k - 1])[-1]] + ltr(U[k]) + [ltr(U[k + 1])[0]]; r3 = force3(em, F1[k - 1] - 130, F0[k + 1] + 50, wl); lv = [round(float(v), 3) for v in soft[F1[k - 1] - 130:F0[k + 1] + 50:10]]
-            print("MP    not heard:", nm(U[k]), "words", [(w, round(a_ / FPS, 2), round(b_ / FPS, 2), round(c_, 2)) for w, a_, b_, c_ in zip(wl, *r3)], "from", (F1[k - 1] - 130) / FPS, "loud", lv)
-            B[k - 1] = border(r3[1][0], r3[0][1]); B[k] = border(r3[1][-2], r3[0][-1])
         i = np.searchsorted(qb, F0[0] + 8) - 1; first = int(qb[i]) if i >= 0 else 0; last = int(np.nonzero(rms > thr)[0][-1]) + 20
         S0 = [first] + [b[1] for b in B]; S1 = [b[0] for b in B] + [min(T, last)]
         # a stretch that is left out (the same explanation read twice by mistake): the first of the two pauses around it closes what came before, the second opens what follows
         for k in range(1, K):
-            if F0[k] - F1[k - 1] > 400 and k not in quiet: e, o = border(F1[k - 1], F1[k - 1] + 60), border(F0[k] - 60, F0[k]); S1[k - 1], S0[k] = e[0], o[1]; print(f"MP    left out: {S1[k - 1] / FPS:.1f}-{S0[k] / FPS:.1f} between {nm(U[k - 1])} and {nm(U[k])}")
+            if F0[k] - F1[k - 1] > 400: e, o = border(F1[k - 1], F1[k - 1] + 60), border(F0[k] - 60, F0[k]); S1[k - 1], S0[k] = e[0], o[1]; print(f"MP    left out: {S1[k - 1] / FPS:.1f}-{S0[k] / FPS:.1f} between {nm(U[k - 1])} and {nm(U[k])}")
         pad = lambda k, side: min(8, (B[k - 1][2] if k else 16) // 2) if side == 0 else min(8, (B[k][2] if k < K - 1 else 16) // 2)
-        G = [(max(0, S0[k] - pad(k, 0)), min(T, S1[k] + pad(k, 1))) for k in range(K)]; W = {}; RE = {}; low = []; qs = []
+        G = [(max(0, S0[k] - pad(k, 0)), min(T, S1[k] + pad(k, 1))) for k in range(K)]; W = {}; RE = {}; low = []; qs = []; back = []
         for k, u in enumerate(U):
             g0, g1 = G[k]; a = u[1]; seq = u[6] if len(u) > 6 and u[6] else list(range(u[2], u[3]))
             if u[0] == "b": continue
             if u[0] == "r":
-                wl = words(s, a)[u[2]:u[3]]; one = force2(em, g0, g1, wl); ev = None
+                wl = words(s, a); one = force2(em, g0, g1, wl[u[2]:u[3]]); ev = None; found = len(u) > 6 and u[6]
                 if one is None: print("MP    NO ROOM for", nm(u), g0, g1); continue
-                rep = refine_repeats(em, rms, thr, wl, g0, g1)
-                if rep:
-                    again = force2(em, g0, g1, [wl[q] for _, q in rep[0]])
-                    if again and again[2] - 10 > one[2]: ev = [[round(max(g0 / FPS, f / FPS + LEAD), 2), q + u[2]] for f, (_, q) in zip(again[0], rep[0])]
+                if not found: rep = refine_repeats(em, rms, thr, wl[u[2]:u[3]], g0, g1); found = rep and [q + u[2] for _, q in rep[0]]; how = "by the pauses"
+                else: how = "by the letters"
+                if found:                                                                      # the reciter goes back a few words and says them again
+                    again = force2(em, g0, g1, [wl[q] for q in found]); gain = again[2] - one[2] if again else -99
+                    if gain > 10: ev = [[round(max(g0 / FPS, f / FPS + LEAD), 2), q] for f, q in zip(again[0], found)]
+                    back.append((nm(u), how, round(gain)))
                 W[k] = ev or [[round(max(g0 / FPS, f / FPS + LEAD), 2), q + u[2]] for q, f in enumerate(one[0])]; RE[k] = bool(ev)
             else:
                 X = UN["leads"][f"{s}:{a}"] if u[0] == "l" else BK[a]; sd = [said(X[i], s if u[0] == "t" else 99, a if u[0] == "t" else 9, i) for i in seq]; r3 = force3(em, g0, g1, sd)
@@ -233,6 +229,7 @@ if mode == "place":
         miss = [a for a in range(1, n_ + 1) if segs[a - 1] is None]; order_ = [segs[a][0] for a in range(n_) if segs[a]]
         print(f"MP {s}: {n_} ayahs{' MISSING ' + str(miss) if miss else ''}, {len(cap)} explained by themselves; words sure {np.mean(qs):.3f}, unsure {100 * np.mean(np.array(qs) < .1):.2f} % of {len(qs)}; from {segs[0][0]}s, ends {segs[-1][1]} of {info['dur']}; repeats {nr}, leading sentences {sum(u[0] == 'l' for u in U)}, jumps {hop}, without a pause {sum(b[2] == 0 for b in B)} of {len(B)} ({time.time() - t0:.0f}s)")
         if low: print("MP    unsure:", low[:40])
+        if back: no = [b for b in back if b[2] <= 10]; pa = [b for b in back if b[1] == "by the pauses"]; print(f"MP    said again: {len(back)}, gains p5/p50 {np.percentile([b[2] for b in back], 5):.0f}/{np.median([b[2] for b in back]):.0f}; not confirmed {no[:30]}; found by the pauses only {pa[:20]}")
         if order_ != sorted(order_): print("MP    ayahs out of order", [a + 1 for a in range(1, n_) if segs[a][0] < segs[a - 1][0]][:20])
         for a in sorted(show.get(s, ())): print(f"MP    {s}:{a} seg {segs[a - 1]} x {x_[a - 1]} j {hop.get(str(a))}\nMP        r {[(i, t) for t, i in (r_[a - 1] or [[t, i] for i, t in enumerate(w_[a - 1])])]}\nMP        cap {cap.get(str(a))}")
         out[str(s)] = {"u": info["u"], "k": info["k"], "segs": segs, "w": w_, "r": r_ if any(r_) else None, "x": x_, "dur": info["dur"], "frames": info["frames"], "sz": info["sz"], "j": hop or None, "cap": cap, "n": {str(a): next(b for b in range(a + 1, n_ + 1) if str(b) in cap) for a in range(1, n_ + 1) if str(a) not in cap} or None}
