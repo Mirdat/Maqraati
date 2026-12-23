@@ -66,6 +66,9 @@ if mode == "align":
             for i in range(len(T) - 1, -1, -1):
                 if T[i] is None: T[i] = T[i + 1] if i + 1 < len(T) and T[i + 1] is not None else (T[i - 1] if i and T[i - 1] is not None else round(P[0][0], 2)); E_[i] = T[i]; S_[i] = 1
             out[s][str(a)] = [T, E_, S_]; m = float(np.mean(S_)); weak = [i for i, v in enumerate(S_) if v < .12]
+            if os.environ.get("CAP") == "cap_draft/":
+                odd = [i for i, v in enumerate(S_) if v < .1 and len(spoken(C["w"][c[1][i]])) > 3]
+                if odd: print(f"ODD {s}:{a}", " / ".join(" ".join(C["w"][k] for k in c[1][max(0, i - 2):i]) + f" [{C['w'][c[1][i]]} {S_[i]:.2f}] " + " ".join(C["w"][k] for k in c[1][i + 1:i + 2]) for i in odd))
             if m < .55 or len(weak) > max(2, .12 * len(S_)): low.append((a, round(m, 2), len(weak), len(S_), " ".join(C["w"][c[1][i]] for i in weak[:8])))
         n = sum(len(v[0]) for v in out[s].values()); allq = [v for q_ in out[s].values() for v in q_[2]]
         print(f"{spec}: {len(out[s])} ayahs, {n} words, sure {np.mean(allq):.2f}, unsure words {100 * np.mean(np.array(allq) < .12):.1f} %, {time.time() - t0:.0f}s"); print("   weak:", low[:40]); print("   left out:", bad, flush=True)
