@@ -1,24 +1,22 @@
 """Edges between ayahs where a repeat may have been misread: an ayah that ends with its last words again (it may really be the long
 vowel or a first reading of the next ayah), or whose last or first word lasts much too long (a repeat that was not noticed).
-Every possible reading of the edge is laid on the sound; the one that fits clearly better than the reading in data/<rec>.json is
-printed, and written to edges/<rec>.json in the form that recut.py takes.
+Every possible reading of the edge is laid on the sound; where one fits clearly better than the reading in data/<rec>.json, both ayahs
+are cut again. The new cuts go to edges/<rec>_<part>.json, and edgemerge.py puts them into the mushaf.
   python3 scripts/edgecheck.py <rec> [part of parts, such as 0/2]"""
 import json, os, re, sys, time
 sys.path.insert(0, "scripts")
 import numpy as np
 rec, part, sys.argv = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "0/1").split("/"), ["edgecheck", "-"]
-from align2 import get, decode, emissions, force2, greedy, words, QPC, SR, FPS
+from align2 import get, decode, emissions, force2, greedy, words, mp3_index, QPC, SR, FPS
+from edges import events, recut, flat, problems
 
 D = json.load(open(f"data/{rec}.json")); AR = re.compile("[\u0621-\u063a\u0641-\u064a\u0671]"); L = lambda w: len(AR.findall(w)) + (3 if "\u0653" in w else 0)
-def events(x, i):
-    w = (x.get("w") or [])[i]; r = (x.get("r") or [None] * len(x["segs"]))[i]
-    return [tuple(v) for v in r] if r else [(t, k) for k, t in enumerate(w)]
 def suspects():
     out = {}; first, last = [], []
     for s, x in D.items():
         for i, g in enumerate(x["segs"]):
             if not g or not (x.get("w") or [None] * len(x["segs"]))[i]: continue
-            E, ws = events(x, i), QPC[int(s) - 1][i]; ks = [k for _, k in E]; N = len(x["w"][i])
+            E, ws = events(x, i + 1), QPC[int(s) - 1][i]; ks = [k for _, k in E]; N = len(x["w"][i])
             if len(ws) != N: continue
             last.append((int(s), i + 1, g[1] - E[-1][0], L(ws[ks[-1]])))
             if len(E) > 1: first.append((int(s), i + 1, E[1][0] - E[0][0], L(ws[0])))
@@ -32,35 +30,59 @@ def suspects():
                 if key[1] >= 1: out.setdefault(key, name)
     return out
 
-last = [None, None]; res = []; t_ = time.time(); C = {k: v for k, v in suspects().items() if k[0] % int(part[1]) == int(part[0])}; print(rec, "edges to look at:", len(C), flush=True)
-for (s, a), why in sorted(C.items()):
-    x = D[str(s)]; i = a - 1; N = len(x["w"][i]); u = (x["fs"][x["f"][i]] if "fs" in x else x)["u"]
-    nx = i + 1 < len(x["segs"]) and x["segs"][i + 1] and x["w"][i + 1] and ("fs" not in x or x["f"][i + 1] == x["f"][i])
-    if last[0] != u:
-        try: last[:] = [u, decode(get(u))]
-        except Exception as e: print("  !", s, a, e, flush=True); continue
-    E1 = events(x, i); E2 = events(x, i + 1) if nx else []; k1 = [k for _, k in E1]; N2 = len(x["w"][i + 1]) if nx else 0
-    f = k1.index(N - 1); p = max(0, f - 3); q = min(len(E2), 4)
-    t0 = max(x["segs"][i][0], E1[p][0] - .15); t1 = E2[q][0] - .02 if q < len(E2) else (x["segs"][i + 1][1] if nx else x["segs"][i][1])
-    if t1 - t0 > 110: print(f"  ! {s}:{a} too long to look at ({t1 - t0:.0f} s)", flush=True); continue
-    now1, now2 = k1[p:], [k for _, k in E2[:q]]; b1 = k1[p:f + 1]; b2 = list(range(min(N2, max(now2) + 1))) if nx else []
-    H = {(tuple(now1), tuple(now2))}
-    for y in range(0, min(N, 40) + 1): H.add((tuple(b1 + list(range(N - y, N))), tuple(now2))); H.add((tuple(b1 + list(range(N - y, N))), tuple(b2)))
-    for z in range(1, min(N2, 45) + 1): H.add((tuple(b1), tuple(list(range(z)) + b2)))
-    em = emissions(last[1][int(t0 * SR):int(t1 * SR)]); W1, W2 = words(s, a), words(s, a + 1) if nx else []; sc, al = {}, {}
+GAIN = 20.0     # how much better (log-likelihood) another reading must fit before the cut is changed
+def look(s, a, x, e, em_=None):
+    """-> the reading of this edge that fits best, or None: {win, read, gain, was, em}"""
+    i = a - 1; N = len(e["w"][i])
+    nx = i + 1 < len(e["segs"]) and e["segs"][i + 1] and e["w"][i + 1] and ("fs" not in e or e["f"][i + 1] == e["f"][i])
+    E1 = events(e, a); E2 = events(e, a + 1) if nx else []; k1 = [k for _, k in E1]; N2 = len(e["w"][i + 1]) if nx else 0
+    f = k1.index(N - 1); p = max(0, f - 3); k2 = [k for _, k in E2]
+    q = min(len(E2), 4)
+    while q < len(E2) and k2[q] != max(k2[:q + 1]): q += 1            # do not stop in the middle of a second reading
+    t0 = max(e["segs"][i][0], E1[p][0] - .15); t1 = E2[q][0] - .02 if q < len(E2) else (e["segs"][i + 1][1] if nx else e["segs"][i][1])
+    if t1 - t0 > 110: print(f"  ! {s}:{a} too long to look at ({t1 - t0:.0f} s)", flush=True); return None
+    now1, now2 = k1[p:], k2[:q]; b1 = k1[p:f + 1]; b2 = list(range(min(N2, max(now2) + 1))) if nx else []
+    H = {(tuple(now1), tuple(now2)), (tuple(b1), tuple(now2)), (tuple(b1), tuple(b2))}
+    for y in range(1, min(N, 40) + 1): H.add((tuple(b1 + list(range(N - y, N))), tuple(now2))); H.add((tuple(b1 + list(range(N - y, N))), tuple(b2)))
+    for z in range(1, min(N2, 45) + 1): H.add((tuple(b1), tuple(list(range(z)) + b2))); H.add((tuple(b1), tuple(list(range(z)) + now2)))
+    em = emissions(x[int(t0 * SR):int(t1 * SR)]); W1, W2 = words(s, a), words(s, a + 1) if nx else []; sc, al = {}, {}
     for h in H:
         r = force2(em, 0, em.shape[0], [W1[k] for k in h[0]] + [W2[k] for k in h[1]])
         if r: sc[h] = r[2]; al[h] = r
-    h0 = (tuple(now1), tuple(now2))
-    if not sc: continue
-    best = max(sc, key=sc.get); d = sc[best] - sc.get(h0, -1e9)
+    if not sc: return None
+    h0 = (tuple(now1), tuple(now2)); best = max(sc, key=sc.get); d = sc[best] - sc.get(h0, -1e9)
     # letters that are heard between two words of the best reading, with nothing in the text for them
-    st, en, _ = al[best]; hyp, hf = greedy(em); seq = [(a, k) for k in best[0]] + [(a + 1, k) for k in best[1]]
+    st, en, _ = al[best]; hyp, hf = greedy(em); seq = [(a, k) for k in best[0]] + [(a + 1, k) for k in best[1]]; odd = []
     for j in range(1, len(st)):
         z = "".join(c for c, f_ in zip(hyp, hf) if en[j - 1] + 8 < f_ < st[j] - 8)
-        if len(z) >= 9: print(f"UNEXPLAINED {rec} {s}:{a} after {seq[j - 1]} {t0 + en[j - 1] / FPS:.1f}-{t0 + st[j] / FPS:.1f}: {z[:80]}", flush=True)
-    if best != h0 and d > 6:
-        res.append({"rec": rec, "s": s, "a": a, "win": [round(t0, 2), round(t1, 2)], "read": [[a, list(best[0])]] + ([[a + 1, list(best[1])]] if nx else []), "gain": round(min(d, 9999), 1), "why": why, "was": [now1, now2]}); print("JSON " + json.dumps(res[-1], separators=(",", ":")), flush=True)
-        print(f"{rec} {s}:{a} ({why}) {t0:.1f}-{t1:.1f}  {now1}|{now2} -> {list(best[0])}|{list(best[1])}  better by {d:.1f}  (frames {em.shape[0]})", flush=True)
-os.makedirs("edges", exist_ok=True); json.dump(res, open(f"edges/{rec}_{part[0]}.json", "w"))
-print(rec, "looked at", len(C), "| another reading fits better:", len(res), f"({time.time() - t_:.0f}s)", flush=True)
+        if len(z) >= 9: odd.append(f"after {seq[j - 1]} {t0 + en[j - 1] / FPS:.1f}-{t0 + st[j] / FPS:.1f}: {z[:80]}")
+    return {"win": [t0, t1], "read": [[a, list(best[0])]] + ([[a + 1, list(best[1])]] if nx else []), "gain": min(d, 9999) if best != h0 else 0, "was": [now1, now2], "em": em, "odd": odd}
+
+last = [None, None, None]; t_ = time.time(); C = {k: v for k, v in suspects().items() if k[0] % int(part[1]) == int(part[0])}; print(rec, "edges to look at:", len(C), flush=True); fix = {}; n = 0
+for (s, a), why in sorted(C.items()):
+    e = D[str(s)]; u = (e["fs"][e["f"][a - 1]] if "fs" in e else e)["u"]
+    if last[0] != u:
+        try: d_ = get(u); last[:] = [u, d_, decode(d_)]
+        except Exception as ex: print("  !", s, a, ex, flush=True); continue
+    for turn in range(4):
+        z = look(s, a, last[2], e)
+        if not z: break
+        if z["gain"] > 6: print(f"{'FIX ' if z['gain'] >= GAIN else 'weak'} {rec} {s}:{a} ({why}) +{z['gain']:.0f}  {z['was'][0]}|{z['was'][1]} -> {'|'.join(str(k) for _, k in z['read'])}", flush=True)
+        if z["gain"] < GAIN:
+            for o in z["odd"]: print(f"UNEXPLAINED {rec} {s}:{a} {o}", flush=True)
+            break
+        n += 1; ch = {a: 1, a + 1: 1} if len(z["read"]) > 1 else {a: 1}
+        one = [b for b in ch if len(e["w"][b - 1]) == 1 and b == 1 or (s, b) in ((42, 1), (42, 2))]     # the opening letters: only the mark of a repeat is wrong, never the cut
+        if one and not any(k != sorted(k) or len(set(k)) < len(k) for _, k in z["read"]):
+            for b in one:
+                if (e.get("r") or [[]] * 999)[b - 1]: flat(e, b); print(f"     {s}:{b} no repeat", flush=True)
+            ch = {b: 1 for b in one}
+        else:
+            idx = (*mp3_index(last[1]), len(last[1])) if e.get("b") else None
+            for l in recut(e, s, *z["win"], z["read"], last[2], idx, em=z["em"]): print("     " + l, flush=True)
+        for b in ch: fix.setdefault(str(s), {})[str(b)] = {"seg": e["segs"][b - 1], "w": e["w"][b - 1], "r": (e.get("r") or [[]] * len(e["segs"]))[b - 1] or [], **({"b": e["b"][b - 1]} if e.get("b") else {})}
+        if one: break
+    p_ = problems(e)
+    if p_ and str(s) in fix: print(f"  ! {rec} {s} problems {p_}", flush=True)
+os.makedirs("edges", exist_ok=True); json.dump(fix, open(f"edges/{rec}_{part[0]}.json", "w"), separators=(",", ":"))
+print(rec, "looked at", len(C), "| changed:", n, f"({time.time() - t_:.0f}s)", flush=True)

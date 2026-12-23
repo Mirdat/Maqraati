@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       recs: {description: "mushafs, as a JSON list", default: '["shaheen","tablawi","badr","yasser_juz","yasser_haram","yasser_saudi","bandar","bandar_haram","juhani","qarafi","burhaji","talib","ayyub","usama","mustafa","husary_iza3a"]'}
+      save: {description: "yes: put the new cuts into data/", default: "no"}
+permissions: {contents: write}
 jobs:
   edges:
     runs-on: ubuntu-latest
@@ -23,3 +25,17 @@ jobs:
       - run: python3 scripts/edgecheck.py ${{ matrix.rec }} ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         with: {name: "edges-${{ matrix.rec }}-${{ strategy.job-index }}", path: edges/}
+  apply:
+    needs: edges
+    if: always() && inputs.save == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/download-artifact@v4
+        with: {path: parts, pattern: "edges-*"}
+      - run: python3 scripts/edgemerge.py
+      - run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"; git add data; git diff --cached --quiet && exit 0
+          git commit -q -m "Edges between ayahs: first readings and repeats put where they belong"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 20 + 5)); done
