@@ -144,7 +144,20 @@ def pieces(fn, rec, part):
             print(f"PIECES {rec} {u[-40:]}: {len(Q[u])}, letters {sum(len(v) for v in out[u])}", flush=True)
         except Exception as ex: bad.append(u); out.pop(u, None); print(f"PIECES FAILED {rec} {u} {repr(ex)[:200]}", flush=True)
     json.dump(out, open(f"lab/{rec}/pieces{part[0]}.json", "w"), separators=(",", ":")); print(f"PIECES {rec} {part}: {len(mine)} files in {(time.time() - t0) / 60:.0f} min; failed {bad}", flush=True)
-if __name__ == "__main__" and sys.argv[1] == "--pieces": pieces(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split("/")])
+def frames(rec, part):
+    """where the mp3 frames lie, as ffprobe sees them (for files with headers that mp3_index does not follow)"""
+    os.makedirs(f"lab/{rec}", exist_ok=True); F = files(rec)
+    for k in range(part[0], len(F), part[1]):
+        try:
+            b = get(F[k][0])
+            with tempfile.NamedTemporaryFile(suffix=".mp3") as f:
+                f.write(b); f.flush(); t = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "packet=pts_time,pos", "-of", "csv=p=0", f.name], capture_output=True, text=True).stdout.split()
+                i = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,sample_rate,bit_rate", "-of", "csv=p=0", f.name], capture_output=True, text=True).stdout.strip()
+            q = [x.split(",")[:2] for x in t]; q = [(float(x[0]), int(x[1])) for x in q if len(x) == 2 and x[0] not in ("", "N/A") and x[1] not in ("", "N/A")]
+            np.savez_compressed(f"lab/{rec}/frames{k}.npz", t=np.array([x[0] for x in q], np.float32), pos=np.array([x[1] for x in q], np.int64), sz=len(b)); print(f"FRAMES {rec} {k}: {len(q)} packets, {q[-1][0] if q else 0:.1f}s, {i}, first bytes {b[:4].hex()} at {q[0][1] if q else -1}: {b[q[0][1]:q[0][1] + 4].hex() if q else ''}", flush=True)
+        except Exception as ex: print(f"FRAMES FAILED {rec} {k} {repr(ex)[:200]}", flush=True)
+if __name__ == "__main__" and sys.argv[1] == "--frames": frames(sys.argv[2], [int(v) for v in sys.argv[3].split("/")])
+elif __name__ == "__main__" and sys.argv[1] == "--pieces": pieces(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split("/")])
 elif __name__ == "__main__" and sys.argv[1] == "--ask": ask(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split("/")])
 elif __name__ == "__main__":
     rec, part = sys.argv[1], [int(v) for v in sys.argv[2].split("/")]; F = files(rec); load = [0.0] * part[1]; mine = []

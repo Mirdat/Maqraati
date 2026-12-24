@@ -33,8 +33,12 @@ def stopped(h, x, y, q):
     RU = RULES[h.rec]; z = h.dv[int(x.te / .02):int(y.t / .02) + 1] <= 15
     if (z[1:] & z[:-1]).any(): return 2.0                      # no sound at all for a moment: two takes were put together here
     if RU["n"] == 0: return q[0][0] - RU["sure"]
-    typ = RU.get("per", {}).get(str(h.n), RU.get("typ", 16.0)); v = (q[1][0] * min(1.6, max(.6, 16 / max(typ, 1))) - 8) / 4 + (tlow(h, x.te, y.t, typ) - .33) / .12 - .5
-    return min(v, -.1) if y.t - x.te < .6 and q[1][0] < .42 * typ else v      # a dip that is shallow for this recording, and no time either: no stop
+    typ = RU.get("per", {}).get(str(h.n), RU.get("typ", 16.0)); gap = y.t - x.te
+    if not hasattr(h, "near"): E = edges(h, occs(h)); h.near = (np.array([p.te for p, _, _ in E]), np.array([v[1][0] for _, _, v in E], float))
+    if len(h.near[0]) >= 9: i = int(np.searchsorted(h.near[0], x.te)); typ = min(typ, max(8.0, float(np.percentile(h.near[1][max(0, i - 9):i + 10], 80))))      # how deep the stops are around here: an echo or another room can come within a file
+    v = (q[1][0] * min(1.6, max(.6, 16 / max(typ, 1))) - 8) / 4 + (tlow(h, x.te, y.t, typ) - .33) / .12 - .5
+    if gap >= .8 and q[1][0] >= max(5, .36 * typ): v += min(2.0, 2 * (gap - .6))      # a second without a letter and not loud either
+    return min(v, -.1) if gap < .6 and q[1][0] < .42 * typ else v      # a dip that is shallow for this recording, and no time either: no stop
 def occs(h):
     """word after word in the order of reading, without the bits that are no real reading (a letter or two that only happen to fit)"""
     O = [Occ(r, i) for i, p in enumerate(h.X.passes()) for r in p]
