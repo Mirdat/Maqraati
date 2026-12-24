@@ -24,20 +24,6 @@ jobs:
       - run: python3 scripts/relisten.py ${{ matrix.rec }} ${{ matrix.part }}
         env: {SLOW: "${{ inputs.slow }}"}
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: {name: "lab-${{ matrix.rec }}-${{ strategy.job-index }}", path: lab/, retention-days: 5}
-  keep:                                       # one branch per recording, each a single commit, to be fetched and then deleted
-    needs: hear
-    if: always()
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        rec: ${{ fromJSON(inputs.recs) }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with: {path: all, pattern: "lab-${{ matrix.rec }}-*", merge-multiple: true}
-      - run: |
-          cd all && ls -R | tail -3 && du -sh . && git init -q && git checkout -q -b lab-${{ matrix.rec }} && git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "What was heard: ${{ matrix.rec }}"
-          for i in 1 2 3 4 5; do git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} lab-${{ matrix.rec }} && break; sleep 10; done
+        run: |                                # its own branch, a single commit, to be fetched and then deleted
+          b=lab-${{ matrix.rec }}-$(echo ${{ matrix.part }} | tr / _); cd lab && git init -q && git checkout -q -b $b && git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "What was heard: $b"
+          for i in 1 2 3 4 5; do git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} $b && break; sleep 8; done
