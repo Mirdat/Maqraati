@@ -56,32 +56,41 @@ def probs(x):
     return NET.run(None, {"features": m[None], "lengths": np.array([m.shape[1]], np.int64)})[0][0]
 def greedy(lp, a=0, b=None):
     k = lp[a:b].argmax(1); o = np.nonzero((k != BL) & np.concatenate([[True], k[1:] != k[:-1]]))[0]; return [(a + int(t), int(k[t]), float(np.exp(lp[a + t, k[t]]))) for t in o if k[t] != SP]
-def hear(x):
-    """letters of a long recording: windows of 40 s that overlap by 4 s on each side; then every stretch between two pauses that has a voice but almost no letters
-    (the model tends to write a passage once when the reader goes back and says it again) by itself"""
-    T = len(x) // 640; HOP, CTX = 32 * 25, 4 * 25; O = []
-    for a in range(0, T, HOP):
-        s, e = max(0, a - CTX), min(T, a + HOP + CTX)
-        if e - s < 10: break
-        lp = probs(x[s * 640:min(len(x), e * 640)]); b = min(T, a + HOP, s + len(lp)); O += [(t + s, k, p) for t, k, p in greedy(lp) if a <= t + s < b]
-    e = np.sqrt((x[:T * 640].reshape(T, 640) ** 2).mean(1) + 1e-14); out = O; n = 0
-    # quiet is judged by the loudness around: 12 s to both sides
-    loc = np.array([np.percentile(e[max(0, t - 300):t + 300], 80) for t in range(0, T, 25)]) if T else np.zeros(1); thr = np.interp(np.arange(T), np.arange(0, T, 25), loc) * .16
-    seg = []; a = -1; q = 0
-    for t in range(T):
-        if e[t] >= thr[t]: a = t if a < 0 else a; q = 0
-        elif a >= 0:
-            q += 1
-            if q >= 6: seg.append((a, t - q + 1)); a = -1; q = 0
-    if a >= 0: seg.append((a, T))
-    fr = np.array([o[0] for o in O])
-    for s, b in seg:
-        i, j = np.searchsorted(fr, s - 3), np.searchsorted(fr, b + 3); have = j - i
-        if b - s < 18 or have >= (b - s) / 25 * 3.4 or b - s > 1100: continue
-        p, z = max(0, s - 8), min(T, b + 8); g = [(t + p, k, q_) for t, k, q_ in greedy(probs(x[p * 640:z * 640])) if s - 4 <= t + p < b + 5]
-        if len(g) < have + 3: continue
-        lo, hi = s - 4, b + 5; out = [o for o in out if not lo <= o[0] < hi] + g; n += 1
-    out.sort(); return out, n
+def pauses(dv, lo=75, hi=850, deep=12.0, hold=8):
+    """moments (steps of 20 ms) in the pauses of the reader: where it stays quiet for a third of a second, much quieter than just before and after.
+    lo, hi: shortest and longest phrase; a longer one is cut where it is quietest, as long as that is a dip at all"""
+    sw = np.lib.stride_tricks.sliding_window_view; n = len(dv); e = np.convolve(np.pad(dv.astype(float), 1, mode="edge"), np.ones(3) / 3, "valid"); q = sw(np.pad(e, (hold, hold)), 2 * hold + 1).max(1)
+    P = np.pad(e, (100, 100), constant_values=-1); dep = np.minimum(sw(P, 101)[:n].max(1), sw(P, 101)[100:100 + n].max(1)) - q
+    Z = np.pad(q, (15, 15), constant_values=999); c = np.nonzero((q <= sw(Z, 31).min(1) + 1e-9) & (dep >= 2.5))[0].tolist(); mid = []; i = 0
+    while i < len(c):                                          # of a flat bottom keep the middle
+        j = i
+        while j + 1 < len(c) and c[j + 1] - c[j] <= 3: j += 1
+        mid.append(c[(i + j) // 2]); i = j + 1
+    cut = [(0, 99.0), (n, 99.0)]; st = [(0, n)]
+    while st:
+        a, b = st.pop(); k = [t for t in mid if a + lo <= t <= b - lo]
+        if not k: continue
+        t = max(k, key=lambda v: dep[v])
+        if dep[t] < deep and b - a <= hi: continue
+        cut.append((t, float(dep[t]))); st += [(a, t), (t, b)]
+    return sorted(cut)
+def stretch(x, a, b):
+    """letters between two moments (20 ms steps), heard by themselves: [(moment, letter, how sure)]"""
+    if b - a < 15: return []
+    s = a // 2; e = min(len(x) // 640, (b + 1) // 2)
+    return [(2 * (t + s), k, p) for t, k, p in greedy(probs(x[s * 640:e * 640]))]
+def hear(x, dv):
+    """twice: in long stretches (up to 36 s, cut in pauses), and phrase by phrase. In a long stretch the listener tends to write a passage only once when the reader
+    stops, goes back and says it again; by itself every phrase is written as it is read, but short ones are sometimes misheard"""
+    c = pauses(dv); long = []; phr = []; i = 0
+    for (a, _), (b, _) in zip(c, c[1:]): phr += stretch(x, a, b)
+    while i < len(c) - 1:
+        j = i + 1
+        while j + 1 < len(c) and c[j + 1][0] - c[i][0] <= 1800: j += 1
+        if j < len(c) - 1 and j > i + 1:                       # end at the deepest pause of the last third
+            k = [m for m in range(i + 1, j + 1) if c[m][0] - c[i][0] >= 1100]; j = max(k, key=lambda m: c[m][1]) if k else j
+        long += stretch(x, c[i][0], c[j][0]); i = j
+    return long, phr, [t for t, _ in c]
 def voice(x):
     """every 20 ms: loudness between 250 and 3500 Hz (dB + 100), and how much it sounds like a voice with a pitch (0..200)"""
     y = (x[:len(x) // 2 * 2].reshape(-1, 2)).mean(1); n = len(x) // 320; y = np.pad(y, (80, 400)); w = np.hanning(320).astype(np.float32); ac = np.fft.irfft(np.abs(np.fft.rfft(w, 1024)) ** 2)[:115]; dv, vo = np.zeros(n, np.uint8), np.zeros(n, np.uint8)
@@ -108,12 +117,13 @@ if __name__ == "__main__":
         if os.environ.get("ONLY") and str(ay[0][0]) not in os.environ["ONLY"].split(","): continue
         try:
             t1 = time.time(); b = get(u); x = decode(b); t2 = time.time(); offs, sr = ([], 0) if b[4:8] == b"ftyp" else mp3_index(b); q = float(os.environ.get("SLOW") or 1)
-            if q < 1: h, n = hear(slower(x, q)); h = [(t * q, c, p) for t, c, p in h]
-            else: h, n = hear(x)
             m = len(x) // 320; dv, vo = voice(x)
+            if q < 1: y = slower(x, q); A, B, C = hear(y, voice(y)[0]); A, B = ([(round(t * q), c, p) for t, c, p in h] for h in (A, B)); C = [round(t * q) for t in C]
+            else: A, B, C = hear(x, dv)
             db = np.clip(np.round(10 * np.log10((x[:m * 320].reshape(m, 320) ** 2).mean(1) + 1e-10) + 100), 0, 110).astype(np.uint8); dl = np.diff(np.array(offs, np.int64)) if len(offs) > 1 else np.zeros(0, np.int64)
-            np.savez_compressed(f"lab/{rec}/{k}.npz", t=np.array([round(o[0] * 2) for o in h], np.int32), k=np.array([o[1] for o in h], np.uint8), p=np.array([round(o[2] * 255) for o in h], np.uint8), db=db, dv=dv[:m], vo=vo[:m], dl=np.clip(dl, 0, 65535).astype(np.uint16),
-                meta=json.dumps({"u": u, "dur": round(len(x) / SR, 3), "sz": len(b), "sr": sr, "o0": offs[0] if offs else -1, "nf": len(offs), "ay": [ay[0], ay[-1]], "again": n, "slow": q}))
-            print(f"RL {rec} {k} {ay[0]}-{ay[-1]} {len(x) / SR:.0f}s letters {len(h)}, heard again {n}; {t2 - t1:.0f}s + {time.time() - t2:.0f}s: {''.join(V[o[1]] for o in h[:60])}", flush=True)
+            col = {n + v: np.array([f(o[i]) for o in h], ty) for n, h in (("a", A), ("b", B)) for v, i, ty, f in (("t", 0, np.int32, int), ("k", 1, np.uint8, int), ("p", 2, np.uint8, lambda w: round(w * 255)))}
+            np.savez_compressed(f"lab/{rec}/{k}.npz", **col, cut=np.array(C, np.int32), db=db, dv=dv[:m], vo=vo[:m], dl=np.clip(dl, 0, 65535).astype(np.uint16),
+                meta=json.dumps({"u": u, "dur": round(len(x) / SR, 3), "sz": len(b), "sr": sr, "o0": offs[0] if offs else -1, "nf": len(offs), "ay": [ay[0], ay[-1]], "slow": q}))
+            print(f"RL {rec} {k} {ay[0]}-{ay[-1]} {len(x) / SR:.0f}s letters {len(A)} and {len(B)} in {len(C) - 1} phrases; {t2 - t1:.0f}s + {time.time() - t2:.0f}s: {''.join(V[o[1]] for o in B[:60])}", flush=True)
         except Exception as ex: bad.append(k); print(f"RL FAILED {rec} {k} {u} {repr(ex)[:200]}", flush=True)
     print(f"RL {rec} {part}: {len(mine)} files, {sum(F[k][1] for k in mine) / 3600:.1f} h in {(time.time() - t0) / 60:.0f} min; failed {bad}", flush=True)
