@@ -1,0 +1,18 @@
+name: Put what was heard on a branch, to be fetched
+on:
+  workflow_dispatch:
+    inputs:
+      run: {required: true, description: "number of the listening run (it need not be over)"}
+      recs: {required: true, description: "recordings, separated by spaces"}
+permissions: {contents: write, actions: read}
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for r in ${{ inputs.recs }}; do rm -rf w; mkdir -p w
+            for a in $(gh api "repos/$R/actions/runs/${{ inputs.run }}/artifacts?per_page=100" --paginate --jq '.artifacts[]|select(.name|test("^lab-'$r'-[0-9]+$"))|.id'); do gh api "repos/$R/actions/artifacts/$a/zip" > a.zip && unzip -qo a.zip -d w; done
+            cd w && ls $r | wc -l && du -sh . && git init -q && git checkout -q -b lab-$r && git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "What was heard: $r"
+            for i in 1 2 3 4 5; do git push -q -f https://x-access-token:$GH_TOKEN@github.com/$R lab-$r && break; sleep 8; done; cd ..
+          done
+        env: {GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}"}
