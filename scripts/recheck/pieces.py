@@ -3,7 +3,7 @@
 import sys;sys.path.insert(0,"/tmp/rl")
 from make import *
 MAX=30.0
-def load(rec): p=f"/tmp/rl/new_{rec}.json"; return json.load(open(p))
+def load(rec): p=os.environ.get("ND","/tmp/rl")+f"/new_{rec}.json"; return json.load(open(p))
 def units(N):
     """[(surah, first ayah, last ayah, from, to, file, events [[t, (ayah, word)]])]"""
     out=[]

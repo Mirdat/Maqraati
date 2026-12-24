@@ -4,7 +4,7 @@ from make import *
 from st import late
 _src=open("/tmp/rl/hand.py").read(); _d={"os":os,"np":np,"json":json}; exec(_src[_src.index("def frames_of"):_src.index("def lcs")],_d); frames_of,bytes_of=_d["frames_of"],_d["bytes_of"]
 MOVE={("shatri",18,24),("sudais",42,6),("tunaiji",23,107),("rajih_khallad",48,10)}|{("ranjdar",s_,a_) for s_,a_ in ((2,203),(4,20),(8,48),(13,38),(15,65),(33,44),(38,34),(41,50),(55,16),(55,40),(55,50),(72,6),(76,31))}
-BORDER={("ranjdar",2,153):1088.84,("ranjdar",4,20):214.52}      # (heard and looked at)
+BORDER={("ranjdar",2,153):1088.84,("ranjdar",4,20):214.52,**{("ayyub",s_,a_):t_ for s_,a_,t_ in ((2,271,5717.18),(3,70,1196.88),(4,105,2220.34),(12,107,1937.15),(12,109,1968.2),(17,110,1473.56),(33,7,114.66),(34,43,643.92),(37,75,373.14))},("sudais",29,47):646.96,("husary_mlm",4,17):(1010.9,1014.2)}      # (heard and looked at)
 KEEP={("minshawi_mjw",15,50),("minshawi_mjw",56,76)}
 for rec in sys.argv[1:]:
     P=f"/tmp/rl/new_{rec}.json"; N=json.load(open(P)); F=files(data(rec)); RU=json.load(open(RF)).get(rec,{}); sh=[]; fw=[]; tr=[]; en=[]; skip=[]
@@ -22,7 +22,10 @@ for rec in sys.argv[1:]:
             old=list(g); f=min(t for t,q in R if q>=0) if R else w[0]; f0=f; nx=w[1] if len(w)>1 else (E["w"][a][0] if J and a<len(E["w"]) and E["w"][a] else g[1])
             if a>1:
                 pv=E["segs"][a-2]; i0=int(g[0]*50); i1=int(min(f+.35,nx-.05)*50); hi=np.percentile(e[max(0,i0-200):i1+200],80)
-                if (rec,s,a) in BORDER and abs(g[0]-BORDER[(rec,s,a)])<1.5: g[0]=pv[1]=BORDER[(rec,s,a)]; f=g[0]+.04; i0=int(g[0]*50); sh.append((0,f"{s}:{a}","by hand",g[0]))
+                if (rec,s,a) in BORDER:
+                    B_=BORDER[(rec,s,a)]; B_=B_ if isinstance(B_,tuple) else (B_,B_)
+                    if abs(g[0]-B_[1])>6: raise SystemExit(f"border by hand far away: {rec} {s}:{a} {g} {B_}")
+                    pv[1],g[0]=B_; f=g[0]+(.04 if B_[0]==B_[1] else .4); i0=int(g[0]*50); sh.append((0,f"{s}:{a}","by hand",g[0]))
                 elif pv and -.05<g[0]-pv[1]<.25 and i1-i0>=8 and (rec,s,a) not in KEEP:      # 1. the border
                     s0=e[i0:i0+4].mean(); v=e[i0:i1]; j=int(np.argmin(v)); mn=v[j]
                     if hi-s0<=(.6 if (rec,s,a) in MOVE else .45)*min(ty,30) and s0-mn>=8:

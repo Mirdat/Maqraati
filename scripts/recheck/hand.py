@@ -129,12 +129,15 @@ for rec in sys.argv[1:]:
             goal=goal[:10]; hits=[]
             for n in "ab":
                 t=z[n+"t"]*.02; m=(t>lw)&(t<g[1]+.3); L=[(float(x),int(RED[q])) for x,q in zip(t[m],z[n+"k"][m]) if RED[q]]; L=L[max(0,nl-2):]
+                cand=[]
                 for i in range(len(L)):
                     if L[i][1]!=goal[0]: continue
                     seg=[v for _,v in L[i:i+12]]; q=lcs(seg,goal)
-                    if q>=min(6,len(goal)-1) and q>=.6*min(len(seg),len(goal)): hits.append((-q,L[i][0])); break
+                    if q>=min(6,len(goal)-1) and q>=.6*min(len(seg),len(goal)): cand.append((lcs([v for _,v in L[i:i+len(goal)]],goal),i))
+                cand=[x_ for x_ in cand if L[x_[1]][0]<=L[cand[0][1]][0]+2.0]
+                if cand: mq=max(cand)[0]; i=max(i_ for q_,i_ in cand if q_>=mq); hits.append((-mq,L[i][0]))      # the last place where it fits best: the last word may hold the same letters (alii|m yaa ayyuhaa)
             if hits:
-                tb=min(hits)[1]; e=smooth(np.maximum(z["dv"].astype(np.int16),z["db"].astype(np.int16)-4)) if e is None else e; i0,i1=int((tb-.45)*50),int((tb-.02)*50); en=(i0+int(np.argmin(e[i0:i1])))*.02; old=list(g)
+                tb=min(t_ for q_,t_ in hits if q_<=min(hits)[0]+2); e=smooth(np.maximum(z["dv"].astype(np.int16),z["db"].astype(np.int16)-4)) if e is None else e; i0,i1=int((tb-.28)*50),int((tb-.03)*50); en=ENDS.get((rec,s,a)) or (i0+int(np.argmin(e[i0:i1])))*.02; old=list(g)
                 if en>lw+.2 and en<g[1]-.1:
                     g[1]=r2(en)
                     if r_: ev=[x for x in r_ if x[0]<en]; ok_={i for _,i in ev}>=set(range(i_+1)); E["r"][a-1]=([] if [i for _,i in ev]==list(range(len(E["w"][a-1]))) else ev) if ok_ else r_

@@ -35,6 +35,7 @@ def late(s, a):
     y = next(w for w in _U[s - 1][a - 1].split() if any(map(_B, w))); m = [c for c in y if _B(c) or c == "\u0651"]; y0 = m[0]; m = m[1:]; m = m[1:] if y0 == "\u0671" and m[:1] == ["ل"] else m
     return len(m) > 1 and m[0] in "نم" and m[1] == "\u0651"
 def edges(h, O): return [(x, y, quiet(h.dv, int(x.te / .02), int(y.t / .02) + 1)) for x, y in zip(O, O[1:]) if y.w == x.w + 1 and h.W[x.w][0] == h.W[y.w][0] and h.W[x.w][1] != h.W[y.w][1] and h.W[x.w][1]]
+DEEP = {"tablawi_mjw": (40.0, {})}
 def calib(rec, HS):
     """how deep the stops of this recording are: a dry studio recording falls much further than one with an echo; also file by file"""
     d = []; per = {}
@@ -43,9 +44,11 @@ def calib(rec, HS):
         if len(v) >= 25: per[str(h.n)] = round(max(float(np.median(v)), .85 * float(np.percentile(v, 75))), 1)      # where many are joined the middle one is no stop
     d = np.array(d); typ = float(np.median(d[d >= 11])) if (d >= 11).sum() > 20 else 16.0
     if rec not in ("ranjdar",): RULES[rec] = dict(n=1, gap=.55, dip=max(8.5, .42 * typ - 1), sure=max(9.5, .42 * typ), mid=max(10.0, .62 * typ), typ=round(typ, 1), per=per)
+    if rec in DEEP:                                            # read before an audience: so many ayahs are joined that the middle of all the dips is no stop. How deep the real stops are was measured where he waits for a second or more
+        t_, p_ = DEEP[rec]; RULES[rec] = dict(n=1, gap=.55, dip=.42 * t_ - 1, sure=.42 * t_, mid=max(10.0, .62 * typ), typ=t_, per=p_)
     return RULES[rec]
 MJW = ("minshawi_mjw", "banna_mjw", "tablawi_mjw")
-ON = {("banna_mjw", 51, 26), ("banna_mjw", 80, 15)}           # read on, as the ear and the loudness say
+ON = {("banna_mjw", 51, 26), ("banna_mjw", 80, 15), ("banna_mjw", 37, 123)}           # read on, as the ear and the loudness say
 def stopped(h, x, y, q):
     """does he stop between these two ayahs? > 0: yes. How far the sound falls, and for how long it stays low; in doubt they count as joined: better two ayahs together than a cut in the voice"""
     RU = RULES[h.rec]; z = h.dv[int(x.te / .02):int(y.t / .02) + 1] <= 15; need = 2 if RU.get("typ", 16.0) < 45 else 5
