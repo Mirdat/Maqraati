@@ -100,12 +100,12 @@ def voice(x):
         S[:, :5] = 0; S[:, 90:] = 0; r = np.fft.irfft(S, axis=1)[:, :115]; vo[a:b] = np.clip(np.round((r[:, 20:] / (r[:, :1] + 1e-12) * ac[0] / ac[20:]).max(1) * 200), 0, 200)
     return dv, vo
 CDN = "https://cdn.mp3quran.net/audio/"
-SRC = {"husary": "mahmoud-husary/r1", "husary_mjw": "mahmoud-husary/r2", "husary_mlm": "mahmoud-husary/r6", "minshawi": "muhammad-minshawi/r1", "minshawi_mjw": "muhammad-minshawi/r2", "basit": "abdulbasit-abdulsamad/r3", "basit_mjw": "abdulbasit-abdulsamad/r1",
+SRC = {"husary": "mahmoud-husary/r1", "husary_mjw": "mahmoud-husary/r2", "husary_mlm": "mahmoud-husary/r6", "minshawi": "muhammad-minshawi/r1", "minshawi_mjw": "muhammad-minshawi/r2", "basit": "https://download.quranicaudio.com/quran/abdul_basit_murattal", "basit_mjw": "abdulbasit-abdulsamad/r1",
        "banna": "mahmoud-banna/r1", "banna_mjw": "mahmoud-banna/r2", "naina": "ahmad-naina/r1", "tunaiji": "khalifa-tunaiji/r1", "afasy": "mishary-alafasy/r1", "sudais": "abdulrahman-sudais/r1", "shuraim": "saud-shuraim/r1", "maher": "maher-muaiqly/r1",
        "ghamdi": "saad-ghamdi/r1", "dosari": "yasser-dosari/r1", "shatri": "abubakr-shatri/r1", "hudhaifi": "ali-hudhaifi/r1", "ayyub_mrt": "muhammad-ayyub/r1"}      # recordings that are not in data/ yet: one file per surah
 def files(rec):
     if rec in SRC and not os.path.exists(f"data/{rec}.json"):
-        N = [len(x) for x in json.load(open("data/qpc_words.json"))]; return [(f"{CDN}{SRC[rec]}/{s:03d}.mp3", float(sum(len(w) for a in json.load(open("data/qpc_words.json"))[s - 1] for w in a)), [(s, a) for a in range(1, N[s - 1] + 1)]) for s in range(1, 115)]
+        N = [len(x) for x in json.load(open("data/qpc_words.json"))]; return [(f"{'' if '://' in SRC[rec] else CDN}{SRC[rec]}/{s:03d}.mp3", float(sum(len(w) for a in json.load(open("data/qpc_words.json"))[s - 1] for w in a)), [(s, a) for a in range(1, N[s - 1] + 1)]) for s in range(1, 115)]
     D = json.load(open(f"data/{rec}.json")); F = {}
     for s in sorted((k for k in D if k.isdigit()), key=int):
         e = D[s]

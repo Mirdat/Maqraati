@@ -11,5 +11,5 @@ for rec in sys.argv[1:]:
             if not i: no.append(S);continue
             i=i[-1]
             if i+1>=len(O): continue
-            x,y=O[i],O[i+1];q=quiet(h.dv,int(x.te/.02),int(y.t/.02)+1);T.append((round(float(stopped(h,x,y,q)),1),S,h.W[y.w][1:],"te",round(x.te,1),"t",round(y.t,1),"dip",[int(v[0]) for v in q],"tlow",round(tlow(h,x.te,y.t,typ),2),"typ",typ))
+            x,y=O[i],O[i+1];q=quiet(h.dv,int(x.te/.02),int(y.t/.02)+1);T.append((round(float(stopped(h,x,y,q)),1),S,h.W[y.w][1:],"te",round(x.te,1),"t",round(y.t,1),"dip",[int(v[0]) for v in q],"tlow",low(h,x.te,y.t,q),"typ",typ))
     T.sort();print(rec,"openings",len(T),"no basmala heard",no,"joined",[t[1] for t in T if t[0]<=0]);[print("    ",t) for t in T[:int(16)]]

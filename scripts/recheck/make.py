@@ -18,6 +18,7 @@ def dips(snd, t0, t1, need=8.5, L=10):
         while z < len(e) - 1 and e[z + 1] < th: z += 1
         if (z - a) * FR >= .016 * L: out.append(((lo + a) * FR, (lo + (x[0] + x[-1]) // 2) * FR, (lo + z + 1) * FR, float(d[x[0]])))
     return out
+ABSENT = {"khalid_ghamdi": {(2, 92), (2, 93), (76, 28)} | {(2, a) for a in range(135, 142)}}      # really not in the recording
 def r2(x): return round(float(x), 2)
 def make(rec, only=None):
     D, N, F, HH, OFF, LOG = build(rec, only); stat = collections.Counter(); diff = []; JN = collections.defaultdict(list); done = set()
@@ -111,18 +112,34 @@ def make(rec, only=None):
             if pre: stat["with basmala"] += 1; LOG.append(("begins with the basmala", cur[0]))
         LOG += [("odd opening", x) for x in getattr(h, "odd", [])]
         # where the mp3 frames lie
-        if h.meta["sr"] and h.meta["nf"]:
-            offs = np.concatenate([[h.meta["o0"]], h.meta["o0"] + np.cumsum(h.dl)]) if len(h.dl) else np.array([h.meta["o0"]]); fd = 1152 / h.meta["sr"]; size = h.meta["sz"]
-            for s, a in ay:
-                e = N[str(s)]
-                if e.get("b") and e["segs"][a - 1]:
-                    g = e["segs"][a - 1]; k0 = max(0, min(int(g[0] / fd), len(offs) - 1) - 6); k1 = min(len(offs), int(np.ceil(g[1] / fd)) + 2); e["b"][a - 1] = [int(offs[k0]), int(offs[k1]) if k1 < len(offs) else int(size), round(k0 * fd, 4)]
+        ff = f"/tmp/rl/lab2/{rec}/frames{k}.npz"; at = None
+        if os.path.exists(ff): z_ = np.load(ff); at = (z_["t"].astype(float), z_["pos"].astype(np.int64), int(z_["sz"]))
+        elif h.meta["nf"] > 20:
+            fd = min((1152 / r for r in (44100, 48000, 32000)), key=lambda v: abs(h.meta["nf"] * v - h.meta["dur"]))      # the rate that fits the length: the last header that looked like a frame may be none
+            if abs(h.meta["nf"] * fd - h.meta["dur"]) <= max(.5, .0015 * h.meta["dur"]): offs = np.concatenate([[h.meta["o0"]], h.meta["o0"] + np.cumsum(h.dl)]) if len(h.dl) else np.array([h.meta["o0"]]); at = (np.arange(len(offs)) * fd, offs, h.meta["sz"])
+            if abs(h.meta["nf"] * 1152 / h.meta["sr"] - h.meta["dur"]) > .5: LOG.append(("other rate", ay[0][0], h.meta["sr"], round(1152 / fd)))
+        for s, a in ay:
+            e = N[str(s)]
+            if e.get("b") and e["segs"][a - 1]:
+                g = e["segs"][a - 1]
+                if at is None: e["b"][a - 1] = None; LOG.append(("no frames", s)) if a == 1 else None; continue
+                t_, o_, size = at; k0 = max(0, min(int(np.searchsorted(t_, g[0], "right")) - 1, len(o_) - 1) - 6); k1 = min(len(o_), int(np.searchsorted(t_, g[1])) + 2); e["b"][a - 1] = [int(o_[k0]), int(o_[k1]) if k1 < len(o_) else int(size), round(float(t_[k0]), 4)]
     for s, e in N.items():
         if not s.isdigit(): continue
         e.pop("jn", None)
         if JN.get(int(s)): e["jn"] = sorted(JN[int(s)])
         if e.get("r") and not any(e["r"]): e.pop("r")
         elif e.get("r"): e["r"] = [x or [] for x in e["r"]]
+    for s, a in sorted({q for k in HH for q in F[k][2]} - done):      # an ayah that was not made out keeps its present place, and what lies around it gives way; one that the recording does not have goes
+        e = N[str(s)]; g = e["segs"][a - 1]
+        if (s, a) in ABSENT.get(rec, ()):
+            e["segs"][a - 1] = e["w"][a - 1] = None
+            for k_ in ("b", "r"):
+                if e.get(k_): e[k_][a - 1] = None
+        elif g:
+            if a > 1 and (s, a - 1) in done and e["segs"][a - 2][0] < g[0] < e["segs"][a - 2][1]: e["segs"][a - 2][1] = r2(max(g[0], max(e["w"][a - 2]) + .15)); g[0] = max(g[0], e["segs"][a - 2][1])
+            if a < len(e["segs"]) and (s, a + 1) in done and e["segs"][a][0] <= g[0] < e["w"][a][0]: e["segs"][a][0] = min(g[1], max(g[0], e["w"][a][0]))
+            if a < len(e["segs"]) and (s, a + 1) in done and g[0] < e["segs"][a][0] < g[1]: g[1] = e["segs"][a][0]
     allay = {(int(s), i + 1) for s, e in D.items() if s.isdigit() for i, g in enumerate(e["segs"]) if g}
     seen = {q for k in HH for q in F[k][2]}
     return D, N, dict(stat=stat, left=sorted((allay & seen) - done), new=sorted(done - allay), LOG=LOG, OFF=OFF, HH=HH, F=F, JN=JN)

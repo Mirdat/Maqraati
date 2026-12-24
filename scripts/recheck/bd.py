@@ -11,5 +11,5 @@ for x in sys.argv[2:]:
     print(rec,x,"file typ",RULES[rec].get("per",{}).get(str(k)))
     for o,p in ti[:3]:
         q=quiet(h.dv,int(p.te/.02),int(o.t/.02)+1); typ=RULES[rec].get("per",{}).get(str(k),RULES[rec].get("typ",16.0))
-        print("  ",h.W[p.w],"te",round(p.te,2),"->",h.W[o.w],"t",round(o.t,2),"quiet",q,"tlow",round(tlow(h,p.te,o.t,typ),2),"stopped",round(stopped(h,p,o,q),2),"same phrase" if p.ph==o.ph else "cut", "pause",[round(v,2) for v in snd.pause(p.te,o.t)])
+        print("  ",h.W[p.w],"te",round(p.te,2),"->",h.W[o.w],"t",round(o.t,2),"quiet",q,"tlow",low(h,p.te,o.t,q),"stopped",round(stopped(h,p,o,q),2),"same phrase" if p.ph==o.ph else "cut", "pause",[round(v,2) for v in snd.pause(p.te,o.t)])
         i0=int((p.te-.6)*50);i1=int((o.t+.5)*50); print("     dv",i0*.02," ".join(str(int(v)) for v in h.dv[i0:i1])); print("     letters",[(V[h.rk[i]] if h.rk[i]<63 else "#",round(float(h.rt[i]),2)) for i in range(len(h.rt)) if p.te-1.5<h.rt[i]<o.t+1.5])

@@ -8,7 +8,8 @@ def units(N):
     """[(surah, first ayah, last ayah, from, to, file, events [[t, (ayah, word)]])]"""
     out=[]
     for s in range(1,115):
-        e=N[str(s)]; a=1
+        e=N.get(str(s)); a=1
+        if not e: continue
         while a<=NAY[s-1]:
             g=e["segs"][a-1]
             if not g: a+=1; continue

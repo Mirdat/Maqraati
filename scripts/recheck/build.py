@@ -85,10 +85,13 @@ def build(rec, only=None, log=None):
             o0, o1 = PH[p][0], PH[q][-1]; te0 = PH[p - 1][-1].te if p else None
             s0, a0 = A[0]; f = W[o0.w]
             on = snd.pause(te0, o0.t) if te0 is not None else (0.0, 0.0, snd.begin(o0.t)); t1 = min(max(on[2], o0.t - .5), o0.t - .02)
+            pc = max(1.0, getattr(h, "pace", 1.0))
+            a_ = next((q_ for q_ in A if q_[1]), None); fw = [w for w in range(o0.w) if W[w][:2] == A[0] and letters(W[w])]; far = (3.5 if a_ and late(*a_) else 2.0) * pc
+            if o0.t - on[2] > far and not fw: LOG.append(("long before", A[0], round(o0.t - on[2], 1))); on = (on[0], max(on[1], o0.t - far - .1), o0.t - far)      # an audience or an echo that never gets quiet is no voice of the reciter
             if not hasattr(snd, "lv"): snd.lv = (0, 0, 0)
             st = max(0.0, min(max(min(on[0], on[2] - .04), snd.lead(on[2], LEADIN)), t1 - .04)); st = max(st, te0 + .02) if te0 is not None else st
             nx = PH[q + 1][0].t if q + 1 < len(PH) else None; gone, other = snd.ends(o1.te, nx); lim = nx if nx is not None else h.meta["dur"]
-            fw = [w for w in range(o0.w) if W[w][:2] == A[0] and letters(W[w])]; lw = [w for w in range(o1.w + 1, len(W)) if W[w][:2] == A[-1] and letters(W[w])]
+            lw = [w for w in range(o1.w + 1, len(W)) if W[w][:2] == A[-1] and letters(W[w])]
             if lw and not (n + 1 < len(UL) and UL[n + 1][0][0] == A[-1]):      # its last words were not heard, but they are read: go on over the sounds that follow
                 need = o1.te + .5 + .3 * sum(len(letters(W[w])) for w in lw); LOG.append(("last words not heard", A[-1], len(lw), round(o1.te, 1)))
                 while other < min(need, lim - .3): gone, other = snd.ends(other + .12, nx)
@@ -97,7 +100,7 @@ def build(rec, only=None, log=None):
                 while j_ < len(e_) - 1 and e_[j_] < th_: j_ += 1
                 o_ = (int(te0 / FR) + j_) * FR; LOG.append(("first words not heard", A[0], len(fw), round(on[2], 2), round(o_, 2)))
                 if o_ < on[2] - .1: on = (on[0], on[1], o_); st = max(te0 + .02, min(max(min(on[0], o_ - .04), snd.lead(o_, LEADIN)), o_ - .04)); t1 = o_
-            en = max(min(gone + (TAIL if nx is not None else .8), other - .04, h.meta["dur"]), o1.te + .06)
+            en = max(min(gone + (TAIL if nx is not None else .8), other - .04, h.meta["dur"], o1.te + 3.5 * pc + (.5 + .3 * sum(len(letters(W[w])) for w in lw) if lw else 0)), o1.te + .06)
             yield_.append(dict(A=A, p=p, q=q, on=on, te0=te0, t0=o0.t, te=o1.te, nx=nx, st=st, en=en, gone=gone, other=other))
         for x, y in zip(yield_, yield_[1:]):                   # two that follow each other do not share a moment
             if y["p"] == x["q"] + 1: x["en"] = min(x["en"], y["st"])

@@ -57,7 +57,7 @@ NAY = [len(x) for x in WORDS]
 NLET = json.load(open(R0 + "quran.json"))["t"]
 MUQ = {(2, 1), (3, 1), (7, 1), (10, 1), (11, 1), (12, 1), (13, 1), (14, 1), (15, 1), (19, 1), (20, 1), (26, 1), (27, 1), (28, 1), (29, 1), (30, 1), (31, 1), (32, 1), (36, 1), (38, 1), (40, 1), (41, 1), (42, 1), (42, 2), (43, 1), (44, 1), (45, 1), (46, 1), (50, 1), (68, 1)}
 CDN = "https://cdn.mp3quran.net/audio/"
-SRC = {"husary": "mahmoud-husary/r1", "husary_mjw": "mahmoud-husary/r2", "husary_mlm": "mahmoud-husary/r6", "minshawi": "muhammad-minshawi/r1", "minshawi_mjw": "muhammad-minshawi/r2", "basit": "abdulbasit-abdulsamad/r3", "basit_mjw": "abdulbasit-abdulsamad/r1",
+SRC = {"husary": "mahmoud-husary/r1", "husary_mjw": "mahmoud-husary/r2", "husary_mlm": "mahmoud-husary/r6", "minshawi": "muhammad-minshawi/r1", "minshawi_mjw": "muhammad-minshawi/r2", "basit": "https://download.quranicaudio.com/quran/abdul_basit_murattal", "basit_mjw": "abdulbasit-abdulsamad/r1",
        "banna": "mahmoud-banna/r1", "banna_mjw": "mahmoud-banna/r2", "naina": "ahmad-naina/r1", "tunaiji": "khalifa-tunaiji/r1", "afasy": "mishary-alafasy/r1", "sudais": "abdulrahman-sudais/r1", "shuraim": "saud-shuraim/r1", "maher": "maher-muaiqly/r1",
        "ghamdi": "saad-ghamdi/r1", "dosari": "yasser-dosari/r1", "shatri": "abubakr-shatri/r1", "hudhaifi": "ali-hudhaifi/r1", "ayyub_mrt": "muhammad-ayyub/r1"}
 _CACHE = {}
@@ -66,11 +66,11 @@ def data(rec):
     if rec not in _CACHE: _CACHE[rec] = data_(rec)
     return _CACHE[rec]
 def data_(rec):
-    if rec in SRC and not os.path.exists(R0 + f"data/{rec}.json"):      # a recording that is new here
+    if rec in SRC:      # a recording that is new here
         D = {}
-        for s in range(1, 115): f = f"/tmp/rl/lab2/{rec}/{s - 1}.npz"; m = json.loads(str(np.load(f)["meta"])) if os.path.exists(f) else {}; n = NAY[s - 1]; D[str(s)] = dict(u=f"{CDN}{SRC[rec]}/{s:03d}.mp3", segs=[None] * n, w=[None] * n, b=[None] * n, dur=round(m.get("dur", 0), 2), frames=m.get("nf", 0), sz=m.get("sz", 0))
+        for s in range(1, 115): f = f"/tmp/rl/lab2/{rec}/{s - 1}.npz"; m = json.loads(str(np.load(f)["meta"])) if os.path.exists(f) else {}; n = NAY[s - 1]; D[str(s)] = dict(u=f"{'' if '://' in SRC[rec] else CDN}{SRC[rec]}/{s:03d}.mp3", segs=[None] * n, w=[None] * n, b=[None] * n, dur=round(m.get("dur", 0), 2), frames=m.get("nf", 0), sz=m.get("sz", 0))
         return D
-    return json.load(open(R0 + f"data/{rec}.json"))
+    b = f"/tmp/rl/base/{rec}.json"; return json.load(open(b if os.path.exists(b) else R0 + f"data/{rec}.json"))      # base: the data as it was before the new cuts
 def files(D):
     F = {}
     if not any(g for e in D.values() if "segs" in e for g in e["segs"]): return [(D[str(s)]["u"], D[str(s)]["dur"], [(s, a) for a in range(1, NAY[s - 1] + 1)]) for s in range(1, 115)]
