@@ -130,7 +130,22 @@ def ask(fn, rec, part):
             print(f"ASK {rec} {k}: {len(Q[str(k)])} stretches, {len(O)} letters", flush=True)
         except Exception as ex: bad.append(k); print(f"ASK FAILED {rec} {k} {repr(ex)[:200]}", flush=True)
     print(f"ASK {rec} {part}: {len(mine)} files in {(time.time() - t0) / 60:.0f} min; failed {bad}", flush=True)
-if __name__ == "__main__" and sys.argv[1] == "--ask": ask(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split("/")])
+def pieces(fn, rec, part):
+    """hears the pieces exactly as they are cut (is a beginning or an end missing?). fn: {rec: {address of the file: [[from, to], ...]}} (seconds)"""
+    Q = json.load(open(fn)).get(rec, {}); U = sorted(Q, key=lambda u: -sum(b - a for a, b in Q[u])); load = [0.0] * part[1]; mine = []; bad = []; t0 = time.time(); os.makedirs(f"lab/{rec}", exist_ok=True)
+    for u in U:
+        i = int(np.argmin(load)); load[i] += sum(b - a for a, b in Q[u]) + 60
+        if i == part[0]: mine.append(u)
+    out = {}
+    for u in mine:
+        try:
+            x = decode(get(u)); out[u] = []
+            for a, b in Q[u]: y = x[int(a * SR):int(b * SR)]; out[u].append([[round(a + t * .04, 2), k] for t, k, _ in greedy(probs(y))] if len(y) > 3200 else [])
+            print(f"PIECES {rec} {u[-40:]}: {len(Q[u])}, letters {sum(len(v) for v in out[u])}", flush=True)
+        except Exception as ex: bad.append(u); out.pop(u, None); print(f"PIECES FAILED {rec} {u} {repr(ex)[:200]}", flush=True)
+    json.dump(out, open(f"lab/{rec}/pieces{part[0]}.json", "w"), separators=(",", ":")); print(f"PIECES {rec} {part}: {len(mine)} files in {(time.time() - t0) / 60:.0f} min; failed {bad}", flush=True)
+if __name__ == "__main__" and sys.argv[1] == "--pieces": pieces(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split("/")])
+elif __name__ == "__main__" and sys.argv[1] == "--ask": ask(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split("/")])
 elif __name__ == "__main__":
     rec, part = sys.argv[1], [int(v) for v in sys.argv[2].split("/")]; F = files(rec); load = [0.0] * part[1]; mine = []
     for k in sorted(range(len(F)), key=lambda k: -F[k][1]):                      # the longest first, each to the part that has least to do

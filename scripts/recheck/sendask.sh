@@ -1,0 +1,2 @@
+# put /tmp/rl/ask.json on the branch lab-asklist<suffix>
+set -e; rm -rf /tmp/rl/askrepo; mkdir /tmp/rl/askrepo; cd /tmp/rl/askrepo; git init -q; git checkout -q -b lab-asklist$1; cp /tmp/rl/ask.json .; git add .; git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Stretches to hear again"; git push -q -f https://github.com/Mirdat/Maqraati lab-asklist$1 2>&1 | grep -iE "error|reject" || true
