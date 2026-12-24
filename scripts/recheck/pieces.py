@@ -73,6 +73,10 @@ if __name__=="__main__":
                 ok,ins=align(np.array(R,int),h); c["pieces"]+=1; c["letters"]+=len(R); c["right"]+=sum(ok); c["extra"]+=ins; W2=[w for w in wl if w[2]>w[1]]
                 f,l=W2[0],W2[-1]; mus=(s,a) in MUQ
                 sc=lambda w:sum(ok[w[1]:w[2]])/(w[2]-w[1]); first=1.0 if mus else sc(f); last=sc(l); bad=[w[0] for w in W2[1:-1] if sc(w)<.34]
+                # the word at the edge by itself: is it in the first (last) letters heard? (a passage that is read twice is written only once in a long stretch)
+                near=lambda w,H_: 1-ldist([int(v) for v in H_],R[w[1]:w[2]])/(w[2]-w[1])
+                if first<.6 and not mus: first=max(first,near(f,h[:(f[2]-f[1])*2+4]))
+                if last<.6: last=max(last,near(l,h[-((l[2]-l[1])*2+4):]))
                 if first<.6: c["first word doubtful"]+=1; L.append((round(first,2),"first",s,a,b,x,y,"".join(V[k] for t,k in got[n][0][:14])))
                 if last<.6: c["last word doubtful"]+=1; L.append((round(last,2),"last",s,a,b,x,y,"".join(V[k] for t,k in got[n][max(got[n])][-14:])))
                 if bad: c["words inside not heard"]+=len(bad); c["pieces with that"]+=1; L.append((1,"inside",s,a,b,x,y,bad[:8]))

@@ -44,25 +44,108 @@ def calib(rec, HS):
     d = np.array(d); typ = float(np.median(d[d >= 11])) if (d >= 11).sum() > 20 else 16.0
     if rec not in ("ranjdar",): RULES[rec] = dict(n=1, gap=.55, dip=max(8.5, .42 * typ - 1), sure=max(9.5, .42 * typ), mid=max(10.0, .62 * typ), typ=round(typ, 1), per=per)
     return RULES[rec]
+MJW = ("minshawi_mjw", "banna_mjw", "tablawi_mjw")
+ON = {("banna_mjw", 51, 26), ("banna_mjw", 80, 15)}           # read on, as the ear and the loudness say
 def stopped(h, x, y, q):
     """does he stop between these two ayahs? > 0: yes. How far the sound falls, and for how long it stays low; in doubt they count as joined: better two ayahs together than a cut in the voice"""
     RU = RULES[h.rec]; z = h.dv[int(x.te / .02):int(y.t / .02) + 1] <= 15; need = 2 if RU.get("typ", 16.0) < 45 else 5
     if len(z) >= need and np.convolve(z, np.ones(need), "valid").max() >= need: return 2.0      # no sound at all for a moment: two takes were put together here
+    if hush(h.ds, x.te - .04, y.t + .04, 25): return 2.0       # half a second near the quiet of the room (a silence of many seconds has no voice around it to be measured against)
     if RU["n"] == 0: return q[0][0] - RU["sure"]
     typ = RU.get("per", {}).get(str(h.n), RU.get("typ", 16.0)); gap = y.t - x.te
+    if h.rec in MJW:                                           # a melody: a last syllable that is held and sung on over the border takes time, but it is no stop
+        i0, i1 = int(x.te * 50), int(y.t * 50); ref = float(np.percentile(h.dv[max(0, i0 - 300):i1 + 300], 80)); gap -= .02 * int((h.dv[i0:i1] >= ref - (4 if h.rec == "tablawi_mjw" else 7)).sum()); typ = max(typ, .6 * RU.get("typ", 16.0))
     if not hasattr(h, "near"): E = edges(h, occs(h)); h.near = (np.array([p.te for p, _, _ in E]), np.array([v[1][0] for _, _, v in E], float))
-    if len(h.near[0]) >= 9: i = int(np.searchsorted(h.near[0], x.te)); typ = min(typ, max(8.0, float(np.percentile(h.near[1][max(0, i - 9):i + 10], 80))))      # how deep the stops are around here: an echo or another room can come within a file
+    if len(h.near[0]) >= 9 and h.rec not in MJW: i = int(np.searchsorted(h.near[0], x.te)); typ = min(typ, max(8.0, float(np.percentile(h.near[1][max(0, i - 9):i + 10], 80))))      # how deep the stops are around here: an echo or another room can come within a file
     if not hasattr(h, "pace"): g = np.diff(h.rt); g = g[(g > 0) & (g < 1.2)]; h.pace = float(np.clip(g.mean() / .125, .6, 3)) if len(g) > 50 else 1.0
     w = h.W[x.w]; most = between(w[0], w[1]) * h.pace if w[1] else .35 * h.pace
     typ = min(typ, 45.0)
+    # a quiet moment that is followed by a loud voice for long before the first letter of the next ayah lies within the last word (yash|tahuuun), whose end was not made out
+    at = int(q[1][1]); i1 = int(y.t * 50); ref = float(np.percentile(h.dv[max(0, i1 - 300):i1 + 300], 80))
+    if w[1] and w[1] < NAY[w[0] - 1] and h.W[y.w][2] == 0 and y.off == 0 and not late(w[0], w[1] + 1) and h.rec != "tablawi_mjw" and i1 - at > 30 * max(1.0, h.pace) and int((h.dv[at:i1] >= ref - 5).sum()) > max(28 * max(1.0, h.pace), .7 * (i1 - at)):
+        q2 = quiet(h.dv, max(at + 8, i1 - int(40 * max(1.0, h.pace))), i1 + 3)[1][0]
+        if q2 < .35 * typ: h.why = ("within the last word", round(float(q2), 1)); return -.2
+    if (h.rec,) + tuple(w[:2]) in ON: h.why = ("looked at",); return -.2
+    # in a dry recording the voice goes away altogether in a stop (top: how far it falls in the deep ones around here); a sound that stays half-way is held over the border
+    if len(h.near[0]) >= 9 and w[1] and w[1] < NAY[w[0] - 1]:
+        i = int(np.searchsorted(h.near[0], x.te)); top = float(np.percentile(h.near[1][max(0, i - 15):i + 16], 85)); top = max(top, RU.get("typ", 16.0)) if h.rec in ("minshawi_mjw", "banna_mjw") else top
+        g_ = h.dv[int(x.te * 50):int(y.t * 50) + 1]; ref_ = float(np.percentile(h.dv[max(0, int(x.te * 50) - 300):int(y.t * 50) + 300], 80))
+        if RU.get("typ", 16.0) >= 26 and top >= 28 and q[1][0] < .5 * top and q[0][0] < .58 * top and (len(g_) < 10 or np.convolve(g_.astype(float), np.ones(10) / 10, "valid").min() >= ref_ - .5 * top): h.why = ("held over the border", round(float(q[1][0]), 1), round(top, 1)); return -.2
     deep = float(q[1][0]) / typ; lo, hum = low(h, x.te, y.t, q); L = min(2.5, max(-3.0, (lo - .19) / .06)); h.why = (round(typ, 1), round(deep, 2), round(lo, 2), round(most, 2), round(hum))
     if w[1] and between(w[0], w[1]) in (1.0, 1.5) and deep < .7: L = min(L, 0.0) - .3 if hum > 172 else L      # a nasal sound that is held is quieter than the voice, too, but it hums
     if deep < .5 or deep < .6 and hum > 182: L = min(L, 0.0)      # low vowels, l, m and n are quieter than an open vowel
+    if lo > max(1.2, 1.5 * h.pace, 1.2 * most) and hum < 185: return 2.0      # so long a quiet is no letter that is held
     v = min(2.5, max(-3.0, (deep - .55) / .12)) + L - .3
+    if lo >= .28 and hum < 150: v += min(2.0, (150 - hum) / 12) * min(1.0, (lo - .2) / .12)      # no voice in it for a third of a second: a stop in which the noise of the recording comes up
     if gap > max(2.0, 2.2 * most): return max(v, 1.0)          # far more time than any joined reading needs: there is something else to be heard in the stop (an echo, the audience)
     if gap > 1.2 * most and deep >= .3: v += min(3.0, 2 * (gap / most - 1))      # more time without a letter than a joined reading would need
     elif gap < .3: v -= 1
     return min(v, -.1) if deep < .3 else v                     # a dip that is shallow for this recording is no stop
+def hush(dv, t0, t1, need=18):
+    """the first silence between two moments, .36 s long at least: (from, to) in s, or None. It may go on after t1"""
+    i, z = max(0, int(t0 * 50)), min(len(dv), int(t1 * 50) + 1); w = dv[max(0, i - 250):i + 250]
+    if len(w) < 20 or z - i < 2: return None
+    hi, lo, h9 = np.percentile(w, [75, 5, 93]); hi = max(hi, h9 - 8); lo = max(hi - 50, min(lo, np.percentile(dv[max(0, i - 1500):i + 1500:5], 4))); th = lo + .35 * (hi - lo); m = dv[i:min(len(dv), z + 1000)] < th; n = 0      # (when most of it is silence, the voice is only in the upper part)
+    if hi - lo < 12: return None
+    for j in range(len(m)):
+        n = n + 1 if m[j] else 0
+        if j - n + 1 >= z - i: return None
+        if n >= need:
+            r = j + 1
+            while r < len(m) and m[r]: r += 1
+            return (i + j - n + 1) * .02, (i + r) * .02
+    return None
+def pace_of(h):
+    """how slowly he reads: 1 is an ordinary murattal"""
+    if not hasattr(h, "pace"): g = np.diff(h.rt); g = g[(g > 0) & (g < 1.2)]; h.pace = float(np.clip(g.mean() / .125, .6, 3)) if len(g) > 50 else 1.0
+    return h.pace
+def held(h, t0, t1, most=6.0):
+    """is it one sound that goes on from one moment to the other (muuun), without the dips that there are between syllables?"""
+    if pace_of(h) > 1.3: most = 14.0                           # a melody goes up and down within a syllable, too
+    e = h.dv[max(0, int(t0 * 50)):int(t1 * 50)].astype(float)
+    if len(e) < 10: return True
+    e = np.convolve(e, np.ones(3) / 3, "valid"); return float((np.minimum(np.maximum.accumulate(e), np.maximum.accumulate(e[::-1])[::-1]) - e).max()) < most
+def closing(h):
+    """how long the mouth may be closed within a word (muttaqiin, tatafakkaruun), in frames: longer in a slow reading"""
+    p = pace_of(h); return 18 if p <= 1.1 else 32 if p <= 1.35 else 48
+def after(h, o, t):
+    """how many letters of a word were written after a moment"""
+    X = h.X; return int(((X.wi == o.w) & (X.t >= o.t - .01) & (X.t <= o.te + .01) & (X.t > t)).sum())
+def end_of(h, o):
+    """the end of the voice in the last word before a pause; when three letters or more come after a silence, that was only a closed letter within the word"""
+    te = voice_end(h.ds, o.t, o.te, closing(h)); return o.te if te < o.te - .1 and after(h, o, te + .2) >= 3 else te
+def mend(h, out):
+    """what the listener writes around a silence between two ayahs: the last letters late, the first letters early, and sometimes the first words twice (once into the silence, where nobody speaks)"""
+    W, dv = h.W, h.ds; res = []; i = 0
+    while i < len(out):
+        o = out[i]; res.append(o); j = i + 1; i += 1
+        if j < len(out) and W[out[j].w][:2] != W[o.w][:2] and W[out[j].w][0] == W[o.w][0] and out[j].w > o.w:
+            m = j + 1
+            while m < len(out) and m - j < 3 and out[m].w > out[m - 1].w: m += 1
+            m = next((q for q in range(j + 1, min(m + 1, len(out))) if out[q].w == out[j].w), None)
+            r = hush(dv, o.te - .1, out[m].t) if m and out[m].good >= .6 * out[m].n and not hush(dv, o.te - .1, out[j].t) else None
+            if r and held(h, o.te + .04, r[0] - .06): i = m
+    out = res
+    for k, o in enumerate(out):
+        y = out[k + 1] if k + 1 < len(out) else None; edge = y is not None and W[y.w][:2] != W[o.w][:2]
+        if y is None or edge and RULES[h.rec]["n"] or y.t - o.te >= .25: o.te = end_of(h, o)      # (in the very fast reading the closing of a t is as quiet as a stop)
+        if edge and W[y.w][0] == W[o.w][0] and (W[y.w][:2] not in MUQ or W[y.w][2]):      # is what was written before a silence, as the first words of the next ayah, only the end of this one that goes on (muuun, eeen)?
+            Y = [y]
+            while len(Y) < 4 and k + 1 + len(Y) < len(out) and out[k + 1 + len(Y)].w == Y[-1].w + 1 and W[out[k + 1 + len(Y)].w][:2] == W[y.w][:2]: Y.append(out[k + 1 + len(Y)])
+            r = hush(dv, o.t + .1, o.te, max(25, closing(h))) if o.te - o.t > 1.0 else None      # its own last letters written behind a silence: they are the first sounds of the next ayah
+            if r and r[1] <= o.te + .05 and after(h, o, r[1] - .05) < 3: o.te = r[0] + .04; y.t = r[1] + .12; y.off = max(1, y.off); y.te = max(y.t, y.te)
+            r = hush(dv, max(o.te - .1, y.t - .1), max([v.te for v in Y] + ([out[k + 1 + len(Y)].t] if k + 1 + len(Y) < len(out) else []))); B = [v for v in Y if r and v.t < r[1] - .05]
+            if B and not any(v.good >= .75 * v.n and v.n >= 3 and v.te < r[0] + .3 for v in B) and len(B) < len(WORDS[W[y.w][0] - 1][W[y.w][1] - 1]) and not (r[0] > y.t + .15 and hush(dv, o.te, y.t)):      # (not when a silence lies before them, too: then they are what they seem, words with a stop or a closed letter after them)
+                X = h.X; m = (X.t >= y.t - .02) & (X.t <= r[0] + .1) & (X.wi >= B[0].w) & (X.wi <= B[-1].w); at = X.at[m]; g_ = int(X.good[m].sum())
+                if len(at) and g_ < (.7 if held(h, o.te + .04, r[0] - .06) else .5) * sum(v.n for v in B) and r[1] + .1 < (Y[len(B)].t if len(B) < len(Y) else r[1] + 9):
+                    nx_ = Y[len(B)].t if len(B) < len(Y) else max(r[1] + .3 * (len(B) + 1), B[-1].te); o.te = max(o.te, r[0] + .04)
+                    for q_, v in enumerate(B): v.t = min(r[1] + .12, nx_ - .05) if q_ == 0 else max(B[q_ - 1].t + .05, r[1] + .12 + (nx_ - r[1] - .12) * q_ / len(B)); v.te = max(v.te, v.t); v.good = min(v.good, max(0, v.n // 2)); v.off = max(1, v.off)
+        if edge and W[y.w][0] == W[o.w][0]:                    # the last sound of an ayah can be taken for the first letter of the next (rahiim | maa): then a silence lies between that and the rest of the word
+            z = out[k + 2].t if k + 2 < len(out) else y.te + .5; nt = y.te if y.te > y.t + .04 else z; r = hush(dv, y.t, nt) if nt - y.t > .3 else None
+            if r and r[1] + .1 < z and not hush(dv, o.te, y.t) and held(h, y.t, r[0] - .06) and (W[y.w][:2] not in MUQ or W[y.w][2]) and (y.te >= r[1] or y.t >= r[0] - .1 or y.good < y.n and r[0] - y.t < .5):
+                if r[0] > y.t + .04: o.te = max(o.te, r[0] + .04)
+                y.t = r[1] + .12; y.off = max(1, y.off); y.te = max(y.te, y.t)
+    return out
 def occs(h):
     """word after word in the order of reading, without the bits that are no real reading (a letter or two that only happen to fit)"""
     O = [Occ(r, i) for i, p in enumerate(h.X.passes()) for r in p]
@@ -76,6 +159,7 @@ def occs(h):
         g = sum(o.good for o in O[x:y]); n = sum(o.n for o in O[x:y])
         if g >= 3 and g >= .5 * n or j - i == len(O): out += O[x:y]
         i = j
+    out = mend(h, out)
     # the basmala is read once: of all that looks like it (the seeking of refuge before it does: "... from Satan, the outcast") the reading that fits best, and not after the first ayah
     B = collections.defaultdict(list); first = {}
     for k, o in enumerate(out):
@@ -99,7 +183,9 @@ def stops(h, O):
         q = quiet(h.dv, int(x.te / .02), int(y.t / .02) + 1) if gap >= .1 else [(0, int(x.te / .02))] * 4; d = q[RULE["n"]][0]
         hard = any(x.te - .06 <= c <= y.t + .06 for c in h.cut[max(0, np.searchsorted(h.cut, x.te) - 1):np.searchsorted(h.cut, y.t) + 1])
         edge = W[x.w][:2] != W[y.w][:2]
-        if not nxt or W[x.w][0] != W[y.w][0]: s = True         # he goes back, or leaves something out; and a surah always ends here
+        over = not nxt and y.w > x.w and W[y.w][0] == W[x.w][0] and W[y.w][1] == W[x.w][1] + 1 and W[y.w][2] <= 2 and not any(letters(W[k]) for k in range(x.w + 1, len(W)) if W[k][:2] == W[x.w][:2]) and W[x.w][1] >= 1      # only the first words of the next ayah were not made out
+        if over: s = stopped(h, x, y, q) > 0
+        elif not nxt or W[x.w][0] != W[y.w][0]: s = True       # he goes back, or leaves something out; and a surah always ends here
         elif edge: s = stopped(h, x, y, q) > 0
         else: s = d >= RULE["mid"] and (hard and gap >= .3 or gap >= .7 or RULE["n"] == 0 and gap >= .2)
         if s: ph += 1
@@ -123,6 +209,7 @@ def struct(h, verbose=False):
     for i, p in enumerate(P):
         for o in p: ph_of[W[o.w][:2]].add(i)
     INF = 1e9; best = {(0, 0): (0.0, None, None)}; order = [(0, 0)]; res = None
+    both = [sorted(ph_of[AH[m]] & ph_of[AH[m + 1]]) for m in range(len(AH) - 1)] + [[]]      # phrases that go over from one ayah to the next
     # state: (number of ayahs done, first phrase that is free)
     layers = [dict() for _ in range(len(AH) + 1)]; layers[0][0] = (0.0, None)
     head = [W[p[0].w][1] == 0 or bool(fl.get(W[p[0].w][:2])) and p[0].w == fl[W[p[0].w][:2]][0] for p in P]; tail = [W[p[-1].w][1] == 0 or bool(fl.get(W[p[-1].w][:2])) and p[-1].w == fl[W[p[-1].w][:2]][1] for p in P]
@@ -154,7 +241,11 @@ def struct(h, verbose=False):
                 if e - i > 40: break
                 lo, hi = fl[a][0], fl[k][1]; tot = sum(fl[AH[m]][2] for m in range(i, e + 1)); inside = sum(1 for w in seen if lo <= w <= hi and has[w]); foreign = sum(1 for r in range(p, q + 1) for o in P[r] if not lo <= o.w <= hi)
                 lw = P[q][-1].w; ue = 0 if lw == hi else min(6, 1.5 * (hi - lw))
-                v = c0 + un + ue + 4 * foreign + 3 * (tot - inside) + 2.5 * (e - i) + 20 * sum(1 for m in range(i, e + 1) if AH[m] not in some)      # an ayah of which nothing was heard is no part of it
+                if a[1] == 0:                                  # the basmala: its end is not always made out; it is joined with the first ayah only when both are in one phrase
+                    if e == i: ue = min(ue, .5)
+                    elif not any({0, 1} <= {W[o.w][1] for o in P[r] if W[o.w][0] == a[0]} for r in range(p, q + 1)): ue += 8
+                cross = sum(1 for m in range(i, e) if not any(p <= r <= q for r in both[m]))      # he stopped between them: they are two pieces, even if the first words after the stop were not made out
+                v = c0 + un + ue + 4 * foreign + 3 * (tot - inside) + 2.5 * (e - i) + 6 * cross + 20 * sum(1 for m in range(i, e + 1) if AH[m] not in some)      # an ayah of which nothing was heard is no part of it
                 if v < layers[e + 1].get(q + 1, (INF,))[0]: layers[e + 1][q + 1] = (v, (i, j0, (p, q)))
                 if tot - inside == 0 and q > p + 25: break
     end = min(((c + drop(j, len(P)), j) for j, (c, _) in layers[-1].items()), default=None)
