@@ -4,6 +4,7 @@ on:
     inputs:
       recs: {description: "mushafs, as a JSON list", default: '["shaheen","tablawi","badr","yasser_juz","yasser_haram","yasser_saudi","bandar","bandar_haram","juhani","qarafi","burhaji","talib","ayyub","usama","mustafa","husary_iza3a"]'}
       save: {description: "yes: put the new cuts into data/; now (with from): what is ready, without waiting for the rest", default: "no"}
+      parts: {description: "which part of how many parts of the surahs, as a JSON list", default: '["0/2","1/2"]'}
       from: {description: "id of a run whose results are to be put into data/ (nothing is listened to)", default: ""}
 permissions: {contents: write, actions: read}
 jobs:
@@ -15,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         rec: ${{ fromJSON(inputs.recs) }}
-        part: ["0/2", "1/2"]
+        part: ${{ fromJSON(inputs.parts) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
