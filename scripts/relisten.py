@@ -106,7 +106,26 @@ def files(rec):
         for i, g in enumerate(e["segs"]):
             if g: x = e["fs"][e["f"][i]] if "fs" in e else e; F.setdefault(x["u"], [x.get("dur") or 0, []])[1].append((int(s), i + 1))
     return [(u, d, a) for u, (d, a) in F.items()]
-if __name__ == "__main__":
+def ask(fn, rec, part):
+    """hears given stretches by themselves, and once more with a little of what is around them. fn: {rec: {number of the file: [[from, to], ...]}} (seconds)"""
+    Q = json.load(open(fn)).get(rec, {}); F = files(rec); load = [0.0] * part[1]; mine = []; bad = []; t0 = time.time(); os.makedirs(f"lab/{rec}", exist_ok=True)
+    for k in sorted((int(k) for k in Q), key=lambda k: -F[k][1]):
+        i = int(np.argmin(load)); load[i] += F[k][1]
+        if i == part[0]: mine.append(k)
+    for k in sorted(mine):
+        try:
+            x = decode(get(F[k][0])); O = []; T = len(x) // 320; q = float(os.environ.get("SLOW") or 1)
+            for i, (a, b) in enumerate(Q[str(k)]):
+                for w, m in ((0, 0.0), (1, 1.2)):
+                    s, e = max(0, int((a - m) * 50)), min(T, int((b + m) * 50))
+                    if e - s < 20: continue
+                    y = x[s * 320:e * 320]; g = [(2 * t * q, c, p) for t, c, p in greedy(probs(slower(y, q) if q < 1 else y))]; O += [(i, w, s + round(t), c, p) for t, c, p in g]
+            np.savez_compressed(f"lab/{rec}/ask{k}.npz", i=np.array([o[0] for o in O], np.int32), w=np.array([o[1] for o in O], np.uint8), t=np.array([o[2] for o in O], np.int32), k=np.array([o[3] for o in O], np.uint8), p=np.array([round(o[4] * 255) for o in O], np.uint8), q=np.array(Q[str(k)], np.float64))
+            print(f"ASK {rec} {k}: {len(Q[str(k)])} stretches, {len(O)} letters", flush=True)
+        except Exception as ex: bad.append(k); print(f"ASK FAILED {rec} {k} {repr(ex)[:200]}", flush=True)
+    print(f"ASK {rec} {part}: {len(mine)} files in {(time.time() - t0) / 60:.0f} min; failed {bad}", flush=True)
+if __name__ == "__main__" and sys.argv[1] == "--ask": ask(sys.argv[2], sys.argv[3], [int(v) for v in sys.argv[4].split("/")])
+elif __name__ == "__main__":
     rec, part = sys.argv[1], [int(v) for v in sys.argv[2].split("/")]; F = files(rec); load = [0.0] * part[1]; mine = []
     for k in sorted(range(len(F)), key=lambda k: -F[k][1]):                      # the longest first, each to the part that has least to do
         i = int(np.argmin(load)); load[i] += F[k][1]
