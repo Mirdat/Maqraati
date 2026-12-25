@@ -89,6 +89,7 @@ html[data-lang=ar] [data-r="rec"],html[data-lang=ar] [data-r="rec2"]{font-family
 .seg button small{display:block;font-family:Amiri,serif;font-size:13px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--pri);color:var(--onpri)}
 .seg button[aria-pressed=true] small{color:inherit;opacity:.8}
+.seg.mtby{grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0 0}.seg.mtby[hidden]{display:none}
 .rg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .rg .full{grid-column:1/-1}
 .step{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:14px;margin-top:4px;height:52px;overflow:hidden}
@@ -458,7 +459,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-25.6";
+const APP_V="2026-12-25.7";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna · Murattal","محمود علي البنا — مرتل")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -863,8 +864,9 @@ class Player{
         </div>
         <button class="tg" data-t="cumul" style="width:100%;margin-top:12px"><span><span class="L-en">Build up: 1-2 → 1-2-3 → 1-2-3-4 …</span><span class="L-ar">التكرار التراكمي</span></span><span class="sw"></span></button>
         <button class="tg" data-t="mt" style="width:100%;margin-top:10px"><span><span class="L-en">Cumulative pause (the reciter doesn't go back)</span><span class="L-ar">المهلة التراكمية</span></span><span class="sw"></span></button>
+        <div class="seg mtby" data-r="mtby" hidden><button data-by="rep"><span class="L-en">Counting repeats</span><span class="L-ar">على حسب تكرار الآية</span></button><button data-by="ayah"><span class="L-en">Counting ayahs</span><span class="L-ar">على حسب عدد الآيات</span></button></div>
         <div class="opt" style="margin-top:10px"><button class="tg" data-inf="repAll"><span><span class="L-en">Repeat all: ∞</span><span class="L-ar">تكرار الكل: ∞</span></span><span class="sw"></span></button><button class="tg" data-inf="repAyah"><span><span class="L-en">Each ayah: ∞</span><span class="L-ar">تكرار الآية: ∞</span></span><span class="sw"></span></button></div>
-        <p class="note" data-r="mtn" hidden><span class="L-en">The reciter reads each ayah once. After it, the pause is as long as all the ayahs from the first up to this one × Pause (0.5×, 1× …): recite them from the start.</span><span class="L-ar">يقرأ القارئ الآية دون أن يعيد ما قبلها، ثم تأتي مهلة بطول الآيات من الأولى إليها × المهلة (0.5×، 1× …)، فأعدها من أولها.</span></p>
+        <p class="note" data-r="mtn" hidden></p>
         <p class="note" data-r="pn"><span class="L-en">A pause of 1× leaves silence as long as the ayah, so you can recite it back.</span><span class="L-ar">المهلة 1× تترك صمتًا بطول الآية لتعيد قراءتها.</span></p>
       </div>
     </div>
@@ -898,6 +900,7 @@ class Player{
     this.el.querySelectorAll(".step").forEach(st=>{const k=st.dataset.k,inp=st.querySelector("input"),[m,p]=st.querySelectorAll("button");
       m.onclick=()=>this.set(k,this.S[k]-LIM[k](this)[2]);p.onclick=()=>this.set(k,this.S[k]+LIM[k](this)[2]);
       inp.onfocus=()=>inp.select();inp.onchange=()=>this.set(k,inp.value.trim()==="∞"?0:parseFloat(inp.value))});
+    this.$("mtby").onclick=e=>{const b=e.target.closest("[data-by]");if(b){this.S.mtBy=b.dataset.by;saveCfg();this.render()}};
     this.$("mode").onclick=e=>{const b=e.target.closest("[data-m]");if(b){this.S.mode=b.dataset.m;saveCfg();this.render()}};
     this.$("surah").onchange=e=>{this.S.surah=+e.target.value;this.S.from=1;this.S.to=N(this.S.surah);saveCfg();this.render()};
     if(!this.fixed){this.$("rec").onchange=e=>{this.$("rec2").value=this.S.reciter=e.target.value;this.tip();saveCfg()};this.$("rec2").onchange=e=>this.swap(e.target.value)}
@@ -936,7 +939,9 @@ class Player{
     this.$("surah").value=S.surah;
     this.el.querySelectorAll(".step").forEach(st=>{st.querySelector("input").value=fmt(st.dataset.k,S[st.dataset.k])});
     this.el.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",!!S[b.dataset.t]));
-    this.$("mtn").hidden=!S.mt;this.$("pn").hidden=!!S.mt;
+    this.$("mtby").hidden=this.$("mtn").hidden=!S.mt;this.$("pn").hidden=!!S.mt;const by=S.mtBy==="ayah"?"ayah":"rep";
+    this.$("mtby").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.by===by));
+    this.$("mtn").textContent=by==="rep"?T("The reciter doesn't go back. After each reading, the pause is as long as everything read since the first ayah, repeats included, × Pause (0.5×, 1× …).","لا يعيد القارئ ما سبق. بعد كل قراءة مهلة بطول كل ما قُرئ من أول المقطع، والتكرار محسوب، × المهلة (0.5×، 1× …)."):T("The reciter doesn't go back. After each reading, the pause is as long as the ayahs from the first up to this one, each counted once, × Pause (0.5×, 1× …).","لا يعيد القارئ ما سبق. بعد كل قراءة مهلة بطول الآيات من الأولى إلى هذه، كل آية مرة واحدة، × المهلة (0.5×، 1× …).");
     this.el.querySelectorAll("[data-inf]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.inf]===0));
     this.$("spd").textContent=S.speed.toFixed(2)+"×";
     const L=this.listFor();this.preview(L);this.$("sum").textContent=L.length?`${L.length} ${T(L.length>1?"ayahs":"ayah","آية")} · ${sName(L[0].s)} ${L[0].s}:${L[0].a} ← ${sName(L[L.length-1].s)} ${L[L.length-1].s}:${L[L.length-1].a}`.replace("←",LANG==="ar"?"←":"→"):"";
@@ -1009,7 +1014,8 @@ class Player{
   async ended(){const P=this.P;if(!P||!P.on||P.gap||P.ending)return;P.ending=true;clearInterval(segT);clearTimeout(P.t);
     const x=P.list[P.i];let len=this.seg?(this.seg.x||this.seg.en)-this.seg.st:(A.duration||0);
     if(this.S.mt){(P.d||(P.d={}))[x.s+":"+x.a]=len;      /* cumulative pause: as long as everything from the first ayah up to this one */
-      let sum=0;for(let i=0;i<=P.i;i++){const y=P.list[i];sum+=P.d[y.s+":"+y.a]||await this.lengthOf(y)||len}
+      const rep=this.S.mtBy!=="ayah"&&this.S.repAyah>0,R=rep?this.S.repAyah:1,now=rep?P.ar:1;      /* by repeats: every reading so far counts; by ayahs: each ayah once */
+      let sum=0;for(let i=0;i<=P.i;i++){const y=P.list[i];sum+=(P.d[y.s+":"+y.a]||await this.lengthOf(y)||len)*(i<P.i?R:now)}
       if(this.P!==P||P.list[P.i]!==x||!P.ending)return;len=sum}
     const d=len*this.S.pause/this.S.speed;      /* as long as the recitation, without the explanation after it */
     if(d<.05){P.ending=false;return this.after()}
