@@ -3,7 +3,7 @@
    - Mushaf fonts: cached after first use (or downloaded all at once from the app).
    - Reciter audio downloaded for offline: kept in AUDIO cache under the original URL
      and served with byte ranges so the player can seek inside a surah file. */
-const V = "maqrati-v47", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio", ASR = "maqrati-asr";   /* ASR: the recitation listener, kept across updates */
+const V = "maqrati-v48", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio", ASR = "maqrati-asr";   /* ASR: the recitation listener, kept across updates */
 const SHELL = ["./", "./index.html", "./quran.json", "./mushaf.json", "./manifest.json", "./icon-192.png", "./icon-512.png",
   "./data/yasser_saudi.json", "./data/usama.json", "./data/bandar.json", "./data/husary_iza3a.json", "./data/qarafi.json", "./data/badr.json", "./data/mustafa.json", "./data/juhani.json", "./data/burhaji.json", "./data/talib.json", "./data/ayyub.json", "./data/yasser_haram.json", "./data/yasser_juz.json", "./data/bandar_haram.json", "./data/shaheen.json", "./data/tablawi.json", "./data/tablawi_mjw.json", "./data/tafsir.json",
   "./data/mukhtasar7.json",
