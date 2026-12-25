@@ -428,6 +428,12 @@ def last(R):
         if a!=NAY[s-1] or abs(t-g[1])>4: raise SystemExit(f"end by hand {R.rec} {q_} {g} {t}")
         if lw>t-.04 and letters((s,a,len(E["w"][a-1])-1)): raise SystemExit(f"last word after the end {R.rec} {q_} {lw} {t}")
         R.log.append((q_,"end",g[1],"->",t)); g[1]=r2(t); R.bytes(s,a); n+=1
+    for q_,v in TB.get("events",{}).get(R.rec,{}).items():        # an ayah in which he goes back, word by word by hand: [[time, number of the word from 0], ...]
+        s,a=map(int,q_.split(":")); E=R.N[str(s)]; m=len(E["w"][a-1])
+        if R.group(s,a) or any(y[0]<=x[0] for x,y in zip(v,v[1:])) or v[0][0]<E["segs"][a-1][0] or v[-1][0]>=E["segs"][a-1][1] or {i for _,i in v}!=set(range(m)): raise SystemExit(f"events by hand {R.rec} {q_}")
+        E["w"][a-1]=[next(t for t,i in v if i==g) for g in range(m)]
+        if any(y<=x for x,y in zip(E["w"][a-1],E["w"][a-1][1:])): raise SystemExit(f"events by hand: order {R.rec} {q_}")
+        R.put(s,a,a,[list(x) for x in v]); R.log.append((q_,"events",len(v))); n+=1
     for q_,v in TB.get("words",{}).get(R.rec,{}).items():         # words whose time was wrong
         s,a=map(int,q_.split(":")); E=R.N[str(s)]; w=E["w"][a-1]
         for i,t in enumerate(v):
