@@ -458,7 +458,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-25.5";
+const APP_V="2026-12-25.6";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna · Murattal","محمود علي البنا — مرتل")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -862,9 +862,9 @@ class Player{
           <div><div class="lab"><span class="L-en">Pause</span><span class="L-ar">مهلة</span></div>${stepHTML("pause","Pause")}</div>
         </div>
         <button class="tg" data-t="cumul" style="width:100%;margin-top:12px"><span><span class="L-en">Build up: 1-2 → 1-2-3 → 1-2-3-4 …</span><span class="L-ar">التكرار التراكمي</span></span><span class="sw"></span></button>
-        <button class="tg" data-t="mt" style="width:100%;margin-top:10px"><span><span class="L-en">Cumulative pause: 1 → 1-2 → 1-2-3 …</span><span class="L-ar">المهلة التراكمية</span></span><span class="sw"></span></button>
+        <button class="tg" data-t="mt" style="width:100%;margin-top:10px"><span><span class="L-en">Cumulative pause (the reciter doesn't go back)</span><span class="L-ar">المهلة التراكمية</span></span><span class="sw"></span></button>
         <div class="opt" style="margin-top:10px"><button class="tg" data-inf="repAll"><span><span class="L-en">Repeat all: ∞</span><span class="L-ar">تكرار الكل: ∞</span></span><span class="sw"></span></button><button class="tg" data-inf="repAyah"><span><span class="L-en">Each ayah: ∞</span><span class="L-ar">تكرار الآية: ∞</span></span><span class="sw"></span></button></div>
-        <p class="note" data-r="mtn" hidden><span class="L-en">The pause comes after each group and is as long as the whole group × Pause (0.5×, 1× …). Recite the group back from the start.</span><span class="L-ar">تأتي المهلة بعد كل مقطع، بطول المقطع كله × المهلة (0.5×، 1× …)، فأعد قراءته من أوله.</span></p>
+        <p class="note" data-r="mtn" hidden><span class="L-en">The reciter reads each ayah once. After it, the pause is as long as all the ayahs from the first up to this one × Pause (0.5×, 1× …): recite them from the start.</span><span class="L-ar">يقرأ القارئ الآية دون أن يعيد ما قبلها، ثم تأتي مهلة بطول الآيات من الأولى إليها × المهلة (0.5×، 1× …)، فأعدها من أولها.</span></p>
         <p class="note" data-r="pn"><span class="L-en">A pause of 1× leaves silence as long as the ayah, so you can recite it back.</span><span class="L-ar">المهلة 1× تترك صمتًا بطول الآية لتعيد قراءتها.</span></p>
       </div>
     </div>
@@ -936,9 +936,7 @@ class Player{
     this.$("surah").value=S.surah;
     this.el.querySelectorAll(".step").forEach(st=>{st.querySelector("input").value=fmt(st.dataset.k,S[st.dataset.k])});
     this.el.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",!!S[b.dataset.t]));
-    this.$("mtn").hidden=!S.mt;this.$("pn").hidden=!!S.mt;      /* with the cumulative pause, what is repeated is the whole group */
-    for(const el of[this.el.querySelector('.step[data-k="repAyah"]').previousElementSibling,this.el.querySelector('[data-inf="repAyah"] span')]){const inf=el.closest("[data-inf]")?": ∞":"";
-      el.querySelector(".L-en").textContent=(S.mt?"Each group":"Each ayah")+inf;el.querySelector(".L-ar").textContent=(S.mt?"تكرار المقطع":"تكرار الآية")+inf}
+    this.$("mtn").hidden=!S.mt;this.$("pn").hidden=!!S.mt;
     this.el.querySelectorAll("[data-inf]").forEach(b=>b.setAttribute("aria-pressed",S[b.dataset.inf]===0));
     this.$("spd").textContent=S.speed.toFixed(2)+"×";
     const L=this.listFor();this.preview(L);this.$("sum").textContent=L.length?`${L.length} ${T(L.length>1?"ayahs":"ayah","آية")} · ${sName(L[0].s)} ${L[0].s}:${L[0].a} ← ${sName(L[L.length-1].s)} ${L[L.length-1].s}:${L[L.length-1].a}`.replace("←",LANG==="ar"?"←":"→"):"";
@@ -949,7 +947,7 @@ class Player{
     this.$("pv1l").textContent=`${same?T("Ayah","الآية"):T("From","من")} · ${sName(f.s)} ${f.s}:${f.a}`;renderAyah(this.$("pv1"),f.s,f.a);
     this.$("pv2b").classList.toggle("hidden",same);
     if(!same){this.$("pv2l").textContent=`${T("To","إلى")} · ${sName(e.s)} ${e.s}:${e.a}`;renderAyah(this.$("pv2"),e.s,e.a)}}
-  buildUp(l){const mt=this.S.mt;if(!(this.S.cumul||mt)||l.length<2)return l;const ex=[],c=cumOf({list:l});for(let k=mt?1:2;k<=l.length;k++)for(let i=0;i<k;i++)ex.push({...l[i],k,j:i+1,kc:c[k-1],jc:c[i],mt});return ex}
+  buildUp(l){if(!this.S.cumul||l.length<2)return l;const ex=[],c=cumOf({list:l});for(let k=2;k<=l.length;k++)for(let i=0;i<k;i++)ex.push({...l[i],k,j:i+1,kc:c[k-1],jc:c[i]});return ex}
   listFor(){const S=this.S;
     if(S.mode==="surah"){const l=[];for(let a=S.from;a<=S.to;a++)l.push({s:S.surah,a});return l}
     if(S.mode==="juz")return JUZ[S.juz].slice();
@@ -1010,14 +1008,15 @@ class Player{
   }
   async ended(){const P=this.P;if(!P||!P.on||P.gap||P.ending)return;P.ending=true;clearInterval(segT);clearTimeout(P.t);
     const x=P.list[P.i];let len=this.seg?(this.seg.x||this.seg.en)-this.seg.st:(A.duration||0);
-    if(x.mt){(P.d||(P.d={}))[x.s+":"+x.a]=len;
-      if(x.j<x.k){P.ending=false;return this.advance()}      /* inside a group: straight on to its next ayah */
-      let sum=0;for(let i=P.i-x.j+1;i<=P.i;i++){const y=P.list[i];sum+=P.d[y.s+":"+y.a]||await this.lengthOf(y)||len}
+    if(this.S.mt){(P.d||(P.d={}))[x.s+":"+x.a]=len;      /* cumulative pause: as long as everything from the first ayah up to this one */
+      let sum=0;for(let i=0;i<=P.i;i++){const y=P.list[i];sum+=P.d[y.s+":"+y.a]||await this.lengthOf(y)||len}
       if(this.P!==P||P.list[P.i]!==x||!P.ending)return;len=sum}
     const d=len*this.S.pause/this.S.speed;      /* as long as the recitation, without the explanation after it */
     if(d<.05){P.ending=false;return this.after()}
     /* the pause is played as silence, so the phone keeps the app running in the background */
-    P.gap=true;P.ending=false;SIL.src=silentUrl(d);SIL.onended=()=>{if(this.P===P)this.gapDone()};SIL.play().catch(()=>{P.t=setTimeout(()=>{P.gap=false;this.after()},d*1000)})}
+    P.gap=true;P.ending=false;let left=d;      /* a long pause is played in pieces of a minute: one file of silence for a whole page or more would fill the memory */
+    const piece=()=>{if(this.P!==P||!P.gap)return;if(left<.05)return this.gapDone();const c=Math.min(60,left);left-=c;SIL.src=silentUrl(c);SIL.play().catch(()=>{P.t=setTimeout(()=>{P.gap=false;this.after()},(left+c)*1000)})};
+    SIL.onended=piece;piece()}
   async lengthOf(y){const r=this.rec();if(!r||r.type!=="json")return 0;const u=await srcOf(r,y.s,y.a,y.z);return u&&typeof u==="object"?(u.x||u.en)-u.st:0}      /* of an ayah not played yet in this session */
   prefetch(){const P=this.P,nx=P&&P.list[P.i+1],r=this.rec();if(!nx||!r)return;
     if(r.id==="me"){fxBlob(nx.s,nx.a).catch(()=>{});return}      /* the effect of the next ayah is made while this one plays: no wait between ayahs */
@@ -1025,7 +1024,6 @@ class Player{
     srcOf(r,nx.s,nx.a,nx.z).then(u=>{if(u&&typeof u==="object"&&u.b)rangeBlob(u.u,u.b[0],u.b[1])}).catch(()=>{})}
   gapDone(){const P=this.P;if(!P||!P.gap)return;P.gap=false;this.after()}
   after(){const P=this.P;if(!P)return;if(this.S.repAyah===0||P.ar<this.S.repAyah){P.ar++;this.chips();
-      const x=P.list[P.i];if(x.mt&&x.j>1){P.i-=x.j-1;return this.play()}      /* the whole group again */
       if(this.dirty)return this.play();if(this.seg){this.seg.hop=0;seekSeg(A,this.seg,this.seg.st)}else{A._o=0;A.currentTime=0}A.play().catch(()=>{});if(this.seg)watchSeg(A,this.seg.en,()=>this.ended(),0,this.seg);return}P.ar=1;this.advance()}
   async advance(){const P=this.P;P.i++;
     if(P.i>=P.list.length){const last=P.list[P.list.length-1].s;
@@ -1041,7 +1039,7 @@ class Player{
       if(this.P!==P||!await askMissing(r,have,miss)||this.P!==P)return null}
     return pieces(r,have)}
   jump(d){if(!this.P)return;this.P.i=Math.max(0,Math.min(this.P.list.length-1,this.P.i+d));this.P.ar=1;this.play()}
-  toggle(){if(!this.P)return;if(this.P.gap){if(SIL.paused)SIL.play().catch(()=>{});else SIL.pause();this.icon(!SIL.paused);msState(!SIL.paused);if(SIL.paused)wakeSoon();else wake(this);return}if(!this.P.on||A.ended){const x=this.P.list[this.P.i];if(this.P.done&&x.mt)this.P.i-=x.j-1;this.P.ar=1;return this.play()}      /* once more: the last group from its start */
+  toggle(){if(!this.P)return;if(this.P.gap){if(SIL.paused)SIL.play().catch(()=>{});else SIL.pause();this.icon(!SIL.paused);msState(!SIL.paused);if(SIL.paused)wakeSoon();else wake(this);return}if(!this.P.on||A.ended){this.P.ar=1;return this.play()}
     if(A.paused){A.play().catch(()=>{})}else{clearTimeout(this.P.t);A.pause()}}
   speed(d){this.S.speed=Math.min(2,Math.max(.5,Math.round((this.S.speed+d)*100)/100));if(active===this)A.playbackRate=this.S.speed;saveCfg();this.render()}
   prog(){const P=this.P,el=this.$("prog");if(!P||!el)return;const S=this.S,inf=S.repAyah===0||S.repAll===0||(S.mode==="surah"&&S.next&&!this.fixed);
@@ -1049,14 +1047,14 @@ class Player{
     if(inf){if(sp.textContent!=="∞")sp.textContent="∞";return}
     let fr=0;if(P.gap)fr=1;else if(active===this&&P.on){const sg=this.seg;const[at,of]=sg?segAt(sg):[A.currentTime,A.duration||0];fr=of?at/Math.max(.1,of):0}
     fr=Math.max(0,Math.min(1,fr||0));const L=P.list.length,R=S.repAyah,cu=cumOf(P),N0=P.i?cu[P.i-1]:0,tot=cu[L-1]*R*S.repAll;
-    const cur=P.list[P.i]||{},g0=cur.mt?P.i-cur.j+1:P.i,Ng=g0?cu[g0-1]:0;      /* a group of the cumulative pause is repeated as a whole */
-    let done=((P.all-1)*cu[L-1]+Ng)*R+((cur.mt?cu[g0+cur.k-1]:cu[P.i])-Ng)*(P.ar-1)+(N0-Ng)+(cu[P.i]-N0)*fr;if(!P.on&&P.i>=L-1&&P.all>=S.repAll&&P.ar>=R&&!P.gap&&A.ended||P.done)done=tot;
+    let done=((P.all-1)*cu[L-1]+N0)*R+(cu[P.i]-N0)*((P.ar-1)+fr);if(!P.on&&P.i>=L-1&&P.all>=S.repAll&&P.ar>=R&&!P.gap&&A.ended||P.done)done=tot;
     const pc=Math.max(0,Math.min(100,done/tot*100));el.firstElementChild.style.width=pc+"%"}
   chips(){const P=this.P,l=P.list,f=l[0],e=l[l.length-1];
     const cur=l[P.i],cu=cumOf(P),n=cur?ayN(cur):1,upTo=c=>(n>1?c-n+1+"–":"")+c;      /* counted in ayahs, also where some are read as one piece */
     this.$("c1").innerHTML=cur&&cur.k?`<small>${T("Build-up","تراكمي")} 1–${cur.kc}</small><b>${upTo(cur.jc)}<i>/${cur.kc}</i></b>`:`<small>${T("Ayah","الآية")}</small><b>${upTo(cu[P.i])}<i>/${cu[l.length-1]}</i></b>`;
     /* repeats are shown only when there are any */
     const c=[];if(this.S.repAyah!==1)c.push(`${T("Repeat","التكرار")} <b>${P.ar}</b>/${this.S.repAyah||"∞"}`);if(this.S.repAll!==1)c.push(`${T("Round","الدورة")} <b>${P.all}</b>/${this.S.repAll||"∞"}`);
+    if(this.S.mt&&cur){const f=l[0],to=cur.z||cur.a,same=f.s===cur.s,x=same?f.a:`${f.s}:${f.a}`,y=same?to:`${cur.s}:${to}`;c.push(`${T("Your turn","دورك")} <b><bdi dir="ltr">${x===y?x:x+"–"+y}</bdi></b>`)}
     this.$("c2").innerHTML=c.join('<span class="dot">·</span>');this.$("c2").hidden=!c.length;this.prog()}
   show(){const P=this.P,x=P.list[P.i],{s,a,z}=x,S=this.S;this.chips();if(!this.fixed)this.$("rec").value=this.$("rec2").value=S.reciter;      /* always the one who is reciting */
     const pg=this.pg=Q.p[s-1][a+(P.off||0)-1];
