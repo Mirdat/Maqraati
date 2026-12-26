@@ -229,6 +229,8 @@ html[data-tf=amiri]{--tf:Amiri,serif;--tk:1.06;--tl:1.8}html[data-tf=naskh]{--tf
     <div id="tfMk"></div>
     <div class="card tfx">
       <div class="tfxh"><span class="ar">المختصر في التفسير</span><small>Al-Mukhtasar</small></div>
+      <div class="tfo"><div><span><span class="L-en">Ayah</span><span class="L-ar">الآية</span></span><span class="fs"><button data-tq="-1" aria-label="Smaller ayah text">A−</button><button data-tq="1" aria-label="Larger ayah text">A+</button></span></div>
+        <div><span><span class="L-en">Tafsir</span><span class="L-ar">التفسير</span></span><div class="capo"><span class="fs"><button data-ts="-1" aria-label="Smaller explanation text">A−</button><button data-ts="1" aria-label="Larger explanation text">A+</button></span><span class="sel"><select data-tfont aria-label="Script of the explanation"></select></span></div></div></div>
       <div class="chips"><button type="button" data-tfl="ar">العربية</button><button type="button" data-tfl="en">English</button></div>
       <div id="tfList"></div>
       <p class="note">Al-Mukhtasar · Tafsir Center for Quranic Studies (Tarteel QUL)</p>
@@ -355,8 +357,9 @@ html[data-tf=amiri]{--tf:Amiri,serif;--tk:1.06;--tl:1.8}html[data-tf=naskh]{--tf
 .tfcard{padding:8px;margin-top:10px}.tfcard .tfb{width:38px;height:38px;border-radius:11px}.tfcard .tfb svg{width:20px;height:20px}.tfcard .sel select{padding:4px 30px 4px 10px;min-height:0;height:38px;font-size:15px;border-radius:11px}.tfrow .tfsel{flex:1;margin-top:0}.tfsel select{font-weight:700;text-align:center;text-align-last:center}
 #tfMushaf{cursor:pointer;touch-action:pan-y}
 .tfx{padding:14px}.tfxh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;direction:ltr}.tfxh .ar{font-size:20px;font-weight:700;order:2}.tfxh small{color:var(--mute);order:1}.tfx .chips button{height:34px;padding:0 16px}
-.tfa{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.tfa .ref{display:block;font-size:12px;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}.tfq{margin:4px 0 8px}.tfq .mq1,.tfq .verse{font-size:calc(clamp(24px,6.7vw,32px)*min(var(--qs,1),1.5));line-height:1.75;margin:0;justify-content:flex-start;gap:.04em .24em}
-.tfa .t-ar{font-family:var(--tf);direction:rtl;text-align:right;font-size:calc(17px*var(--tk,1));line-height:var(--tl,1.8);margin:0 0 8px}.tfa .nx{color:var(--mute)}.tfa .t-en{font-family:Figtree,sans-serif;direction:ltr;text-align:left;font-size:15px;line-height:1.6;margin:0 0 8px}
+.tfa{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.tfa .ref{display:block;font-size:12px;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}.tfq{margin:4px 0 8px}.tfq .mq1,.tfq .verse{font-size:calc(21px*var(--tq,1));line-height:1.75;margin:0;justify-content:flex-start;gap:.04em .24em}
+.tfa .t-ar{font-family:var(--tf);direction:rtl;text-align:right;font-size:calc(17px*var(--ts,1)*var(--tk,1));line-height:var(--tl,1.8);margin:0 0 8px}.tfa .nx{color:var(--mute)}.tfa .t-en{font-family:Figtree,sans-serif;direction:ltr;text-align:left;font-size:calc(15px*var(--ts,1));line-height:1.6;margin:0 0 8px}
+.tfo{display:grid;gap:8px;margin-top:12px;font-size:14px;color:var(--mute)}.tfo>div{display:flex;align-items:center;gap:8px}.tfo>div>span:first-child{flex:none;width:58px}.tfo .capo{flex:1;margin:0;min-width:0}html[data-lang=ar] .tfo .capo{flex-direction:row-reverse}.tfo .capo .sel{visibility:visible!important}
 .mkic{flex:none;width:64px;height:48px;border-radius:12px;background:var(--pri);color:var(--onpri);display:grid;place-items:center;font-size:18px}
 .vid{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:10px;margin-bottom:10px}
 .vid img{width:128px;aspect-ratio:16/9;border-radius:12px;object-fit:cover;background:var(--bg2);flex:none}
@@ -475,7 +478,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-27.4";
+const APP_V="2026-12-27.5";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna · Murattal","محمود علي البنا — مرتل")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -1185,11 +1188,13 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-fs]");if(!
   C.qs=Math.round(Math.min(2,Math.max(.6,(C.qs||1)+(+b.dataset.fs)*.1))*10)/10;saveCfg();applyQs();toast(`${T("Text size","حجم الخط")} ${Math.round(C.qs*100)}%`)});
 
 /* the explanation's own letters: C.ts size, C.tf script */
-const TFONTS=()=>[["trad",T("Traditional Arabic","الخط التقليدي")],["amiri",T("Amiri","الخط الأميري")],["naskh",T("Naskh","خط النسخ")],["sans",T("Modern","خط حديث")]];
-function applyTs(){const q=C.ts||1,f=C.tf||"trad",D=document.documentElement;D.style.setProperty("--ts",q);D.dataset.tf=f;
+const TFONTS=()=>[["trad",T("Traditional","الخط التقليدي")],["amiri",T("Amiri","الخط الأميري")],["naskh",T("Naskh","خط النسخ")],["sans",T("Modern","خط حديث")]];
+function applyTs(){const q=C.ts||1,f=C.tf||"trad",D=document.documentElement,tq=C.tq||1;D.style.setProperty("--ts",q);D.style.setProperty("--tq",tq);      /* tq: the ayahs in the Tafsir tab */
+  document.querySelectorAll("[data-tq]").forEach(b=>b.disabled=(+b.dataset.tq<0&&tq<=.8)||(+b.dataset.tq>0&&tq>=2));D.dataset.tf=f;
   document.querySelectorAll("[data-ts]").forEach(b=>b.disabled=(+b.dataset.ts<0&&q<=.8)||(+b.dataset.ts>0&&q>=2));
   document.querySelectorAll("[data-tfont]").forEach(s=>{s.innerHTML=TFONTS().map(([k,n])=>`<option value="${k}">${n}</option>`).join("");s.value=f})}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ts]");if(!b)return;C.ts=Math.round(Math.min(2,Math.max(.8,(C.ts||1)+(+b.dataset.ts)*.1))*10)/10;saveCfg();applyTs();toast(`${T("Explanation text","خط التفسير")} ${Math.round(C.ts*100)}%`)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-tq]");if(!b)return;C.tq=Math.round(Math.min(2,Math.max(.8,(C.tq||1)+(+b.dataset.tq)*.1))*10)/10;saveCfg();applyTs();toast(`${T("Ayah text","خط الآية")} ${Math.round(C.tq*100)}%`)});
 document.addEventListener("change",e=>{const s=e.target.closest("[data-tfont]");if(s){C.tf=s.value;saveCfg();applyTs()}});
 
 /* ---------- tabs & drawer ---------- */
