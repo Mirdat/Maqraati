@@ -135,6 +135,16 @@ html[data-lang=ar] [data-r="rec"],html[data-lang=ar] [data-r="rec2"]{font-family
 .bsm{display:block;text-align:center;font-size:.85em;margin:4px 0}
 .sname{display:block;text-align:center;font-family:Amiri,serif;font-weight:700;font-size:.7em;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:10px;margin:8px 10% 2px;padding:2px}
 .fs{display:inline-flex;gap:6px;direction:ltr}
+.fs button svg{width:18px;height:18px;display:block;margin:auto}.sess .xf,.sess.full .fs [data-full],.sess.full .x:not(.xf){display:none}.sess.full .xf{display:grid;color:var(--ink)}
+/* the page alone on the whole screen, with a small player under it */
+html.full{overflow:hidden}
+.sess.full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--card);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.sess.full>*{display:none}
+.sess.full>.mushaf{display:flex;flex-direction:column;flex:1;min-height:0;border:0;border-radius:0;box-shadow:none;padding:4px}
+.sess.full .mushaf .in{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;padding:12px 12px 10px;border-radius:12px}.sess.full .mushaf .in::before{display:none}
+.sess.full .in>*{flex:none}.sess.full .mqp{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-between;margin:0;line-height:1.8}.sess.full .mq1,.sess.full .verse:not(.page){margin-block:auto}
+.sess.full>.pl{display:block;order:2;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:6px 16px 8px}
+.sess.full .play{width:52px;height:52px}.sess.full .lp{margin-top:6px}.sess.full .plc{margin-top:4px}
 .fs button{min-width:44px;height:34px;border-radius:10px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14px}
 .fs button[disabled]{opacity:.35}
 .pv{display:grid;gap:10px;margin-top:12px}
@@ -460,7 +470,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-27.1";
+const APP_V="2026-12-27.2";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna · Murattal","محمود علي البنا — مرتل")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -881,10 +891,10 @@ class Player{
         <button class="play" data-r="pp" aria-label="Play or pause"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" stroke="var(--line)"/><circle data-r="arc" cx="50" cy="50" r="47" stroke="var(--gold)" stroke-dasharray="295.3" stroke-dashoffset="295.3" stroke-linecap="round"/></svg>${ICON.play}</button>
         <button class="sm" data-r="next" aria-label="Next ayah"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5.8v12.4a.8.8 0 001.2.7l9.3-6.2a.8.8 0 000-1.4L5.2 5.1A.8.8 0 004 5.8z"/></svg></button>
       </div>
-      <button class="x" data-r="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button class="x xf" data-full aria-label="Leave full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><button class="x" data-r="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="lp" data-r="prog"><i></i><span></span></div><div class="plc" data-r="c2"></div></div>
       <div class="mushaf"><div class="in">
-        <div class="meta"><span data-r="pinfo"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" data-r="sname"></span></div>
+        <div class="meta"><span data-r="pinfo"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button><button data-full aria-label="Full screen"><svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></span><span class="ar" data-r="sname"></span></div>
         <div class="verse" data-r="verse"></div>
         <div class="jnt" data-r="jnt" hidden></div>
         <div class="tr" data-r="tr"></div>
@@ -992,7 +1002,7 @@ class Player{
   /* the ayah being read just now, also inside joined ayahs */
   nowA(){const x=this.P.list[this.P.i],n=this.seg&&this.seg.n;let i=this.hl?this.hl.cur:-1;if(!x.z||!n||i<0)return x.a;let a=x.a;for(const m of n){if(i<m)return a;i-=m;a++}return x.z}
   stop(close){clearInterval(segT);SIL.pause();wake(null);if(this.P)this.P.gap=false;if(this.P){clearTimeout(this.P.t);this.P.on=false}if(active===this){A.pause()}
-    if(close){if(C.ui&&C.ui.sess&&C.ui.sess.k===this.k){delete C.ui.sess;saveCfg()}this.P=null;this.$("sess").classList.add("hidden");this.$("setup").classList.remove("hidden");this.render()}this.icon(false)}
+    if(close){if(C.ui&&C.ui.sess&&C.ui.sess.k===this.k){delete C.ui.sess;saveCfg()}this.P=null;if(fullEl()===this.$("sess"))setFull(null);this.$("sess").classList.add("hidden");this.$("setup").classList.remove("hidden");this.render()}this.icon(false)}
   icon(pl){this.$("pp").lastElementChild.outerHTML=pl?ICON.pause:ICON.play}
   async play(){
     const P=this.P;clearTimeout(P.t);P.on=true;P.gap=false;P.ending=false;P.done=false;this.dirty=false;active=this;useEl(this);
@@ -1131,6 +1141,7 @@ function wordEls(box,s,a){const g=gid(s,a),qcf=/mq/.test(box.className);
 /* keep the highlighted word on screen: follow it down long ayahs and pages (paused for a moment after you scroll yourself) */
 let userScrollAt=0;["touchmove","wheel"].forEach(ev=>addEventListener(ev,()=>{userScrollAt=Date.now()},{passive:true}));
 function followWord(el){if(document.hidden||Date.now()-userScrollAt<4000||!el.isConnected)return;
+  const fb=el.closest(".sess.full .in");if(fb){const r=el.getBoundingClientRect(),b=fb.getBoundingClientRect();if(r.top<b.top+8||r.bottom>b.bottom-8)fb.scrollBy({top:r.top-b.top-b.height*.28,behavior:"smooth"});return}
   const r=el.getBoundingClientRect(),top=(document.querySelector(".bar")?.offsetHeight||70)+12,bot=innerHeight-((document.querySelector(".tabs")?.offsetHeight||84)+16);
   if(r.top>=top&&r.bottom<=bot)return;
   const y=r.top-(top+(bot-top)*.28);scrollBy({top:y,behavior:Math.abs(y)>innerHeight*1.5?"auto":"smooth"})}
@@ -1150,6 +1161,17 @@ function media(p,x){const s=x.s;if(!("mediaSession"in navigator))return;try{cons
   ms.setActionHandler("play",()=>{if(!p.P)return;if(p.P.gap){SIL.play().catch(()=>{});p.icon(true);msState(true)}else if(!p.P.on){p.P.ar=1;p.play()}else A.play().catch(()=>{})});
   ms.setActionHandler("pause",()=>{if(!p.P)return;clearTimeout(p.P.t);if(p.P.gap){SIL.pause();p.icon(false)}A.pause();msState(false);wakeSoon()});
   try{ms.setActionHandler("stop",()=>p.stop(false))}catch(e){}}catch(e){}}
+
+/* ---------- the page on the whole screen ---------- */
+const fullEl=()=>document.querySelector(".sess.full");
+function setFull(se){const was=fullEl(),D=document;if(was===se)return;
+  if(was)was.classList.remove("full");D.documentElement.classList.toggle("full",!!se);
+  if(se){se.classList.add("full");armBack();try{const q=D.documentElement.requestFullscreen&&D.documentElement.requestFullscreen({navigationUI:"hide"});if(q)q.catch(()=>{})}catch(e){}}
+  else if(D.fullscreenElement)D.exitFullscreen().catch(()=>{});
+  const el=(se||was).querySelector(".w.hw,.cur");if(el)setTimeout(()=>{userScrollAt=0;followWord(el)},350)}
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)setFull(null)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-full]");if(b){const s=b.closest(".sess");setFull(s.classList.contains("full")?null:s)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fullEl()&&!document.querySelector("dialog[open]"))setFull(null)});
 
 /* ---------- Quran text size ---------- */
 function applyQs(){const q=C.qs||1;document.documentElement.style.setProperty("--qs",q);
@@ -1321,6 +1343,7 @@ let bkArmed=false;function armBack(){if(IN_ART||bkArmed)return;try{history.pushS
 addEventListener("popstate",()=>{bkArmed=false;const dr=$("drawer");
   if(!dr.classList.contains("hidden")){dr.classList.add("hidden");if(active&&active.P&&active.P.on)armBack();return}
   const dl=[...document.querySelectorAll("dialog[open]")];if(dl.length){dl.forEach(d=>d.close());if(active&&active.P&&active.P.on)armBack();return}
+  if(fullEl()){setFull(null);if(active&&active.P&&active.P.on)armBack();return}
   if(active&&active.P&&active.P.on){armBack();toast(T("Still reciting — press your phone's Home button to keep listening in the background.","التلاوة مستمرة — اضغط زر الشاشة الرئيسية في هاتفك لتستمر في الخلفية."))}});
 $("openDrawer").onclick=openDrawer;$("closeDrawer").onclick=()=>$("drawer").classList.add("hidden");
 $("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hidden")};
