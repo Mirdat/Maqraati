@@ -1,1 +1,23 @@
-# Maqraati
+# Maqraati · مقرأتي
+
+A free app for memorising the Quran: ayahs repeated in the voice of many reciters, your own recordings, and a Tafsir tab with a study panel for every word, ayah, page and surah.
+
+Open it: https://mirdat.github.io/Maqraati/
+
+A link can open a place in the Tafsir tab: `#2:255` (an ayah), `#2:255:7` (its seventh word), `#p42` (a page), `#s2` (a surah).
+
+## Where the texts and data come from
+
+| What | Source | Terms |
+| --- | --- | --- |
+| Tafsirs, translations, i'rab, meanings, readings, topics, reflections, surah introductions | [Quranpedia API](https://quranpedia.net), [QuranEnc.com](https://quranenc.com) | asked for as they are opened, not copied here |
+| Al-Mukhtasar in Arabic and English | Tafsir Center for Quranic Studies, through [Tarteel QUL](https://qul.tarteel.ai) | |
+| `data/st/tj/` tajweed rulings | [quran-ws/quran-tajweed](https://github.com/quran-ws/quran-tajweed), completed by `scripts/study_data.py` | CC BY 4.0 |
+| `data/st/imla.json` everyday spelling | [quran-ws/quran-text](https://github.com/quran-ws/quran-text) | CC BY 4.0 |
+| `data/st/surah.json` ayah counts of the six schools | [quran-ws/qiraat-ayah-map](https://github.com/quran-ws/qiraat-ayah-map) | CC BY 4.0 |
+| `data/st/surah.json` roots that stand in one surah only | [Quranic Arabic Corpus](https://corpus.quran.com) (Kais Dukes), as corrected in [mustafa0x/quran-morphology](https://github.com/mustafa0x/quran-morphology) | GNU GPL |
+| Syntax of the words | [Quranic Treebank](https://github.com/NoorBayan/Quranic) (NoorBayan) | MIT |
+| Mushaf fonts (QCF4, black and coloured) | King Fahd Glorious Quran Printing Complex; the coloured ones from the font server of the Quran Foundation | |
+| Recitations of single words | Quran.com | |
+
+The counts of words, letters and vowel signs in `data/st/surah.json` are made by `scripts/study_data.py` from the text of the Madinah mushaf (Hafs).
