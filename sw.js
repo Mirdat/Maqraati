@@ -3,7 +3,7 @@
    - Mushaf fonts: cached after first use (or downloaded all at once from the app).
    - Reciter audio downloaded for offline: kept in AUDIO cache under the original URL
      and served with byte ranges so the player can seek inside a surah file. */
-const V = "maqrati-v60", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio", ASR = "maqrati-asr", LIB = "maqrati-lib";   /* ASR: the recitation listener, kept across updates; LIB: the last answers of the open library */
+const V = "maqrati-v61", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio", ASR = "maqrati-asr", LIB = "maqrati-lib";   /* ASR: the recitation listener, kept across updates; LIB: the last answers of the open library */
 const SHELL = ["./", "./index.html", "./quran.json", "./mushaf.json", "./manifest.json", "./icon-192.png", "./icon-512.png",
   "./data/yasser_saudi.json", "./data/usama.json", "./data/bandar.json", "./data/husary_iza3a.json", "./data/qarafi.json", "./data/badr.json", "./data/mustafa.json", "./data/juhani.json", "./data/burhaji.json", "./data/talib.json", "./data/ayyub.json", "./data/yasser_haram.json", "./data/yasser_juz.json", "./data/bandar_haram.json", "./data/shaheen.json", "./data/tablawi.json", "./data/tablawi_mjw.json", "./data/tafsir.json",
   "./data/mukhtasar7.json",
@@ -91,9 +91,10 @@ async function audio(req) {
 let libN = 0;
 async function library(req, e) {
   const c = await caches.open(LIB), hit = await c.match(req.url);
-  const old = hit && Date.now() - Date.parse(hit.headers.get("date") || 0) > 7 * 864e5;
+  const old = hit && Date.now() - (+hit.headers.get("x-saved") || 0) > 7 * 864e5;
   const net = () => fetch(req).then(async res => {
-    if (res.ok) try { await c.delete(req.url); await c.put(req.url, res.clone());
+    if (res.ok) try { const b = await res.clone().blob(); await c.delete(req.url);
+      await c.put(req.url, new Response(b, { headers: { "Content-Type": res.headers.get("Content-Type") || "application/json", "x-saved": String(Date.now()) } }));   /* the page may not read the server's own date */
       if (++libN % 25 === 1) { const k = await c.keys(); for (const x of k.slice(0, Math.max(0, k.length - 600))) await c.delete(x); } } catch (x) { /* no room */ }
     return res;
   });

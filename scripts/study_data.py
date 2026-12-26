@@ -222,7 +222,9 @@ def marks(t):
         elif c in "\u064c\u08f1": out.append(6)
         elif c == "\u0651": out.append(7)
     return out
-ORDER = {x["surah"]: (x["revelation_order"], 1 if x["revelation"] == "madani" else 0) for x in J("surahs.json")["data"]}
+# The order of revelation as printed with the Madinah mushaf: the first 86 surahs are Makkan and the other 28 Madinan.
+# (The source calls 13, 55 and 76 Makkan, against its own order of revelation.)
+ORDER = {x["surah"]: (x["revelation_order"], 1 if x["revelation_order"] > 86 else 0) for x in J("surahs.json")["data"]}
 OPENING = {   # how a surah opens: the ten kinds in al-Suyuti's al-Itqan (from Ibn Abi al-Isba')
     0: [1, 6, 18, 34, 35, 25, 67, 17, 57, 59, 61, 62, 64, 87],                                                   # praise
     1: [2, 3, 7, 10, 11, 12, 13, 14, 15, 19, 20, 26, 27, 28, 29, 30, 31, 32, 36, 38, 40, 41, 42, 43, 44, 45, 46, 50, 68],   # letters
