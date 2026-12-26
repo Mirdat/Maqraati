@@ -146,6 +146,7 @@ html[data-lang=ar] [data-r="rec"],html[data-lang=ar] [data-r="rec2"]{font-family
 .mqp .ln{display:flex;justify-content:space-between;align-items:baseline}
 .mqp.c .ln{justify-content:center;gap:.2em}
 .mqp.measure .ln{justify-content:flex-start;width:max-content}
+.mqp .ln>.w{flex:none}
 .mqp .hd{justify-content:center!important;font-size:1.15em;color:var(--gold)}
 .mqp .bs{justify-content:center!important}
 .mqp .w,.mq1 .w{border-radius:6px;cursor:pointer;transition:background .25s}
@@ -459,7 +460,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-26.1";
+const APP_V="2026-12-27.1";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna · Murattal","محمود علي البنا — مرتل")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -683,9 +684,12 @@ async function renderPage(el,p,cur,to){      /* cur..to: the ayah, or the joined
     return `<div class="ln" style="font-family:${f}">${h}</div>`}).join("");
   fitPage(el);
 }
-function fitPage(el){el.style.fontSize="30px";el.classList.add("measure");
+/* the letters as large as the width allows. A page on a tab that is not open has no width: it is left alone, and fitted when it is shown */
+const pageRO=new ResizeObserver(l=>l.forEach(({target:el})=>{if(el.classList.contains("mqp")&&el.clientWidth&&el.clientWidth!==el._fw)fitPage(el)}));
+function fitPage(el){pageRO.observe(el);const W=el.clientWidth;if(!W){el._fw=0;return}
+  const was=el.style.fontSize;el.style.fontSize="30px";el.classList.add("measure");
   let w=0;el.querySelectorAll(".ln:not(.hd)").forEach(l=>w=Math.max(w,l.scrollWidth));el.classList.remove("measure");
-  const W=el.clientWidth;if(w&&W)el.style.fontSize=Math.min(40,30*W/w*.985)*Math.min(1,C.qs||1)+"px"}
+  el._fw=w?W:0;el.style.fontSize=w?Math.min(40,30*W/w*.985)*Math.min(1,C.qs||1)+"px":was}
 addEventListener("resize",()=>document.querySelectorAll(".mqp").forEach(fitPage));
 
 /* all recordings of one reciter stand together: the plain name first, then the others in their order */
