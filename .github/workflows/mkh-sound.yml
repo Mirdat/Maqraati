@@ -1,0 +1,25 @@
+name: Al-Mukhtasar, loudness and letters around the cuts
+on:
+  workflow_dispatch:
+permissions: {contents: write, actions: read}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], l: [ar, en]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - uses: actions/download-artifact@v4
+        with: {name: "${{ matrix.l == 'ar' && 'mar' || 'mkh' }}-${{ matrix.i }}", path: a, run-id: "${{ matrix.l == 'ar' && 51400110210 || 51259785010 }}", github-token: "${{ github.token }}"}
+      - run: if [ -d a/em ]; then mv a/em em; mv a/en en; else mv a em; fi; ls em; python3 scripts/mkh_sound.py mukhtasar_${{ matrix.l }} /tmp/o/mukhtasar_${{ matrix.l }}
+      - if: always()
+        run: |
+          cd /tmp/o && git init -q && B=lab-mkh-${{ matrix.l }}-${{ matrix.i }} && git checkout -q -b $B && git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Loudness and letters"
+          for i in 1 2 3 4 5; do git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} $B && break; sleep $((RANDOM % 15 + 5)); done
