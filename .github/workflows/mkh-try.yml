@@ -1,0 +1,25 @@
+name: Al-Mukhtasar, hear every ayah as it is cut
+on:
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        l: [ar, en]
+        s: ["2", "83,73,60,4", "93,96,61,32,3", "99,88,69,50,7", "101,86,63,68,48,6", "112,94,87,65,54,38,5", "114,1,76,45,30,9", "111,85,64,49,57,19,16", "95,98,74,44,46,13,11", "100,92,66,51,15,29,10", "110,89,78,52,35,23,12", "103,107,91,67,53,41,37,17", "109,80,77,58,36,27,18", "106,75,79,31,34,39,26", "113,104,82,70,56,42,21,8", "97,84,71,59,43,40,28", "108,105,90,72,55,25,24,33", "102,81,62,47,14,20,22"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - run: git fetch -q --depth 1 origin lab-mkh-new && git show FETCH_HEAD:mukhtasar_${{ matrix.l }}.json > /tmp/new.json && mkdir -p /tmp/o && python3 scripts/mkh_try.py mukhtasar_${{ matrix.l }} /tmp/new.json /tmp/o/${{ matrix.l }}-${{ strategy.job-index }}.json ${{ matrix.s }}
+      - if: always()
+        run: |
+          cd /tmp/o && git init -q && B=lab-mkhtry-${{ strategy.job-index }} && git checkout -q -b $B && git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "What was heard"
+          for i in 1 2 3 4 5; do git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} $B && break; sleep $((RANDOM % 15 + 5)); done
