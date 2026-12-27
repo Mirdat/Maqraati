@@ -6,9 +6,9 @@ QPC = json.load(open(os.path.join(os.path.dirname(__file__), "../data/qpc_words.
 SPLIT = re.compile(r"[\s{}﴿﴾]+"); RXA = re.compile(r"[\u0621-\u063f\u0641-\u064a\u0671-\u06d3\ufdf2\ufdfa-\ufdfd]")
 SRC = {"jalalayn": "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/ar-tafsir-al-jalalayn/%d.json",
        "gharib": "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/al-muyassar-fi-al-gharib/%d.json",
-       "siraj": "https://quranenc.com/api/v1/translation/sura/arabic_seraj/%d", "moyassar": "https://quranenc.com/api/v1/translation/sura/arabic_moyassar/%d", "saadi": "https://quranenc.com/api/v1/tafsir/sura/arabic_saadi/%d", "saadi2": "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/ar-tafseer-al-saddi/%d.json"}
-# on Al 'Imran the author wrote twice, and the reader has the other wording. It stands in two open copies, each with mistakes of its own: for every piece [first ayah, last ayah, copy (0: SRC["saadi2"], 1: Quranpedia), paragraphs to leave out]
-PIECES = json.load(open(os.path.join(os.path.dirname(__file__), "../data/at/saadi_3.json")))
+       "siraj": "https://quranenc.com/api/v1/translation/sura/arabic_seraj/%d", "moyassar": "https://quranenc.com/api/v1/translation/sura/arabic_moyassar/%d", "saadi": "https://quranenc.com/api/v1/tafsir/sura/arabic_saadi/%d", "toon": "https://cdn.jsdelivr.net/gh/HsnSaboor/quran-api-toon@1587797c6f7ff686ba15a760ff7a4b2a2b051de2/tafsirs/arabic-tafsir-as-saadi/pages/%d.toon"}
+# on the end of Al-Baqarah and on Al 'Imran the author wrote twice, and the reader has the other wording, which stands in SRC["toon"], page by page: {surah: [from which ayah on, [[first ayah, last ayah, under which of them the text stands], ...], the heading]}
+TWICE = {2: [237, [[277, 278, 278]]], 3: [1, [[62, 63, 62], [110, 111, 110]], "تفسير سورة آل عمران"]}
 
 def raw(id, s):
     f = f"{TX}/{id}/{s}.json"
@@ -23,19 +23,30 @@ def raw(id, s):
         open(f, "wb").write(b)
     j = json.load(open(f, encoding="utf8")); return j if isinstance(j, list) else j.get("ayahs") or j.get("result")
 
-def pedia():
-    """the pages of Quranpedia's copy that the pieces of Al 'Imran need"""
-    f = f"{TX}/pedia3.json"
+def toon(p):
+    """a page of the other wording: {(surah, ayah): text}"""
+    f = f"{TX}/toon/{p}.toon"
     if not os.path.exists(f):
         import time, urllib.request
-        P = json.load(open(os.path.join(os.path.dirname(__file__), "../quran.json")))["p"][2]; Y = {}
-        for p in sorted({P[a - 1] for a, _, k, _ in PIECES if k}):
-            for q in (p, p + 1):
-                j = json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.quranpedia.net/v2/pages/{q}/ayahs?tafsirs=3", headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read()); time.sleep(.4)
-                for x in j["data"]:
-                    if x["key"].startswith("3:") and x.get("tafsirs"): Y[x["key"][2:]] = x["tafsirs"][0]["text"]
-        os.makedirs(TX, exist_ok=True); json.dump(Y, open(f, "w", encoding="utf8"), ensure_ascii=False)
-    return {int(a): t for a, t in json.load(open(f, encoding="utf8")).items()}
+        os.makedirs(f"{TX}/toon", exist_ok=True)
+        for k in range(6):
+            try: b = urllib.request.urlopen(SRC["toon"] % p, timeout=60).read(); break
+            except Exception as e:
+                if k == 5: raise
+                time.sleep(3 * (k + 1))
+        open(f, "wb").write(b)
+    o = {}
+    for l in open(f, encoding="utf8"):
+        m = re.match(r"\s+(\d+),(\d+),(.*?)\s*$", l)
+        if m: o[int(m[1]), int(m[2])] = json.loads(m[3]) if m[3].startswith('"') else m[3]
+    return o
+def twice(s):
+    """the blocks of the other wording"""
+    first, J = TWICE[s][:2]; P = json.load(open(os.path.join(os.path.dirname(__file__), "../quran.json")))["p"][s - 1]; n = len(P); X = {}
+    for p in sorted(set(P[first - 1:])): X.update({a: x for (c, a), x in toon(p).items() if c == s})
+    for a in range(first, n + 1):
+        j = next((j for j in J if j[0] <= a <= j[1]), [a, a, a])
+        if a == j[0]: yield a, j[1], [y.strip() for y in re.sub(r"[\u200e\u200f\u202a-\u202e\\]", "", X[j[2]]).split("\n") if split(y)]
 
 def split(t): return [w for w in SPLIT.split(t) if RXA.search(w)]
 
@@ -54,10 +65,7 @@ def blocks(id, s):
             if x["translation"].strip(): one(int(x["aya"]), [[y.strip(), "w"] for y in x["translation"].split("\n") if y.strip()])
     elif id == "moyassar":
         for x in raw(id, s): a = int(x["aya"]); one(a, [[y.strip(), ""] for y in x["translation"].split("\n") if y.strip()], [a])
-    elif id == "saadi" and s == 3:
-        X = {x["ayah"]: x["text"] for x in raw("saadi2", 3)}; Y = pedia()
-        for a, z, k, skip in PIECES:
-            P = [y.strip() for y in re.sub(r"[\u200e\u200f\\]", "", (Y if k else X)[a]).split("\n") if split(y)][skip:]; one(a, [[y, ""] for y in P], None, z); B[-1]["g"] = [max(1, a - 2), min(n, z + 3)]
+    elif id == "saadi" and TWICE.get(s, [0])[0] == 1: one(0, [[TWICE[s][2], "h"]]); B[-1]["g"] = [0, 0]
     elif id == "saadi":                       # the passages stand in the book before what is said about them; in the recording they are recited piece by piece where they are explained
         g = [0, 0]
         for x in raw(id, s):
@@ -66,6 +74,9 @@ def blocks(id, s):
             elif k in ("نجوم", "مقدمة المجلد", "خاتمة المجلد") or not any(split(y) for y in t): continue       # the volumes' own openings are not read
             elif k == "مكان نزول السورة" and B: B[-1]["p"] += [[y, "h"] for y in t]
             else: one(a, [[y, "h" if k == "اسم السورة" else ""] for y in t], None, z); B[-1]["g"] = g
+        if s in TWICE: B = [b for b in B if b["z"] < TWICE[s][0]]
+    if id == "saadi" and s in TWICE:
+        for a, z, P in twice(s): one(a, [[y, ""] for y in P], None, z); B[-1]["g"] = [max(1, a - 2), min(n, z + 3)]
     return B
 
 STRIP = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u2060\u200b-\u200f]")
