@@ -45,7 +45,7 @@ def blocks(id, s):
         X = {x["ayah"]: x["text"] for x in raw(id, s)}
         for a in range(1, n + 1):                 # an ayah on which nothing is said has no entry: its words are put in (gaps)
             P = [y.strip() for y in X.get(a, "").split("\n") if y.strip()]
-            if a == 1 and len(P) > 1 and P[0].startswith('"'): one(0, [[P.pop(0), "h"]])
+            if a == 1 and P and P[0][0] != "﴿" and (len(P) > 1 or s == 1): one(0, [[P.pop(0), "h"]])       # the surah's name and place
             one(a, [[y, ""] for y in P])
     elif id == "gharib":
         for x in raw(id, s): one(x["ayah"], [[y.strip(), ""] for y in x["text"].split("\n") if y.strip()])
@@ -63,8 +63,9 @@ def blocks(id, s):
         for x in raw(id, s):
             a, z, k = x["from_aya"] or 0, x["to_aya"] or 0, x["type"]; t = [y.strip() for y in x["text"].split("\n") if y.strip()]
             if k == "المقطع": g = [a, z]
-            elif k in ("نجوم",) or not any(split(y) for y in t): continue
-            else: one(a, [[y, "h" if k in ("اسم السورة", "مكان نزول السورة") else ""] for y in t], None, z); B[-1]["g"] = g
+            elif k in ("نجوم", "مقدمة المجلد", "خاتمة المجلد") or not any(split(y) for y in t): continue       # the volumes' own openings are not read
+            elif k == "مكان نزول السورة" and B: B[-1]["p"] += [[y, "h"] for y in t]
+            else: one(a, [[y, "h" if k == "اسم السورة" else ""] for y in t], None, z); B[-1]["g"] = g
     return B
 
 STRIP = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u2060\u200b-\u200f]")

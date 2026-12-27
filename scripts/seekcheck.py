@@ -35,6 +35,7 @@ def frames(d):
 def model(d, offs, sr):
     """FFmpeg mp3dec with AVFMT_FLAG_FAST_SEEK (Chrome): VBR + Xing TOC -> jump to TOC entry i <= T; the timeline
     restarts at i * duration / 100, the sound at the first frame after the entry's byte offset."""
+    if not offs: return None, "MPEG-2"
     x = offs[0]; k = d[x:x + 200]; i = k.find(b"Xing")
     if i < 0: return None, "no Xing (CBR Info or none)"
     flags = int.from_bytes(k[i + 4:i + 8], "big"); p = i + 8; nfr = nby = None; toc = None
