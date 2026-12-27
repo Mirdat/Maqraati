@@ -9,7 +9,8 @@ SRC = json.load(open("scripts/ta_src.json")); SR, FPS = 16000, 50.0
 
 if mode == "plan":
     n = int(args[0]); ids = args[1].split(",") if len(args) > 1 and args[1] else list(SRC); B = [[0, []] for _ in range(n)]
-    for d, k in sorted(((x[2] + 60, f"{i}:{x[0]}") for i in ids for x in SRC[i]), reverse=True): b = min(B, key=lambda b: b[0]); b[0] += d; b[1].append(k)
+    def files(q): i, _, k = q.partition(":"); return [(i, x) for x in SRC[i] if not k or (x[0] != k[1:] if k[0] == "!" else x[0] == k)]      # a book, one of its files (saadi:002), or all but one (saadi:!002)
+    for d, k in sorted(((x[2] + 60, f"{i}:{x[0]}") for q in ids for i, x in files(q)), reverse=True): b = min(B, key=lambda b: b[0]); b[0] += d; b[1].append(k)
     B = [b for b in B if b[1]]; print(json.dumps([",".join(b[1]) for b in B])); print([round(b[0] / 3600, 1) for b in B], file=sys.stderr)
 
 if mode == "hear":

@@ -4,6 +4,7 @@ on:
     inputs:
       ids: {description: "which books (empty: all)", default: ""}
       jobs: {description: "shared out over so many jobs", default: "38"}
+      par: {description: "so many at a time", default: "18"}
       hear: {description: "yes: listen; or the id of a run that did", default: "yes"}
 permissions: {contents: read, actions: read}
 env: {PIP: 'pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy'}
@@ -22,7 +23,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 18
+      max-parallel: ${{ fromJSON(inputs.par) }}
       matrix: {f: "${{ fromJSON(needs.plan.outputs.list) }}"}
     steps:
       - uses: actions/checkout@v4
