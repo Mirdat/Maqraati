@@ -4,7 +4,7 @@ A free app for memorising the Quran: ayahs repeated in the voice of many reciter
 
 Open it: https://mirdat.github.io/Maqraati/
 
-A link can open a place in the Tafsir tab: `#2:255` (an ayah), `#2:255:7` (its seventh word), `#p42` (a page), `#s2` (a surah).
+A link can open a place in the Tafsir tab: `#2:255` (an ayah), `#2:255:7` (its seventh word), `#p42` (a page), `#s2` (a surah). For what is listened to: `#au=jalalayn&p=287` (a book from the first ayah of a page: `mkar`, `mken`, `jalalayn`, `saadi`, `moyassar`, `siraj`, `gharib`), `#au=v1&p=287` (the video of a page), `#au=v2&n=5` (a lesson of Al-Isharat wal-Bayan).
 
 ## Where the texts and data come from
 
