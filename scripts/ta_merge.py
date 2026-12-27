@@ -10,6 +10,47 @@ def word(s, a, i):
     n = len(QPC[s - 1][a - 1]) - (QPC[s - 1][a - 1][-1].startswith("#")); i = i - 1 if (s, a) == (15, 7) and i else i
     return min(i, n - 1 - ((s, a) == (15, 7)))
 def count(s, a): return word(s, a, 999) + 1
+def quotes(b):
+    """for every word of a block's text: the first and the last word of the quotation it stands in, or None"""
+    o, n = [], 0
+    for t, _ in b["p"]:
+        d = None
+        for m in re.finditer(r"[{﴿]|[}﴾]|[^\s{}﴿﴾]+", t):
+            x = m[0]
+            if x in "{﴿": d = n
+            elif x in "}﴾":
+                if d is not None: o[d:n] = [(d, n - 1)] * (n - d)
+                d = None
+            elif RXA.search(x): o.append(None); n += 1
+    return o
+def outside(s, B, R, I, rep):
+    """a recited ayah does not stand inside a quotation of the text: when the words before it in the quotation are its own first words, they are the reciter's too; the ayah stands before the quotation then, otherwise after it"""
+    W = [[r[0], r[1], r[2] + j, t, e, n] for n, r in enumerate(R) for j, (t, e) in enumerate(zip([r[3] + sum(r[4][:j]) for j in range(len(r[4]) + 1)], [r[3] + sum(r[4][:j + 1]) for j in range(len(r[4]))] + [r[5]]))]
+    at = collections.defaultdict(list); first = {}
+    for x in W:
+        if x[1] < 0: at[x[0], x[2]].append(x)
+        else: first.setdefault(x[1], x[3])
+    G = collections.defaultdict(list); S, T = {}, {}
+    for q in I: G[q[1], q[2]].append(q)
+    for (b, pos), L in G.items():
+        if b not in S: S[b] = quotes(B[b]); T[b] = [skel(w) for t, _ in B[b]["p"] for w in split(t)]
+        sp = S[b][pos] if 0 < pos < len(S[b]) else None
+        if not sp or sp[0] >= pos: continue
+        q = L[0]; st, en = sp; k = pos - st; A = [skel(w) for w in QPC[s - 1][q[3] - 1]]; t0 = first.get(q[0]); n = 0
+        while n < k and q[4] - 1 - n >= 0 and T[b][pos - 1 - n] == A[q[4] - 1 - n]: n += 1
+        if n == k and t0 is not None:
+            for w in range(st, pos):
+                E = [x for x in at[b, w] if t0 - 400 - 180 * k <= x[3] <= t0]
+                if E: E[-1][1] = q[0]; E[-1][2] = q[4] - k + w - st
+            q[4] -= k; new = st; rep["recited pieces drawn out of a quotation"] += 1
+        else: new = st if t0 is not None and any(x[3] > t0 for w in range(pos, en + 1) for x in at[b, w]) else en + 1; rep["recited pieces moved off a quotation"] += 1
+        for x in L: x[2] = new
+    o = []
+    for x in sorted(W, key=lambda x: x[3]):
+        y = o[-1] if o else None
+        if y and y[:2] == x[:2] and y[2] + len(y[4]) + 1 == x[2] and (x[5] == y[6] or x[3] - y[5] < 150): y[4].append(x[3] - y[3] - sum(y[4])); y[5:] = [x[4], x[5]]
+        else: o.append([x[0], x[1], x[2], x[3], [], x[4], x[5]])
+    return [y[:6] for y in o]
 P = collections.defaultdict(dict)
 for f in glob.glob(f"{D}/*_*.json"):
     x = json.load(open(f))
@@ -39,6 +80,7 @@ for id in P:
         if s not in by: rep["surahs without sound"] += 1      # the text alone
         B = blocks(id, s); N = [sum(len(split(t)) for t, _ in b["p"]) for b in B]; Q = collections.defaultdict(list); at = {}
         # the pieces that are recited: those that touch each other are one; the same piece in two files is one
+        if id in LINES: by[s] = [(k, a, z, outside(s, B, R, I, rep), I) for k, a, z, R, I in by[s]]
         for g, (k, _, _, R, I) in enumerate(by[s]):
             for n, b, pos, a, i0, i1, h in I:
                 if id not in LINES and pos == 0 and b and a < B[b]["a"] and B[b - 1]["a"] <= a <= B[b - 1]["z"]: b, pos = b - 1, -1      # the last words of the ayah before stay with it
@@ -49,11 +91,26 @@ for id in P:
                 if hit: hit["i0"] = min(hit["i0"], i0); hit["i1"] = max(hit["i1"], i1); hit["h"] += h
                 else: hit = {"pos": pos, "a": a, "i0": i0, "i1": i1, "h": h, "g": g, "b": b}; L.append(hit)
                 at[(g, n)] = hit
-        for b in Q: Q[b] = [q for _, q in sorted(enumerate(Q[b]), key=lambda x: (x[1]["pos"], x[0]))]
+        for b in Q:                                  # in one place an ayah stands once, and the ayahs in their order, also when the reciter goes back
+            new = {}
+            for q in Q[b]:
+                y = new.setdefault((q["pos"], q["a"]), q)
+                if y is not q: y["i0"] = min(y["i0"], q["i0"]); y["i1"] = max(y["i1"], q["i1"]); y["h"] += q["h"]; q["to"] = y
+            Q[b] = [new[k] for k in sorted(new)]
         if id in LINES:                              # an ayah stands whole: a word or two at its ends that were not heard are shown with it, and one that is not recited at all stands before what is said about it
             seen = collections.defaultdict(list)
             for b in sorted(Q):
                 for q in Q[b]: seen[q["a"]].append(q)
+            for a, L in seen.items():                # a word or two of an ayah that is recited in another place are a slip of the listening; and where it goes on in the next place, no word stands in both
+                m = max(q["i1"] - q["i0"] for q in L); K = []
+                for q in L:
+                    if q["i1"] - q["i0"] < min(2, m): q["gone"] = True; rep["loose words left out"] += 1
+                    else: K.append(q)
+                for x, y in zip(K, K[1:]):
+                    n = x["i1"] - y["i0"] + 1
+                    if 0 < n <= 2 and y["i1"] > x["i1"] and x["i1"] - n >= x["i0"]: x["i1"] -= n
+                L[:] = K
+            for b in Q: Q[b] = [q for q in Q[b] if "gone" not in q]
             for a in range(1, len(QPC[s - 1]) + 1):
                 n = count(s, a); L = seen.get(a, []); have = set(i for q in L for i in range(q["i0"], q["i1"] + 1)); miss = [i for i in range(n) if i not in have]
                 if not miss: continue
@@ -71,7 +128,7 @@ for id in P:
                     b = next((i for i, b in enumerate(B) if b["a"] and b["a"] <= a <= b["z"]), None)
                     if b is None: b = next((i for i, b in enumerate(B) if b["a"] and b["a"] > a), len(B) - 1)
                     Q[b].insert(0, {"pos": 0, "a": a, "i0": 0, "i1": n - 1, "h": 0, "g": 0, "b": b}); rep["ayahs not recited"] += 1
-            for b in Q: Q[b] = [q for _, q in sorted(enumerate(Q[b]), key=lambda x: (x[1]["pos"], x[1]["a"] if x[1]["h"] == 0 else 0, x[0]))]
+            for b in Q: Q[b].sort(key=lambda q: (q["pos"], q["a"]))
         qs = []
         for b in sorted(Q):
             n = N[b]
@@ -79,7 +136,12 @@ for id in P:
         rs, ns = [], 0
         for g, (k, _, _, R, I) in enumerate(by[s]):
             for b, p, i, t, d, e in R:
-                if p >= 0: q = at[(g, p)]; b = q["b"]; i = q["at"] + word(s, q["a"], i) - q["i0"]
+                if p >= 0:
+                    q = at[(g, p)]; q = q.get("to", q)
+                    if "gone" in q: continue
+                    b = q["b"]; w = word(s, q["a"], i); n = q["i1"] - w + 1; i = q["at"] + w - q["i0"]
+                    if n < 1 or w < q["i0"]: continue
+                    if len(d) >= n: e = t + sum(d[:n]); d = d[:n - 1]
                 rs.append([g, b, i, t, d, e]); ns += len(d) + 1
         rep["words"] += ns; rep["text"] += sum(N); rep["read"] += len({(r[1], r[2] + j) for r in rs for j in range(len(r[4]) + 1)}); rep["shown"] += sum(N) + sum(q[4] - q[3] + 1 for q in qs)
         o = {"g": [[no[k], a, z] for k, a, z, _, _ in by[s]], "n": N, "q": qs, "r": rs}

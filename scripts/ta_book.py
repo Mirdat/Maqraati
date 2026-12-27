@@ -50,7 +50,7 @@ def twice(s):
 
 def split(t): return [w for w in SPLIT.split(t) if RXA.search(w)]
 
-def skel(w): return re.sub(r"[^\u0621-\u064a]|[\u0621-\u0627\u0648-\u064a]", "", w.replace("ة", "ه"))       # the letters that both spellings share
+def skel(w): return re.sub(r"[^\u0621-\u064a]|[\u0621-\u0627\u0640\u0648-\u064a]", "", w.replace("ة", "ه"))       # the letters that both spellings share
 def fits(t, A):
     """how much of a piece stands in the ayah, word after word"""
     W = [x for x in map(skel, t.split()) if x]; best = 0
@@ -308,28 +308,46 @@ def finish(F):
     return F
 
 def gaps(id, s):
-    """Al-Jalalayn: the digital text leaves out the words of an ayah on which nothing is said; the book has them, and they are read. For every block: [(before which word of its text, first and last word of the ayah), ...]"""
+    """Al-Jalalayn: the digital text leaves out the words of an ayah on which nothing is said; the book has them, and they are read. For every block: [(before which word of its text, first and last word of the ayah), ...].
+       The words of the ayah are laid on the bracketed words of the text, as many as go in order, rather those that follow each other"""
     import edlib
-    out = {}; have = {}
+    out = {}; key = lambda w: re.sub(r"(.)\1+", r"\1", skel(re.sub("ة|ه$", "ت", STRIP.sub("", w))).replace("ص", "س")) or norm(w).translate(FOLD)
     for bi, b in enumerate(blocks(id, s)):
         if not b["a"]: continue
-        A = [norm(w).translate(FOLD) for w in QPC[s - 1][b["a"] - 1]]; cs = np.concatenate([[0], np.cumsum([len(x) for x in A])]); Z = "".join(A); cur = 0; pos = 0; G = []
+        Q = [w for w in QPC[s - 1][b["a"] - 1] if not w.startswith("#")]; A = [key(w) for w in Q]; X = []; pos = 0; O = {}         # O: the words out of brackets; X: [letters, its place in the text, where its bracket begins]
         for t, _ in b["p"]:
             for m in re.finditer(r"﴿([^﴾]*)﴾|([^﴿]+)", t):
-                n = len(split(m[0]))
-                if m[1] is not None and n:
-                    x = norm(m[1]).translate(FOLD); found = None
-                    for z0 in (cur, 0):
-                        if len(Z) - cs[z0] < 1: continue
-                        r = edlib.align(x, Z[cs[z0]:], mode="HW", task="locations"); d = r["editDistance"]
-                        if d <= max(1 if len(x) > 3 else 0, .3 * len(x)): p, q = r["locations"][0]; found = (cs[z0] + (p or 0), cs[z0] + q + 1, z0); break
-                    if found:
-                        i0 = int(np.abs(cs - found[0]).argmin()); i1 = int(np.abs(cs - found[1]).argmin())
-                        if i0 >= cur and i1 > i0:
-                            if i0 > cur: G.append((pos, cur, i0 - 1))
-                            cur = i1
-                pos += n
-        if cur < len(A): G.append((pos, cur, len(A) - 1))
+                W = split(m[0])
+                if m[1] is not None: X += [(key(w), pos + k, pos, norm(w).translate(FOLD)) for k, w in enumerate(W)]
+                else: O.update((pos + k, key(w)) for k, w in enumerate(W))
+                pos += len(W)
+        n, m = len(A), len(X); V = np.zeros((n + 1, m + 1), np.int32); C = np.zeros((n + 1, m + 1), np.int32)      # V: the best from here on, C: when these two go together
+        near = lambda x, y: x == y or len(x) > 3 and len(y) > 3 and (x in y or y in x) and abs(len(x) - len(y)) < 3
+        for i in range(n - 1, -1, -1):
+            for j in range(m - 1, -1, -1):
+                if near(A[i], X[j][0]): C[i, j] = max(2 + V[i + 1, j + 1], 3 + C[i + 1, j + 1] if C[i + 1, j + 1] else 0)
+                V[i, j] = max(V[i + 1, j], V[i, j + 1], C[i, j])
+        i = j = 0; hit = [None] * n; go = False
+        while i < n and j < m:
+            if C[i, j] and (go or C[i, j] == V[i, j]): hit[i] = j; go = bool(C[i + 1, j + 1]) and C[i, j] == 3 + C[i + 1, j + 1]; i += 1; j += 1
+            elif V[i + 1, j] >= V[i, j + 1]: i += 1; go = False
+            else: j += 1; go = False
+        G = []; i = 0
+        while i < n:
+            if hit[i] is not None: i += 1; continue
+            k = i
+            while k < n and hit[k] is None: k += 1
+            if k == n: at = pos
+            else: x = X[hit[k]]; at = x[1] if i and hit[i - 1] is not None and X[hit[i - 1]][2] == x[2] else x[2]
+            w = i                                     # a few words that stand there without the brackets are not missing
+            if k - i < 5:
+                for p in range(max(0, at - (k - i) - 5), min(pos, at + (k - i) + 2)):
+                    if w < k and O.get(p) == A[w]: w += 1
+            if k - i < 3 and w < k:                   # nor is a word that the text writes otherwise in the same place
+                j0, j1 = (hit[i - 1] + 1 if i else 0), (hit[k] if k < n else m); U = [x[3] for x in X[j0:j1]]
+                if all(any(2 * edlib.align(norm(q).translate(FOLD), u)["editDistance"] <= max(len(norm(q)), len(u)) for u in U) for q in Q[i:k]): w = k
+            if w < k: G.append((at, i, k - 1))
+            i = k
         if G: out[bi] = G
     return out
 
