@@ -50,6 +50,32 @@ def twice(s):
 
 def split(t): return [w for w in SPLIT.split(t) if RXA.search(w)]
 
+def skel(w): return re.sub(r"[^\u0621-\u064a]|[\u0621-\u0627\u0648-\u064a]", "", w.replace("ة", "ه"))       # the letters that both spellings share
+def fits(t, A):
+    """how much of a piece stands in the ayah, word after word"""
+    W = [x for x in map(skel, t.split()) if x]; best = 0
+    for i in range(len(A)):
+        j, c = i, 0
+        for w in W:
+            if j < len(A) and A[j] == w: c += 1; j += 1
+            elif j + 1 < len(A) and A[j + 1] == w: c += 1; j += 2
+        best = max(best, c)
+    return best / len(W) if W else 0
+def marks(b):
+    """in a few ayahs the digital Al-Jalalayn has its marks the wrong way round: the ayah in plain quotes, and what explains it in the ayah's brackets"""
+    if not b["a"] or not any('"' in t for t, _ in b["p"]): return
+    A = [skel(w) for w in QPC[b["s"] - 1][b["a"] - 1] if not w.startswith("#")]; n = 0
+    def quoted(m):
+        nonlocal n
+        if fits(m[2], A) < .6: return m[0]
+        n += 1; return f"{m[1]}﴿{m[2].strip()}﴾"
+    for x in b["p"]: x[0] = re.sub(r'(^|\s)"([^"﴿﴾]*)"(?=[\s.,،؛:]|$)', quoted, x[0])
+    def bracket(m):
+        k, f = len(split(m[1])), fits(m[1], A)
+        return "" if not k else m[1] if k > 1 and f < .34 or f == 0 and len(m[1].strip()) > 3 else m[0]
+    if n > 1:
+        for x in b["p"]: x[0] = re.sub(r"﴿([^﴿﴾]*)﴾", bracket, x[0])
+
 def blocks(id, s):
     n = len(QPC[s - 1]); B = []; one = lambda a, p, q=None, z=None: B.append({"s": s, "a": a, "z": z or a, "q": q, "p": p})
     if id == "jalalayn":
@@ -57,7 +83,7 @@ def blocks(id, s):
         for a in range(1, n + 1):                 # an ayah on which nothing is said has no entry: its words are put in (gaps)
             P = [y.strip() for y in X.get(a, "").split("\n") if y.strip()]
             if a == 1 and P and P[0][0] != "﴿" and (len(P) > 1 or s == 1): one(0, [[P.pop(0), "h"]])       # the surah's name and place
-            one(a, [[y, ""] for y in P])
+            one(a, [[y, ""] for y in P]); marks(B[-1])
     elif id == "gharib":
         for x in raw(id, s): one(x["ayah"], [[y.strip(), ""] for y in x["text"].split("\n") if y.strip()])
     elif id == "siraj":
