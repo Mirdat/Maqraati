@@ -1,0 +1,43 @@
+name: Tafsirs read aloud - listen, and find every word
+on:
+  workflow_dispatch:
+    inputs:
+      ids: {description: "which books (empty: all)", default: ""}
+      jobs: {description: "shared out over so many jobs", default: "38"}
+      hear: {description: "yes: listen; or the id of a run that did", default: "yes"}
+permissions: {contents: read, actions: read}
+env: {PIP: 'pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy'}
+jobs:
+  plan:
+    if: inputs.hear == 'yes'
+    runs-on: ubuntu-latest
+    outputs: {list: "${{ steps.p.outputs.list }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: pip install -q numpy && echo "list=$(python3 scripts/tafsir_audio.py plan ${{ inputs.jobs }} '${{ inputs.ids }}')" >> $GITHUB_OUTPUT
+  hear:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix: {f: "${{ fromJSON(needs.plan.outputs.list) }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: eval "$PIP"
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - run: python3 scripts/tafsir_audio.py hear ${{ matrix.f }}
+      - if: always()
+        run: python3 scripts/tafsir_audio.py dump all
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "ta-em-${{ strategy.job-index }}", path: "em/", retention-days: 14, compression-level: 1}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "ta-hyp-${{ strategy.job-index }}", path: "hyp/", retention-days: 14}
