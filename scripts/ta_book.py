@@ -1,0 +1,304 @@
+"""The books that are read aloud, as blocks of words (the app builds the same blocks and counts the same words: atAt() and atWn() in index.html), and the letters each word is heard as.
+   A block: {"s": surah, "a": first ayah, "z": last ayah, "q": [ayahs recited whole] or None, "p": [[paragraph, kind], ...]}; its words are those of the recited ayahs, then those of the paragraphs."""
+import json, os, re
+TX = os.environ.get("TX", "tx")
+QPC = json.load(open(os.path.join(os.path.dirname(__file__), "../data/qpc_words.json")))
+SPLIT = re.compile(r"[\s{}﴿﴾]+"); RXA = re.compile(r"[\u0621-\u063f\u0641-\u064a\u0671-\u06d3\ufdf2\ufdfa-\ufdfd]")
+SRC = {"jalalayn": "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/ar-tafsir-al-jalalayn/%d.json",
+       "gharib": "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/al-muyassar-fi-al-gharib/%d.json",
+       "siraj": "https://quranenc.com/api/v1/translation/sura/arabic_seraj/%d", "moyassar": "https://quranenc.com/api/v1/translation/sura/arabic_moyassar/%d", "saadi": "https://quranenc.com/api/v1/tafsir/sura/arabic_saadi/%d"}
+
+def raw(id, s):
+    f = f"{TX}/{id}/{s}.json"
+    if not os.path.exists(f):
+        import time, urllib.request
+        os.makedirs(f"{TX}/{id}", exist_ok=True)
+        for k in range(6):
+            try: b = urllib.request.urlopen(urllib.request.Request(SRC[id] % s, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read(); json.loads(b); break
+            except Exception as e:
+                if k == 5: raise
+                time.sleep(3 * (k + 1))
+        open(f, "wb").write(b)
+    j = json.load(open(f, encoding="utf8")); return j if isinstance(j, list) else j.get("ayahs") or j.get("result")
+
+def split(t): return [w for w in SPLIT.split(t) if RXA.search(w)]
+
+def blocks(id, s):
+    n = len(QPC[s - 1]); B = []; one = lambda a, p, q=None, z=None: B.append({"s": s, "a": a, "z": z or a, "q": q, "p": p})
+    if id == "jalalayn":
+        X = {x["ayah"]: x["text"] for x in raw(id, s)}
+        for a in range(1, n + 1):                 # an ayah on which nothing is said has no entry: its words are put in (gaps)
+            P = [y.strip() for y in X.get(a, "").split("\n") if y.strip()]
+            if a == 1 and len(P) > 1 and P[0].startswith('"'): one(0, [[P.pop(0), "h"]])
+            one(a, [[y, ""] for y in P])
+    elif id == "gharib":
+        for x in raw(id, s): one(x["ayah"], [[y.strip(), ""] for y in x["text"].split("\n") if y.strip()])
+    elif id == "siraj":
+        for x in raw(id, s):
+            if x["translation"].strip(): one(int(x["aya"]), [[y.strip(), "w"] for y in x["translation"].split("\n") if y.strip()])
+    elif id == "moyassar":
+        for x in raw(id, s): a = int(x["aya"]); one(a, [[y.strip(), ""] for y in x["translation"].split("\n") if y.strip()], [a])
+    elif id == "saadi":                       # the passages stand in the book before what is said about them; in the recording they are recited piece by piece where they are explained
+        g = [0, 0]
+        for x in raw(id, s):
+            a, z, k = x["from_aya"] or 0, x["to_aya"] or 0, x["type"]; t = [y.strip() for y in x["text"].split("\n") if y.strip()]
+            if k == "المقطع": g = [a, z]
+            elif k in ("نجوم",) or not any(split(y) for y in t): continue
+            else: one(a, [[y, "h" if k in ("اسم السورة", "مكان نزول السورة") else ""] for y in t], None, z); B[-1]["g"] = g
+    return B
+
+STRIP = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u2060\u200b-\u200f]")
+LET = set("ابتثجحخدذرزسشصضطظعغفقكلمنهوية"); MAP = {"ٱ": "ا", "أ": "ا", "إ": "ا", "آ": "ا", "ى": "ي", "ؤ": "و", "ئ": "ي", "ة": "ه", "ء": "ا", "ک": "ك"}
+# ---------------------------------------------------------------- how a word is heard
+VOC = set("ءآأؤإئابةتثجحخدذرزسشصضطظعغفقكلمنهوىي")      # the letters of the speech model
+NAMES = {"الم": "الف لام ميم", "المص": "الف لام ميم صاد", "الر": "الف لام را", "المر": "الف لام ميم را", "كهيعص": "كاف ها يا عين صاد", "طه": "طا ها", "طسم": "طا سين ميم", "طس": "طا سين",
+         "يس": "يا سين", "ص": "صاد", "حم": "حا ميم", "عسق": "عين سين قاف", "ق": "قاف", "ن": "نون"}
+OPEN = {2, 3, 7, 10, 11, 12, 13, 14, 15, 19, 20, 26, 27, 28, 29, 30, 31, 32, 36, 38, 40, 41, 42, 43, 44, 45, 46, 50, 68}
+def norm(t): return "".join(c if c in VOC else MAP.get(c, "") for c in STRIP.sub("", t))
+FOLD = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ء": "ا", "ى": "ي", "ئ": "ي", "ؤ": "و", "ة": "ه"})
+def said(w, s=0, a=9, opening=False):
+    """the letters of a written word as they are read"""
+    q = norm(w.replace("آلم", "الم"))
+    if "ﷺ" in w: return norm(w.replace("ﷺ", "")) + "صلىاللهعليهوسلم"
+    if "ﷻ" in w: return norm(w.replace("ﷻ", "")) + "جلجلاله"
+    if opening and s in OPEN and a <= 2 and q in NAMES: return NAMES[q].replace(" ", "")
+    if q in ("إلخ", "الخ"): return "إلىآخره"
+    return q
+def spoken(b):
+    """the letters of every word of a block, as they are heard"""
+    s = b["s"]; W = []
+    for a in b["q"] or []: W += [said(w, s, a, i == 0) for i, w in enumerate(QPC[s - 1][a - 1])]
+    for j, (t, k) in enumerate(b["p"]): W += [said(w, s, b["a"], j == 0 and i == 0) for i, w in enumerate(split(t))]
+    return W
+def written(b):
+    W = []
+    for a in b["q"] or []: W += QPC[b["s"] - 1][a - 1]
+    for t, k in b["p"]: W += split(t)
+    return W
+# ---------------------------------------------------------------- the text laid on what was heard
+import bisect
+import numpy as np
+def anchors(R, H, k=12):
+    """pieces of k letters that stand once in the text and once in what was heard, in the same order in both"""
+    def once(S):
+        c = {}
+        for i in range(len(S) - k + 1): g = S[i:i + k]; c[g] = -1 if g in c else i
+        return c
+    a, b = once(R), once(H); P = sorted((b[g], a[g]) for g in b if b[g] >= 0 and a.get(g, -1) >= 0); T, pre, tail = [], [], []
+    for i, (h, r) in enumerate(P):
+        j = bisect.bisect_left(tail, r)
+        if j == len(tail): tail.append(r); T.append(i)
+        else: tail[j] = r; T[j] = i
+        pre.append(T[j - 1] if j else -1)
+    out, i = [], T[-1] if T else -1
+    while i >= 0: out.append(P[i]); i = pre[i]
+    return out[::-1]
+
+def lay(R, H, k=12, A=None):
+    """for every letter of the text the place of the same letter in what was heard, or -1"""
+    import edlib
+    m = np.full(len(R), -1, np.int64)
+    for h, r in (anchors(R, H, k) if A is None else A): m[r:r + k] = np.arange(h, h + k)
+    ok = np.nonzero(m >= 0)[0]
+    if len(ok): keep = np.concatenate([[True], np.diff(m[ok]) > 0]); m[ok[~keep]] = -1; ok = ok[keep]
+    P = [(-1, -1)] + [(int(i), int(m[i])) for i in ok] + [(len(R), len(H))]
+    for (r0, h0), (r1, h1) in zip(P, P[1:]):
+        x, y = R[r0 + 1:r1], H[h0 + 1:h1]
+        if not x or not y or len(x) * len(y) > 1e9: continue
+        i = j = 0
+        for n, c in re.findall(r"(\d+)([=XID])", edlib.align(x, y, mode="NW", task="path")["cigar"]):
+            n = int(n)
+            if c == "=": m[r0 + 1 + i:r0 + 1 + i + n] = np.arange(h0 + 1 + j, h0 + 1 + j + n)
+            if c in "=XI": i += n
+            if c in "=XD": j += n
+    return m
+
+def sure(m, st):
+    """which words are read: enough of their letters are there, or of those of the words around them. m: the letters' places, st: where each word's letters begin"""
+    n = len(st) - 1; g = np.concatenate([[0], np.cumsum(m >= 0)]); hit = (g[st[1:]] - g[st[:-1]]).astype(float); ln = np.diff(st).astype(float)
+    K = np.ones(5); f = np.convolve(hit, K, "same") / np.maximum(1, np.convolve(ln, K, "same")); own = hit / np.maximum(1, ln)
+    # the letters of a word that is not read are found here and there in what is said instead: then they lie far apart
+    far = np.zeros(n, bool)
+    for w in range(n):
+        v = m[st[w]:st[w + 1]]; v = v[v >= 0]
+        if len(v) > 1 and v[-1] - v[0] > 2.5 * ln[w] + 4: far[w] = True
+    return ((f > .62) | (own > .8)) & (f > .4) & (own > 0) & ~far
+
+class Follow:
+    """the words of a text as they come in what was heard (H), with what is recited in between.
+       T: [(block, "t", word)...], L: their letters; q(block before, block after) -> the ayahs that may be recited there: [(ayah, word, letters)...].
+       What is found is put in: (block, "q", (ayah, word)); words of the text that are said once more: (block, "t", word) again"""
+    def __init__(self, T, L, H, q, A=None, log=None, turns=9, put=None):
+        import edlib
+        self.log = log or (lambda *a: None); T, L = list(T), list(L); self.again = 0; self.put = list(put or [0] * len(T)); n_put = max(self.put, default=0)      # put: which piece that was put in a word belongs to
+        for turn in range(turns):
+            R = "".join(L); st = np.concatenate([[0], np.cumsum([len(x) for x in L])]); m = lay(R, H, A=A if turn == 0 else None); ok = sure(m, st)
+            lo = [-1] * len(L); hi = [-1] * len(L); W = np.nonzero(ok)[0]
+            for w in W: v = m[st[w]:st[w + 1]]; v = v[v >= 0]; lo[w], hi[w] = int(v[0]), int(v[-1])
+            self.T, self.L, self.m, self.st, self.ok, self.lo, self.hi, self.H = T, L, m, st, ok, lo, hi, H
+            if turn == turns - 1: break
+            drop = self.vain(ok)
+            if drop: T = [x for i, x in enumerate(T) if i not in drop]; L = [x for i, x in enumerate(L) if i not in drop]; self.put = [x for i, x in enumerate(self.put) if i not in drop]; continue
+            add = []; pw, ph = -1, -1
+            for w in list(W) + [len(L)]:
+                h0, h1 = ph + 1, lo[w] if w < len(L) else len(H); x = H[h0:h1]
+                if len(x) >= 6:                                                        # what is said between two words of the text
+                    a = T[pw] if pw >= 0 else None; b = T[w] if w < len(L) else None; C = [(c[:2], c[2]) for c in q(a and a[0], b and b[0])]
+                    e = max(0, pw - 60); G = [(T[y], L[y]) for y in range(e, min(len(T), pw + 25))]; best = None
+                    for kind, Z in (("q", C), ("g", G)):
+                        z = "".join(c[1] for c in Z); cs = np.concatenate([[0], np.cumsum([len(c[1]) for c in Z])])
+                        if not z: continue
+                        r = edlib.align(x, z, mode="HW", task="locations"); d = r["editDistance"]; z0, z1 = r["locations"][-1 if kind == "g" else 0]; z0 = z0 or 0; lim = .2 if len(x) < 12 else .34 if len(x) < 30 else .45
+                        if kind == "g": lim = min(lim, .3)
+                        if d > lim * len(x) or best and d >= best[0] - .06 * len(x): continue
+                        i0 = int(np.searchsorted(cs, z0 + 1e-9, "right")) - 1; i1 = int(np.searchsorted(cs, z1 + 1)) - 1
+                        if cs[i0 + 1] - z0 < .5 * len(Z[i0][1]): i0 += 1
+                        if z1 + 1 - cs[i1] < .5 * len(Z[i1][1]): i1 -= 1
+                        if i1 >= i0: best = (d, kind, Z[i0:i1 + 1])
+                    if best:
+                        bl = a[0] if a else b[0] if b else 0
+                        # between two entries: what is recited belongs to the one that follows, when it is of its ayah
+                        add.append((pw + 1, a, b, best))
+                pw, ph = w, hi[w] if w < len(L) else ph
+            if not add: break
+            for at, a, b, (d, kind, Z) in reversed(add):
+                if kind == "q": E = [((b[0] if b and a and b[0] != a[0] and self.home(b[0], c[0][0]) else a[0] if a else b[0]), "q", c[0]) for c in Z]
+                else: E = [c[0] for c in Z]; self.again += len(E)
+                E = E if kind == "g" else [(max(x[0] for x in E[:n + 1]), x[1], x[2]) for n, x in enumerate(E)]
+                n_put += 1; T[at:at] = E; L[at:at] = [c[1] for c in Z]; self.put[at:at] = [n_put] * len(E)
+    def home(self, block, ayah): return True
+    def vain(self, ok):
+        """of each piece that was put in: the words before the first and after the last that is heard"""
+        P = {}; out = set()
+        for i, p in enumerate(self.put):
+            if p: P.setdefault(p, []).append(i)
+        for v in P.values():
+            h = [i for i in v if ok[i]]; out |= set(v) if not h else {i for i in v if i < h[0] or i > h[-1]}
+        return out
+    def left(self, n=9):
+        """what is said and stands nowhere: [from, to, the word before]"""
+        out = []; ph, pw = -1, -1
+        for w in list(np.nonzero(self.ok)[0]) + [len(self.L)]:
+            a, b = ph + 1, self.lo[w] if w < len(self.L) else len(self.H)
+            if b - a >= n: out.append((a, b, pw))
+            if w < len(self.L): pw, ph = w, self.hi[w]
+        return out
+    def unread(self):
+        """runs of text that is not read: [first word, one after the last]"""
+        out = []; i = 0; n = len(self.ok)
+        while i < n:
+            if self.ok[i]: i += 1; continue
+            j = i
+            while j < n and not self.ok[j]: j += 1
+            out.append((i, j)); i = j
+        return out
+
+class Book:
+    """a book, or the part of it that a file has: its blocks, words and letters, and what may be recited near a block"""
+    def __init__(self, id, S):
+        self.id = id; self.B = [b for s in S for b in blocks(id, s)]; self.key = []; self.T, self.L = [], []; k = {}
+        for bi, b in enumerate(self.B):
+            k[b["s"]] = k.get(b["s"], -1) + 1; self.key.append((b["s"], k[b["s"]])); q = b["q"]; b["q"] = None
+            for i, l in enumerate(spoken(b)): self.T.append((bi, "t", i)); self.L.append(l.translate(FOLD))
+        self.Z = {}
+    def part(self, b0, b1): self.lim = (b0, b1); k = [i for i, x in enumerate(self.T) if b0 <= x[0] <= b1]; return [self.T[i] for i in k], [self.L[i] for i in k]
+    def letters(self, a, i, s): return said(QPC[s - 1][a - 1][i], s, a, i == 0).translate(FOLD)
+    def near(self, x, y):
+        B = self.B; lo = B[x if x is not None else self.lim[0]]; hi = B[y if y is not None else self.lim[1]]; s = lo["s"]; n = len(QPC[s - 1]); same = hi["s"] == s
+        a0 = (lo.get("g") or [lo["a"]])[0] or 1; a1 = max((lo.get("g") or [0, lo["z"] + 8])[1], (hi.get("g") or [0, hi["z"] + 8])[1] if same else n); k = (s, max(1, a0 - 1), min(n, a1 + 1))
+        if k not in self.Z: self.Z[k] = [((s, a), i, self.letters(a, i, s)) for a in range(k[1], k[2] + 1) for i in range(len(QPC[s - 1][a - 1]))]
+        return self.Z[k]
+    def name(self, t):
+        if t[1] == "q": return QPC[t[2][0][0] - 1][t[2][0][1] - 1][t[2][1]] + f"<{t[2][0][1]}>"
+        if not hasattr(self, "W"): self.W = {}
+        if t[0] not in self.W: self.W[t[0]] = written(self.B[t[0]])
+        return self.W[t[0]][t[2]]
+    def extent(self, H, k=14):
+        """which blocks of the whole book a file reads"""
+        R = "".join(self.L); A = anchors(R, H, k); r = np.array([x[1] for x in A]); m = np.median(r); r = r[np.abs(r - m) < 1.3 * len(H)]; st = np.cumsum([0] + [len(x) for x in self.L])
+        # single pieces that lie far from the rest at either end are chance
+        while len(r) > 40 and r[8] - r[0] > 900: r = r[1:]
+        while len(r) > 40 and r[-1] - r[-9] > 900: r = r[:-1]
+        w = lambda x: self.T[int(np.searchsorted(st, x, "right")) - 1][0]; return w(int(r[0])), w(int(r[-1]))
+    def follow(self, H, b0, b1, log=None):
+        T, L = self.part(b0, b1); F = Follow(T, L, H, self.near, log=log)
+        if self.id == "jalalayn":                 # the words of the ayahs that the digital text leaves out and that were not found by themselves
+            finish(F); have = {(x[2][0], x[2][1]) for x in F.T if x[1] == "q"}; T, L, put = [], [], []; G = {}; g_ = {}
+            for s in {b["s"] for b in self.B[b0:b1 + 1]}: G.update({(s, bi): g for bi, g in gaps(self.id, s).items()})
+            for bi in range(b0, b1 + 1):
+                s, a = self.B[bi]["s"], self.B[bi]["a"]
+                for pos, x, y in G.get(self.key[bi], []): g_.setdefault(bi, {}).setdefault(pos, []).extend(((s, a), j) for j in range(x, y + 1) if ((s, a), j) not in have)
+            def fill(bi, upto):
+                for p in sorted(p for p in g_.get(bi, {}) if p <= upto):
+                    for z in g_[bi].pop(p): T.append((bi, "q", z)); L.append(self.letters(z[0][1], z[1], z[0][0])); put.append(0)
+            cur = b0
+            for e, l, p in zip(F.T, F.L, F.put):
+                while cur < e[0]: fill(cur, 1e9); cur += 1
+                if e[0] == cur and e[1] == "t": fill(cur, e[2])
+                T.append(e); L.append(l); put.append(p)
+            while cur <= b1: fill(cur, 1e9); cur += 1
+            F = Follow(T, L, H, self.near, log=log, put=put)
+        return finish(F)
+
+def finish(F):
+    """the last look: what was put in and is not heard goes out again"""
+    drop = F.vain(F.ok)
+    if drop:
+        k = [i for i in range(len(F.T)) if i not in drop]; F.T = [F.T[i] for i in k]; F.L = [F.L[i] for i in k]; F.put = [F.put[i] for i in k]; F.ok = F.ok[k]; F.lo = [F.lo[i] for i in k]; F.hi = [F.hi[i] for i in k]
+    return F
+
+def gaps(id, s):
+    """Al-Jalalayn: the digital text leaves out the words of an ayah on which nothing is said; the book has them, and they are read. For every block: [(before which word of its text, first and last word of the ayah), ...]"""
+    import edlib
+    out = {}; have = {}
+    for bi, b in enumerate(blocks(id, s)):
+        if not b["a"]: continue
+        A = [norm(w).translate(FOLD) for w in QPC[s - 1][b["a"] - 1]]; cs = np.concatenate([[0], np.cumsum([len(x) for x in A])]); Z = "".join(A); cur = 0; pos = 0; G = []
+        for t, _ in b["p"]:
+            for m in re.finditer(r"﴿([^﴾]*)﴾|([^﴿]+)", t):
+                n = len(split(m[0]))
+                if m[1] is not None and n:
+                    x = norm(m[1]).translate(FOLD); found = None
+                    for z0 in (cur, 0):
+                        if len(Z) - cs[z0] < 1: continue
+                        r = edlib.align(x, Z[cs[z0]:], mode="HW", task="locations"); d = r["editDistance"]
+                        if d <= max(1 if len(x) > 3 else 0, .3 * len(x)): p, q = r["locations"][0]; found = (cs[z0] + (p or 0), cs[z0] + q + 1, z0); break
+                    if found:
+                        i0 = int(np.abs(cs - found[0]).argmin()); i1 = int(np.abs(cs - found[1]).argmin())
+                        if i0 >= cur and i1 > i0:
+                            if i0 > cur: G.append((pos, cur, i0 - 1))
+                            cur = i1
+                pos += n
+        if cur < len(A): G.append((pos, cur, len(A) - 1))
+        if G: out[bi] = G
+    return out
+
+def units(F, hf, qa, qb, fr=None):
+    """the words that are read, in pieces that can be laid on the sound one by one: [[first frame, last frame, [places in F.T]], ...].
+       hf: the frame of every letter heard, qa, qb: where the voice is silent; a word that was not heard goes along when something like it was said there"""
+    import edlib
+    n = len(F.T); fr = fr or 4.5; W = [i for i in range(n) if F.ok[i]]; take = set(W); cut = set()                       # cut: something else is said before this word
+    for p, q in zip([-1] + W, W + [n]):
+        h0, h1 = (F.hi[p] + 1 if p >= 0 else 0), (F.lo[q] if q < n else len(F.H)); x = F.H[h0:h1]; run = [i for i in range(p + 1, q) if F.L[i]]; y = "".join(F.L[i] for i in run); used = False
+        if run and x:
+            sim = 1 - edlib.align(y, x, mode="NW", task="distance")["editDistance"] / max(len(x), len(y)); room = (hf[h1] if h1 < len(hf) else hf[-1] + 20) - (hf[h0 - 1] if h0 else 0)
+            if sim >= .4 and room >= .5 * fr * len(y): take |= set(run); used = True
+        if len(x) >= 7 and not used: cut.add(q)
+    S = sorted(take); U = []; cur = []; f0 = None
+    def place(w, side):                                                       # the frame of a word's first or last letter, if it was heard
+        return (hf[F.lo[w]] if side == 0 else hf[F.hi[w]]) if F.ok[w] else None
+    for w in S:
+        if cur:
+            p = cur[-1]; a, b = place(p, 1), place(w, 0); br = None
+            if a is not None and b is not None and b > a:
+                i = int(np.searchsorted(qb, a)); C = [(max(int(qa[k]), a), min(int(qb[k]), b)) for k in range(i, min(len(qa), i + 40)) if qa[k] < b]; C = [c for c in C if c[1] - c[0] >= (8 if len(cur) > 6 else 14)]
+                c = max(C, key=lambda c: c[1] - c[0]) if C else None; gone = any(k in cut for k in range(p + 1, w + 1))
+                if gone:
+                    h0, h1 = F.hi[p] + 1, F.lo[w]; i0, i1 = int(hf[h0]), int(hf[h1 - 1]) if h1 > h0 else int(hf[h0]); br = (min(a + 14, max(a + 2, i0 - 1)), max(b - 14, min(b - 1, i1 + 2)))
+                elif c: m = (c[0] + c[1]) // 2; br = (min(m, c[0] + 14), max(m, c[1] - 14))
+                elif len(cur) >= 45 or (len(cur) > 3 and hf[F.lo[w]] - f0 > 1500): m = (a + b) // 2 if b - a > 1 else a + 1; br = (m, m)
+            if br: U.append([int(f0), int(br[0]), cur]); cur, f0 = [], br[1]
+        if not cur and f0 is None: a = place(w, 0); f0 = max(0, (a if a is not None else 0) - 20)
+        cur.append(w)
+    if cur: a = place(cur[-1], 1); U.append([int(f0), int((a if a is not None else hf[-1]) + 25), cur])
+    return U

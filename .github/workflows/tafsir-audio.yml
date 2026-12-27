@@ -5,7 +5,8 @@ on:
       ids: {description: "which books (empty: all)", default: ""}
       jobs: {description: "shared out over so many jobs", default: "38"}
       par: {description: "so many at a time", default: "18"}
-      hear: {description: "yes: listen; or the id of a run that did", default: "yes"}
+      hear: {description: "yes: listen; or the ids of the runs that did, to place the words", default: "yes"}
+      part: {description: "placing: the shares, as JSON", default: "[0,1,2,3,4,5,6,7]"}
 permissions: {contents: read, actions: read}
 env: {PIP: 'pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy'}
 jobs:
@@ -42,3 +43,26 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: "ta-hyp-${{ strategy.job-index }}", path: "hyp/", retention-days: 14}
+  place:
+    if: inputs.hear != 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.par) }}
+      matrix: {n: "${{ fromJSON(inputs.part) }}"}
+    env: {GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: eval "$PIP"
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-wav2vec2-ar}
+      - run: |
+          for r in $(echo "${{ inputs.hear }}" | tr , ' '); do gh api "repos/${{ github.repository }}/actions/runs/$r/artifacts?per_page=100" --jq '.artifacts[]|select(.name|startswith("ta-em"))|"\(.id) \(.name)"'; done | sort > list; wc -l list
+          N=$(echo '${{ inputs.part }}' | tr -cd , | wc -c); N=$((N+1)); mkdir -p em pl
+          awk -v n=${{ strategy.job-index }} -v N=$N 'NR%N==n' list | while read id name; do echo "== $name"; rm -f em/*; for k in 1 2 3; do gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > z.zip && unzip -qo z.zip -d em && break; sleep 10; done; rm -f z.zip; python3 scripts/tafsir_audio.py place "${{ inputs.ids }}" || echo "FAILED $name"; done
+          ls pl | wc -l
+      - uses: actions/upload-artifact@v4
+        with: {name: "ta-pl-${{ strategy.job-index }}", path: "pl/", retention-days: 14}
