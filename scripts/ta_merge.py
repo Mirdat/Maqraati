@@ -22,8 +22,9 @@ for id in P:
     for k in keys:
         if k not in X: continue
         x = X[k]; S = {s: blocks(id, s) for s in range(x["from"][0], x["to"][0] + 1)}; B = [(s, i) for s in S for i in range(len(S[s]))]; b0 = B.index(tuple(x["from"])); L = collections.defaultdict(lambda: [[], []])
-        for r in x["runs"]: s, b = B[b0 + r[0]]; L[s][0].append([b] + r[1:])
-        for n, q in enumerate(x["ins"]): s, b = B[b0 + q[0]]; L[s][1].append([n, b] + q[1:])
+        back = {n for n, q in enumerate(x["ins"]) if len(q) > 6 and b0 + q[0] > 0}      # the last words of a surah, put before the next one's first block: they belong to the end of the block before
+        for r in x["runs"]: s, b = B[b0 + r[0] - (r[1] in back)]; L[s][0].append([b] + r[1:])
+        for n, q in enumerate(x["ins"]): s, b = B[b0 + q[0] - (n in back)]; L[s][1].append([n, b, -1 if n in back else q[1]] + q[2:6])
         o = sorted(s for s in L if L[s][0])
         for j, s in enumerate(o):
             R = L[s][0]; a, z = min(r[3] for r in R), max(r[5] for r in R); one = len(o) == 1 and x["from"][1] == 0 and x["to"] == [s, len(S[s]) - 1] and id not in ("jalalayn", "siraj") and k != "87"

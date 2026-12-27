@@ -80,14 +80,14 @@ if mode == "place":                               # place [id:key,...]: every wo
                 continue
             for w, a, b, q in zip(W, *r):
                 if a is not None: ST[w], EN[w], SC[w] = a, b, q
-        # what is recited in between, piece by piece, where it stands: [block, before which word of its text, ayah, first word, last word, how many of them are heard]
+        # what is recited in between, piece by piece, where it stands: [block, before which word of its text, ayah, first word, last word, how many of them are heard, (its surah, when that is the one before the block's)]
         P = []; nx = {}; pid = {}; NX = [0] * len(F.T)
         for w in range(len(F.T) - 1, -1, -1): b, k_, x = F.T[w]; nx[b] = x if k_ == "t" else nx.get(b, -1); NX[w] = nx[b]
         for w, (b, k_, x) in enumerate(F.T):
             if k_ != "q": continue
             a, i = x[0][1], x[1]; h = int(w in ST)
-            if P and P[-1][:3] == [b - b0, NX[w], a] and P[-1][4] == i - 1 and P[-1][6] == w - 1: P[-1][4] = i; P[-1][5] += h; P[-1][6] = w
-            else: P.append([b - b0, NX[w], a, i, i, h, w])
+            if P and P[-1][:3] == [b - b0, NX[w], a] and P[-1][7] == x[0][0] and P[-1][4] == i - 1 and P[-1][6] == w - 1: P[-1][4] = i; P[-1][5] += h; P[-1][6] = w
+            else: P.append([b - b0, NX[w], a, i, i, h, w, x[0][0]])
             pid[w] = len(P) - 1
         R = []; last = None                          # runs of words that follow each other: [block, the piece or -1 for the text, first word, start of the first, [steps to the next ones], end of the last], in 1/100 s
         for w in sorted(ST):
@@ -96,5 +96,5 @@ if mode == "place":                               # place [id:key,...]: every wo
             else: t = max(t, last[4]) if last else t; R.append([b - b0, p, i, t, [], max(e, t)])
             last = (b, p, i, e, t)
         v = [x for x in SC.values() if x is not None]; left = F.left(12); ph = [round(hf[a] / FPS, 1) for a, _, _ in left]
-        json.dump({"id": bid, "key": key, "from": K.key[b0], "to": K.key[b1], "runs": R, "ins": [p[:6] for p in P], "words": len(F.T), "dur": round(T / FPS, 2), "info": info}, open(f"pl/{name}.json", "w"), ensure_ascii=False, separators=(",", ":"))
+        json.dump({"id": bid, "key": key, "from": K.key[b0], "to": K.key[b1], "runs": R, "ins": [p[:6] + ([p[7]] if p[7] != K.B[b0 + p[0]]["s"] else []) for p in P], "words": len(F.T), "dur": round(T / FPS, 2), "info": info}, open(f"pl/{name}.json", "w"), ensure_ascii=False, separators=(",", ":"))
         nt = sum(x[1] == "t" for x in F.T); print(f"{name}: {K.key[b0]}-{K.key[b1]}, words {len(F.T)} ({len(F.T) - nt} recited in between, {F.again} said again), placed {len(ST)}, sure {np.mean(v):.3f}, unsure {100 * np.mean(np.array(v) < .1):.2f} %, pieces {len(U)} ({bad} without room), said nowhere {len(left)} {ph[:12]}, runs {len(R)} ({time.time() - t0:.0f}s)", flush=True)
