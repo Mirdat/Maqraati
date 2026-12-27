@@ -210,6 +210,9 @@ html[data-tf=amiri]{--tf:Amiri,serif;--tk:1.06;--tl:1.8}html[data-tf=naskh]{--tf
   </section>
   <section id="t-tafsir" class="tab hidden">
     <h2 class="vh"><span class="L-en">Tafsir</span><span class="L-ar">التفسير</span></h2>
+    <div class="seg tmod" id="tmod"><button type="button" data-m="au"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg><span class="L-en">Audio tafsir</span><span class="L-ar">التفسير الصوتي</span></button><button type="button" data-m="an"><svg viewBox="0 0 24 24"><path d="M12 6.5C8 4 4.5 4 2 5.5V19c2.5-1.500 6-1.500 10 1 4-2.500 7.500-2.500 10-1V5.500C19.500 4 16 4 12 6.500zM12 6.500V20"/></svg><span class="L-en">Study tafsir</span><span class="L-ar">التفسير التحليلي</span></button></div>
+    <div id="tAu" class="hidden"></div>
+    <div id="tAn" class="hidden">
     <div class="seg st0" id="tfView"><button type="button" data-v="read"><span class="L-en">Reading</span><span class="L-ar">القراءة</span></button><button type="button" data-v="taf"><span class="L-en">Tafsir</span><span class="L-ar">التفسير</span></button><button type="button" data-v="tr"><span class="L-en">Translation</span><span class="L-ar">الترجمة</span></button></div>
     <div class="tft st0" id="tfTools"></div>
     <div class="tfw" id="tfRow"></div>
@@ -236,10 +239,9 @@ html[data-tf=amiri]{--tf:Amiri,serif;--tk:1.06;--tl:1.8}html[data-tf=naskh]{--tf
     </div>
     <div id="tfMore">
       <p class="note tfhint"><span class="L-en">Tap a word for its meaning, readings, i'rab and more, the number of an ayah for its tafsir, or the name of a surah to know it. Swipe to turn pages.</span><span class="L-ar">اضغط على كلمة لمعناها وقراءاتها وإعرابها، وعلى رقم الآية لتفسيرها، وعلى اسم السورة للتعريف بها. واسحب لتقليب الصفحات.</span></p>
-      <div id="tfVids"></div>
       <button class="btn wide" id="tfListen" style="margin-top:4px"><span class="L-en">🎧 Memorise this page (Listen tab)</span><span class="L-ar">🎧 احفظ هذه الصفحة بالتكرار (الاستماع)</span></button>
-      <p class="note" id="tfSrc"></p>
-      <div id="tfMk"></div>
+      <button class="btn ghost wide" id="tfAud" style="margin-top:10px"><span class="L-en">Audio tafsir of this page</span><span class="L-ar">التفسير الصوتي لهذه الصفحة</span></button>
+    </div>
     </div>
   </section>
   <section id="t-voice" class="tab hidden">
@@ -436,6 +438,49 @@ html.full .stplay{z-index:65;bottom:calc(16px + env(safe-area-inset-bottom))}
 .bmr{display:flex;align-items:stretch;gap:6px;margin:0 0 8px}.bmr>button:first-child{flex:1;text-align:start;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}.bmr>button:last-child{flex:none;width:46px;display:grid;place-items:center;color:var(--mute)}.bmr b{font-weight:600;font-size:15px}.bmr .tx{display:block;direction:rtl;text-align:right;font-family:"Amiri Quran",Amiri,serif;font-size:19px;line-height:1.9;max-height:3.9em;overflow:hidden}.bmr mark{background:var(--hi);color:inherit;border-radius:5px;padding:0 2px}
 .sts .it small{flex:none;display:inline}.sts .it>span small{display:block}
 .credits{padding:4px 16px}.credits summary{padding:12px 0;font-weight:600;cursor:pointer}.credits p{font-size:14px;line-height:1.7;color:var(--mute);margin:0 0 10px}.credits a{color:var(--gold)}
+/* ---------- the two halves of the Tafsir tab, and the audio tafsirs ---------- */
+:root{--aq:light-dark(#1263b8,#86b9ff)}:root[data-skin=black]{--aq:#8fbcf7}
+.tmod{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 14px;border-radius:18px;padding:5px}.tmod button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;border-radius:14px;font-size:16px;font-weight:600}html[data-lang=ar] .tmod button{font-size:19px;font-weight:700}.tmod svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* the three views of the reading half: lines under words, so that two rows of buttons do not weigh on each other */
+#tfView{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;margin:0 0 8px}#tfView button{border-radius:0;min-height:40px;padding:4px;color:var(--mute);position:relative}#tfView button[aria-pressed=true]{background:none;color:var(--ink)}#tfView button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 18% -1px;height:3px;border-radius:3px 3px 0 0;background:var(--gold)}
+.athd{font-size:14px;font-weight:600;color:var(--mute);margin:18px 6px 8px}html[data-lang=ar] .athd{font-size:17px;font-weight:700}.athd:first-child{margin-top:4px}
+.atl{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:4px 12px;box-shadow:0 10px 30px -18px rgba(40,30,10,.35)}
+.ati{display:grid;grid-template-columns:54px minmax(0,1fr) 34px;align-items:center;gap:14px;width:100%;min-height:92px;padding:10px 2px;text-align:start;color:inherit;text-decoration:none}.ati+.ati{border-top:1px solid var(--line)}
+.ati b{display:block;font-size:17px;font-weight:600;line-height:1.35}html[data-lang=ar] .ati b{font-family:Amiri,serif;font-size:21px;font-weight:700;line-height:1.4}.ati small{display:block;color:var(--mute);font-size:13px;line-height:1.5}html[data-lang=ar] .ati small{font-size:14.5px}.ati small.at{color:var(--gold);font-weight:600}
+.ati .go{justify-self:end;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--pri);background:color-mix(in srgb,var(--gold) 16%,transparent)}#tAu .go svg:not(.ic),.atbk svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.ati .go svg{width:17px;height:17px}.ati .go .ic{width:15px;height:15px}
+/* covers of our own: a board in one colour, a gold frame, the short name */
+.cv{position:relative;width:54px;height:72px;border-radius:4px 9px 9px 4px;display:grid;place-items:center;text-align:center;color:#efd698;font:700 14px/1.15 Amiri,serif;padding:0 6px 0 9px;background:linear-gradient(100deg,rgba(0,0,0,.34) 0 7%,rgba(255,255,255,.12) 7% 8.500%,transparent 8.500%),var(--cv,#1c2b4b);box-shadow:0 6px 14px -7px rgba(0,0,0,.6);direction:rtl}html[dir=rtl] .cv{border-radius:9px 4px 4px 9px;padding:0 9px 0 6px;background:linear-gradient(-100deg,rgba(0,0,0,.34) 0 7%,rgba(255,255,255,.12) 7% 8.500%,transparent 8.500%),var(--cv,#1c2b4b)}
+.cv::before{content:"";position:absolute;inset:5px 5px 5px 9px;border:1px solid rgba(239,214,152,.6);border-radius:3px}html[dir=rtl] .cv::before{inset:5px 9px 5px 5px}.cv.lt{color:#4a3410}.cv.lt::before{border-color:rgba(74,52,16,.5)}
+.cv.yt{border-radius:12px!important;height:54px;padding:0!important;background:var(--cv)!important}.cv.yt::before{display:none}.cv.yt svg{width:24px;height:24px}
+.atgo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;padding:12px 14px;border-radius:22px;background:var(--pri);color:var(--onpri);text-align:start;box-shadow:0 14px 30px -18px color-mix(in srgb,var(--pri) 80%,transparent)}.atgo b{display:block;font-size:17px;font-weight:600;line-height:1.4}html[data-lang=ar] .atgo b{font-size:21px;font-weight:700}.atgo small{display:block;font-size:13.5px;opacity:.82;line-height:1.5}html[data-lang=ar] .atgo small{font-size:15.5px}.atgo .go{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#fff}.atgo .go .ic{width:21px;height:21px}
+/* the reading layer: the text has the whole screen, the player stands under it */
+.atr{position:fixed;inset:0;z-index:45;background:var(--card);display:flex;flex-direction:column}
+.atr .ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink);font-weight:700;font-size:17px}.atr .ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ath{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;padding:calc(5px + env(safe-area-inset-top)) 6px 0}.ath h3{margin:0;text-align:center;font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html[data-lang=ar] .ath h3{font-family:Amiri,serif;font-size:23px;font-weight:700}
+.atk{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;height:36px;padding:0 9px;border-radius:11px;background:var(--bg);border:1px solid var(--line);font-size:14.5px;font-weight:500;cursor:pointer}.atk span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.atk svg{flex:none;width:14px;height:14px;fill:none;stroke:var(--mute);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.atk select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}.atk select option{color:#1b2640;background:#fff}.atk:focus-within{outline:3px solid var(--gold);outline-offset:1px}html[data-lang=ar] .atk{font-family:Amiri,Figtree,serif;font-size:17.5px}
+.ath .atk{height:44px;background:none;border:0;font-size:17px;font-weight:600}html[data-lang=ar] .ath .atk{font-family:Amiri,serif;font-size:23px;font-weight:700}.ath .atk svg{width:17px;height:17px;stroke:var(--gold)}
+.atc{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:0 12px 8px;border-bottom:1px solid var(--line)}
+.atx{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 14px 40vh}.atx>.in{max-width:680px;margin:0 auto}
+.atb{padding:10px 8px 12px;border-radius:14px;content-visibility:auto;contain-intrinsic-size:auto 260px;transition:background .3s}.atb+.atb{margin-top:4px}.atb.cur{background:color-mix(in srgb,var(--hi) 20%,transparent)}
+.att{font-family:var(--tf);direction:rtl;text-align:right;font-size:calc(18px*var(--ts,1)*var(--tk,1));line-height:calc(var(--tl,1.8) + .1);overflow-wrap:anywhere}.att p{margin:0 0 .35em}.att p:last-child{margin:0}.att .aq,.sta .aq{color:var(--aq)}.att h4{margin:.1em 0 .3em;font-size:1.06em;font-weight:700;color:var(--gold)}.att .nt{font-size:.9em;color:var(--mute)}
+.atb[lang=en] .att>p{font-family:Figtree,system-ui,sans-serif;direction:ltr;text-align:left;font-size:calc(16.5px*var(--ts,1));line-height:1.7}
+.atno{text-align:center;padding:12px;margin:4px 0 10px;border-radius:14px;background:var(--bg2)}.mq1 .nb{display:flex;gap:inherit;flex:none;max-width:100%}.atq{color:var(--aq);margin:0 0 6px;direction:rtl}.att p+.atq{margin-top:10px}.atq .mq1,.atq .verse{font-size:calc(24px*var(--tq,1));line-height:1.9;margin:0;justify-content:flex-start;gap:.02em .24em}.atq .verse{font-family:"Amiri Quran",Amiri,serif}.atq .end{color:inherit}
+.atn{display:inline-grid;place-items:center;min-width:1.72em;height:1.72em;padding:0 .3em;margin-inline-end:.35em;border-radius:99px;border:1.5px solid color-mix(in srgb,var(--aq) 45%,transparent);color:var(--aq);font:600 .72em/1 Figtree,Amiri,sans-serif;vertical-align:.12em}html[data-lang=ar] .atn{font-family:Amiri,serif;font-size:.86em;font-weight:700}
+.aw{border-radius:5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}.atb .on{background:var(--hi);box-shadow:0 0 0 2px var(--hi),0 3px 0 1px var(--gold);border-radius:4px}
+.atbk{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 12px);display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 16px;border-radius:99px;background:var(--pri);color:var(--onpri);font-size:14.5px;font-weight:600;box-shadow:0 12px 28px -12px rgba(0,0,0,.6);white-space:nowrap}.atbk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.atp{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:1;max-width:620px;margin:0 auto;background:color-mix(in srgb,var(--bg) 88%,var(--card));border:1px solid var(--line);border-radius:24px;padding:8px 14px 7px;box-shadow:0 16px 40px -16px rgba(0,0,0,.5)}
+.atpt{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}.atpt b{font-weight:600}.atpt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.atpt span span{color:var(--mute)}html[data-lang=ar] .atpt{font-size:18px}html[data-lang=ar] .atpt b{font-weight:700}.atpt button{flex:none;min-width:54px;height:30px;border-radius:99px;border:1px solid var(--line);background:var(--card);font:600 14px Figtree,sans-serif;font-variant-numeric:tabular-nums;direction:ltr}
+.atps{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;direction:ltr;font:500 12.5px Figtree,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.atps input{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:none;margin:0;--f:0%}.atps input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--gold) var(--f),var(--line) var(--f))}.atps input::-moz-range-track{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--gold) var(--f),var(--line) var(--f))}.atps input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--gold);margin-top:-6.5px;box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 20%,transparent)}.atps input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--gold)}
+.atpb{display:flex;align-items:center;justify-content:center;gap:clamp(6px,3.4vw,20px);direction:ltr}.atpb button{width:46px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}.atpb svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.atpb svg text{font:700 8px Figtree,sans-serif;fill:currentColor;stroke:none}.atpb .pp{position:relative;width:54px;height:54px;background:var(--pri);color:var(--onpri)}.atpb .pp .ic{width:26px;height:26px;fill:currentColor;stroke:none}.atpb button:disabled{opacity:.3}
+.atpb .pp.wt::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid color-mix(in srgb,var(--gold) 30%,transparent);border-top-color:var(--gold);animation:atw .9s linear infinite}@keyframes atw{to{transform:rotate(1turn)}}
+@media (max-height:620px){.atpt{display:none}}
+.atsp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:4px 2px 8px;direction:ltr}.atsp button{min-height:50px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font:600 16px Figtree,sans-serif}.atsp button[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.ataa{display:grid;gap:4px;padding:0 4px 6px}.ataa>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;font-size:16px}html[data-lang=ar] .ataa>div{font-family:Amiri,Figtree,serif;font-size:19px}.ataa .fs button{width:56px;height:42px}.ataa .sel{margin:0;width:190px}.ataa .sel select{min-height:0;height:42px;padding:2px 34px 2px 12px;font-size:16px}
+.stplay span[data-o]{cursor:pointer;min-height:42px;display:flex;align-items:center}
+/* the lessons of الإشارات والبيان */
+.ls2{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:64px;padding:8px 4px;color:inherit;text-decoration:none}.ls2+.ls2{border-top:1px solid var(--line)}.ls2 i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 16px Figtree,sans-serif;color:var(--gold);border:1.5px solid color-mix(in srgb,var(--gold) 55%,transparent)}html[data-lang=ar] .ls2 i{font-family:Amiri,serif;font-size:19px}.ls2 b{display:block;font-size:16.5px;font-weight:600;line-height:1.4}html[data-lang=ar] .ls2 b{font-family:Amiri,serif;font-size:20px;font-weight:700}.ls2 small{color:var(--mute);font-size:13.5px}html[data-lang=ar] .ls2 small{font-size:15.5px}.ls2 .yt{background:#c4302b;color:#fff;border-radius:7px;padding:3px 9px;font:700 11px Figtree,sans-serif}.ls2.seen i{background:var(--gold);color:#fff;border-color:var(--gold)}.ls2.last{background:color-mix(in srgb,var(--gold) 13%,transparent);border-radius:14px}
+.vhd{display:grid;gap:4px;text-align:center;padding:6px 6px 14px}.vhd img{width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:18px;margin:0 auto 8px;background:var(--bg2)}.vhd b{font-size:20px;font-weight:600}html[data-lang=ar] .vhd b{font-family:Amiri,serif;font-size:25px;font-weight:700;line-height:1.4}.vhd small{color:var(--mute);font-size:14.5px;line-height:1.6}html[data-lang=ar] .vhd small{font-size:16.5px}
 </style>
 <nav class="tabs" aria-label="Sections">
   <button data-tab="listen" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg><span class="ar L-ar">استماع</span><span class="L-en">Listen</span></button>
@@ -529,14 +574,27 @@ html.full .stplay{z-index:65;bottom:calc(16px + env(safe-area-inset-bottom))}
   <details class="card credits"><summary><span class="L-en">Sources of the Tafsir tab</span><span class="L-ar">مصادر تبويب التفسير</span></summary>
     <p><span class="L-en">Tafsirs, translations, i'rab, readings, topics, reflections:</span><span class="L-ar">التفاسير والترجمات والإعراب والقراءات والموضوعات والوقفات:</span> <a href="https://quranpedia.net" target="_blank" rel="noopener">quranpedia.net</a>, <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a>.</p>
     <p><span class="L-en">Al-Mukhtasar: Tafsir Center for Quranic Studies, through</span><span class="L-ar">المختصر: مركز تفسير للدراسات القرآنية، من</span> <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">Tarteel QUL</a>.</p>
+    <p><span class="L-en">Audio tafsirs, the sound:</span><span class="L-ar">أصوات التفاسير:</span> archive.org (<a href="https://archive.org/details/Tafsir_al-Jalalayn_Amro_Elbosaty" target="_blank" rel="noopener"><span class="L-en">Al-Jalalayn</span><span class="L-ar">الجلالين</span></a>, <a href="https://archive.org/details/Tafseer_Al-Saadi_mp3" target="_blank" rel="noopener"><span class="L-en">As-Sa'di</span><span class="L-ar">السعدي</span></a>, <a href="https://archive.org/details/002_20200606_202xxxxxxxxx" target="_blank" rel="noopener"><span class="L-en">Al-Muyassar</span><span class="L-ar">الميسر</span></a>, <a href="https://archive.org/details/lite_20190707" target="_blank" rel="noopener"><span class="L-en">As-Siraj</span><span class="L-ar">السراج</span></a>, <a href="https://archive.org/details/Muysar_fi_Gharib_Al-Quran" target="_blank" rel="noopener"><span class="L-en">Al-Muyassar fi al-Gharib</span><span class="L-ar">الميسر في الغريب</span></a>). <span class="L-en">Their text:</span><span class="L-ar">ونصوصها:</span> <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a>, <a href="https://github.com/spa5k/tafsir_api" target="_blank" rel="noopener">tafsir_api</a>, <a href="https://github.com/HsnSaboor/quran-api-toon" target="_blank" rel="noopener">quran-api-toon</a>.</p>
     <p><span class="L-en">Tajweed rulings, everyday spelling, ayah counts:</span><span class="L-ar">أحكام التجويد والرسم الإملائي وعد الآي:</span> <a href="https://github.com/quran-ws" target="_blank" rel="noopener">quran.ws</a> (CC BY 4.0). <span class="L-en">Morphology and roots:</span><span class="L-ar">التصريف والجذور:</span> <a href="https://corpus.quran.com" target="_blank" rel="noopener">Quranic Arabic Corpus</a> (GNU GPL).</p>
     <p><span class="L-en">Mushaf letters: King Fahd Glorious Quran Printing Complex; the coloured ones through the Quran Foundation (Quran.com).</span><span class="L-ar">خطوط المصحف: مجمع الملك فهد لطباعة المصحف الشريف، والملوّنة عبر مؤسسة القرآن (Quran.com).</span></p>
   </details>
   <p class="note" id="appVer" style="text-align:center;opacity:.6"></p>
 </aside></div>
+<div class="atr hidden" id="atR" role="dialog" aria-modal="true" aria-label="Audio tafsir">
+  <div class="ath"><button type="button" class="ib" id="atX_"></button><div id="atHd"></div><button type="button" class="ib" id="atAa"></button></div>
+  <div class="atc" id="atRow"><label class="atk" id="atSuB"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><select id="atSu" aria-label="Surah"></select></label><label class="atk" id="atAyB"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><select id="atAy" aria-label="Ayah"></select></label><label class="atk" id="atJzB"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><select id="atJz" aria-label="Juz"></select></label><label class="atk" id="atPgB"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><select id="atPg" aria-label="Page"></select></label></div>
+  <div class="atx" id="atX"></div>
+  <div class="atp" id="atP">
+    <button type="button" class="atbk hidden" id="atBack"></button>
+    <div class="atpt"><span id="atPl"></span><button type="button" id="atSpd"></button></div>
+    <div class="atps"><span id="atT0"></span><input type="range" id="atBar" min="0" max="1" value="0" step="1" aria-label="Place in the surah"><span id="atT1"></span></div>
+    <div class="atpb"><button type="button" id="atPrev"></button><button type="button" id="atB10"></button><button type="button" class="pp" id="atGo"></button><button type="button" id="atF10"></button><button type="button" id="atNext"></button></div>
+  </div>
+</div>
 <div class="toast hidden" id="toast"></div>
 <audio id="aud" preload="auto"></audio>
 <audio id="aud2" preload="auto"></audio>
+<audio id="aud3" preload="auto"></audio>
 <input type="file" id="moreIn" accept="audio/*" multiple class="hidden">
 
 <script>
@@ -551,7 +609,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-27.9";
+const APP_V="2026-12-27.10";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna · Murattal","محمود علي البنا — مرتل")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -632,6 +690,7 @@ function indexQ(){OFF=[0];G2SA=[null];Q.s.forEach((x,i)=>{OFF.push(OFF[i]+x[3]);
 const DEF_P={reciter:"",mode:"surah",surah:1,from:1,to:7,pf:1,pt:1,juz:30,repAll:1,repAyah:1,pause:0,speed:1,page:false,tr:true,next:false};
 let C={custom:[],listen:{...DEF_P,reciter:IN_ART?"":ONLINE[0].id},voice:{...DEF_P},rec:{...DEF_P,s:1,a:1,auto:true}};
 try{const l=JSON.parse(localStorage.getItem("maqrati2")||"null");if(l){C={...C,...l};C.rec={...DEF_P,...C.rec}}}catch(e){}
+if(/^mukhtasar_/.test(C.listen.reciter||"")){const id=C.listen.reciter==="mukhtasar_en"?"mken":"mkar",x=C.ui&&C.ui.sess&&C.ui.sess.k==="listen"&&C.ui.sess.s?C.ui.sess:null;C.at=C.at||{p:{}};if(!C.at.p[id]){C.at.p[id]={s:x?x.s:C.listen.surah||1,a:x?x.a:C.listen.mode==="surah"&&C.listen.from||1};C.at.b=id}if(x)delete C.ui.sess;C.listen.reciter=ONLINE[0].id}
 function saveCfg(){try{localStorage.setItem("maqrati2",JSON.stringify(C))}catch(e){}}
 
 /* ---------- storage: everything stays inside the app (IndexedDB) ---------- */
@@ -726,7 +785,7 @@ function tocClean(el,seg,k){const src=el.getAttribute("src");if(k.i==null){el._r
   if(h.l.some(([a,b,o])=>a<=k.t&&b>seg.td*k.i&&Math.abs(o-k.o)>.02)){el.src=src;h.l=[]}
   h.cur=[seg.td*k.i,k.t,k.o]}
 function seekSeg(el,seg,R){const k=tocSeek(seg,R);tocClean(el,seg,k);el._o=k.o;el._hold=k.hold||0;el.muted=!!k.hold;try{el.currentTime=k.t}catch(e){}
-  if(k.hold){const h=k.hold,spd=()=>el===A&&active?active.S.speed:1,id=setInterval(()=>{if(el._hold!==h){clearInterval(id);return}
+  if(k.hold){const h=k.hold,spd=()=>el===A&&active?active.S.speed:el._sp||1,id=setInterval(()=>{if(el._hold!==h){clearInterval(id);return}
     /* silent, and fast while far from the ayah's start; normal speed for the last 0.5 s, so the sound opens on time */
     const p=pos(el);if(p>=h-.03){clearInterval(id);el._hold=0;el.muted=false;el.playbackRate=spd()}
     else{const r=p<h-.5?6:spd();if(el.playbackRate!==r)el.playbackRate=r}},15)}}
@@ -787,9 +846,10 @@ addEventListener("resize",()=>document.querySelectorAll(".mqp").forEach(fitPage)
 
 /* all recordings of one reciter stand together: the plain name first, then the others in their order */
 const imamOf=n=>String(n).split(/\s+[—·–-]\s+|\s*\(/)[0].replace(/^(الشيخ|محمود(?= الحصري))\s+/,"").trim();
-const reciters=()=>{const G=new Map();for(const r of [...(IN_ART?[]:ONLINE.filter(r=>!r.soon)),...C.custom]){const k=imamOf(r.name);if(!G.has(k))G.set(k,[]);G.get(k).push(r)}
+const reciters=()=>{const G=new Map();for(const r of [...(IN_ART?[]:ONLINE.filter(r=>!r.soon&&!r.tafsir)),...C.custom]){const k=imamOf(r.name);if(!G.has(k))G.set(k,[]);G.get(k).push(r)}
   return[...G].flatMap(([k,l])=>[...l.filter(r=>r.name===k),...l.filter(r=>r.name!==k)])};
-/* the reciters as options; the tafsir read aloud stands apart, under its own heading */
+/* the reciters as options; the tafsir read aloud (only among the downloads) stands apart, under its own heading */
+const tafsirs=()=>IN_ART?[]:ONLINE.filter(r=>r.tafsir);
 const recOpts=rs=>{const o=r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`,t=rs.filter(r=>r.tafsir);
   return rs.filter(r=>!r.tafsir).map(o).join("")+(t.length?`<optgroup label="${T("Audio tafsir","التفسير الصوتي")}">${t.map(o).join("")}</optgroup>`:"")};
 const jsonMem={},wMem={},capMem={};
@@ -1276,14 +1336,15 @@ document.addEventListener("change",e=>{const s=e.target.closest("[data-tfont]");
 const players={};
 function tab(t){C.ui=C.ui||{};if(C.ui.tab!==t){C.ui.tab=t;saveCfg()}["listen","record","voice","tafsir","progress"].forEach(x=>$("t-"+x).classList.toggle("hidden",x!==t));
   document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===t));
-  if(t==="record")recShow();else recStopStream();if(t==="progress"){renderProgress();storShow()}if(t==="tafsir")renderTafsir();
-  if(players[t])players[t].render();scrollTo({top:0})}
+  if(t==="record")recShow();else recStopStream();if(t==="progress"){renderProgress();storShow()}if(t==="tafsir")tmShow();
+  if(players[t])players[t].render();atMini();scrollTo({top:0})}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function openDrawer(){renderReciters();offInit();armBack();$("drawer").classList.remove("hidden")}
 
 /* ---------- Offline downloads: audio kept in Cache Storage, served by sw.js with byte ranges ---------- */
 const OFFC="maqrati-audio";
 const offOK=()=>!IN_ART&&"caches"in window;
+const offRecs=()=>[...reciters(),...tafsirs()];
 function offList(rid){return (C.dl&&C.dl[rid])||[]}
 /* what was downloaded of the first reciters as single ayahs is not used any more: it gives its space back */
 if(offOK()&&!C.dlw){C.dlw=1;const old=Object.keys(WHOLE).filter(f=>C.dl&&C.dl["ea_"+f]);for(const f of old){delete C.dl["ea_"+f];if(C.dlb)delete C.dlb["ea_"+f]}saveCfg();
@@ -1334,14 +1395,14 @@ function offPlan(){const sc=$("offScope").value;
   if(sc==="range"){let f=+$("offFrom").value,t=+$("offTo").value;if(f>t)[f,t]=[t,f];return Array.from({length:t-f+1},(_,i)=>f+i)}
   if(sc==="juz")return[...new Set(JUZ[+$("offJuz").value].map(x=>x.s))];
   return[+C.listen.surah||1]}
-function offRun(){if(DLQ.run)return DLQ.stop();const r=reciters().find(x=>x.id===$("offRec").value);if(!r)return;
+function offRun(){if(DLQ.run)return DLQ.stop();const r=offRecs().find(x=>x.id===$("offRec").value);if(!r)return;
   if(r.type==="store"||r.type==="surah"){$("offMsg").textContent=T("This reciter's files are already inside the app — they work offline.","ملفات هذا القارئ داخل التطبيق — تعمل بدون إنترنت.");return}
   DLQ.start(r,offPlan())}
 /* how much a download takes, when known: 0 = not known */
 async function offSize(r,list){if(!r||r.type!=="json")return 0;const have=new Set(offList(r.id));const u=new Set();let n=0;for(const s of have)for(const f of await offFiles(r,s))u.add(f.u);for(const s of list)if(!have.has(s))for(const f of await offFiles(r,s))if(!u.has(f.u)){u.add(f.u);n+=f.sz}return n}
-async function offDelete(){if(DLQ.run)return;const r=reciters().find(x=>x.id===$("offRec").value);if(!r||!offOK())return;const list=offList(r.id);if(!list.length){$("offMsg").textContent=T("Nothing downloaded for this reciter.","لا توجد تنزيلات لهذا القارئ.");return}
+async function offDelete(){if(DLQ.run)return;const r=offRecs().find(x=>x.id===$("offRec").value);if(!r||!offOK())return;const list=offList(r.id);if(!list.length){$("offMsg").textContent=T("Nothing downloaded for this reciter.","لا توجد تنزيلات لهذا القارئ.");return}
   if(!confirm(T(`Delete the offline audio of ${r.name} (${list.length} surahs)?`,`حذف الصوت المحمَّل لـ ${r.name} (${list.length} سورة)؟`)))return;
-  const cache=await caches.open(OFFC),keep=new Set();for(const o of reciters())if(o.id!==r.id&&o.alt&&r.data===o.alt.data||r.alt&&o.data===r.alt.data)for(const s of offList(o.id))for(const f of await offFiles(o,s))keep.add(f.u);
+  const cache=await caches.open(OFFC),keep=new Set();for(const o of offRecs())if(o.id!==r.id&&o.alt&&r.data===o.alt.data||r.alt&&o.data===r.alt.data)for(const s of offList(o.id))for(const f of await offFiles(o,s))keep.add(f.u);
   for(const s of list)for(const f of await offFiles(r,s))if(!keep.has(f.u))await cache.delete(f.u,{ignoreVary:true});
   delete C.dl[r.id];if(C.dlb)delete C.dlb[r.id];saveCfg();$("offMsg").textContent=T("Deleted.","تم الحذف.");offStat();DLQ.show()}
 /* ---------- how much of the phone's storage the app uses ---------- */
@@ -1350,7 +1411,7 @@ async function dlBytes(r){C.dlb=C.dlb||{};if(r.type!=="json"&&C.dlb[r.id]!=null)
   C.dlb[r.id]=n;saveCfg();return n}
 async function storCount(){const o={rec:0,recN:0,own:0,dl:[],asr:0,app:0};
   await IDB.each((k,v)=>{const z=v instanceof Blob?v.size:v&&v.b instanceof Blob?v.b.size:0;if(/^(me|meo|new|mefx:\w+):\d+:\d+$/.test(k))o.rec+=z;else o.own+=z});o.recN=Store.total("me");
-  if(offOK()){for(const r of reciters())if(offList(r.id).length)o.dl.push({r,n:offList(r.id).length,b:await dlBytes(r)});
+  if(offOK()){for(const r of offRecs())if(offList(r.id).length)o.dl.push({r,n:offList(r.id).length,b:await dlBytes(r)});
     for(const name of await caches.keys()){if(name===OFFC)continue;const c=await caches.open(name);let n=0;for(const q of await c.keys()){const m=await c.match(q);if(m&&m.type!=="opaque")n+=(await m.blob()).size}if(name==="maqrati-asr")o.asr+=n;else o.app+=n}}
   return o}
 async function storShow(){const el=$("pStor");if(!el||IN_ART){if(el)el.closest(".card").classList.add("hidden");return}const k=el._k=(el._k||0)+1;if(!el.firstElementChild)el.innerHTML=`<p class="note" style="margin:0">${T("Counting…","جارٍ الحساب…")}</p>`;
@@ -1367,11 +1428,11 @@ async function offFonts(){if(!offOK())return;if(!navigator.onLine){$("offMsg").t
   for(const n of names){try{const r=await fetch(`${FONT_BASE}${n}${n==="QCF4_QBSML"?"":"_W"}.woff2`,{mode:"cors"});if(!r.ok)fail++}catch(e){fail++}
     d++;bar.firstElementChild.style.width=(100*d/names.length)+"%";msg.textContent=`${T("Mushaf pages","صفحات المصحف")} ${d}/${names.length}`}
   if(!fail){C.fontsDl=1;saveCfg()}msg.textContent=fail?T("Some pages didn't download — try again.","لم تُحمَّل بعض الصفحات — حاول مرة أخرى."):T("Mushaf ready offline ✓","المصحف جاهز بدون إنترنت ✓");offStat()}
-async function offStat(){const r=reciters().find(x=>x.id===$("offRec").value);const n=r?offList(r.id).length:0,own=r&&(r.type==="store"||r.type==="surah");
+async function offStat(){const r=offRecs().find(x=>x.id===$("offRec").value);const n=r?offList(r.id).length:0,own=r&&(r.type==="store"||r.type==="surah");
   const line=x=>$("offStat").textContent=(own?T("Stored inside the app ✓","محفوظ داخل التطبيق ✓"):`${T("Downloaded","المحمَّل")}: ${n}/114 ${T("surahs","سورة")}`)+` · ${T("Mushaf","المصحف")}: ${C.fontsDl?"✓":"—"}`+x;line("");
   if(r&&!own&&!DLQ.run){const z=await offSize(r,offPlan());if($("offRec").value===r.id)line(z?` · ${T("This download","حجم هذا التحميل")}: ${MB(z)}`:"")}}
 function offInit(){const so=Array.from({length:114},(_,i)=>`<option value="${i+1}">${i+1}. ${C.lang==="ar"?Q.s[i][0]:Q.s[i][1]}</option>`).join("");
-  const keep=$("offRec").value;$("offRec").innerHTML=recOpts(reciters().filter(r=>r.id!=="me"));$("offRec").value=keep||C.listen.reciter||"";if(!$("offRec").value)$("offRec").selectedIndex=0;
+  const keep=$("offRec").value;$("offRec").innerHTML=recOpts([...reciters().filter(r=>r.id!=="me"),...tafsirs()]);$("offRec").value=keep||C.listen.reciter||"";if(!$("offRec").value)$("offRec").selectedIndex=0;
   const ks=$("offScope").value;$("offScope").innerHTML=[["cur",T("Current surah (Listen tab)","السورة الحالية (تبويب الاستماع)")],["juz",T("A juz","جزء")],["range",T("Surah from … to …","من سورة … إلى سورة …")],["all",T("Whole Quran (114 surahs)","القرآن كاملًا (١١٤ سورة)")]].map(([v,t])=>`<option value="${v}">${t}</option>`).join("");if(ks)$("offScope").value=ks;
   if(!$("offFrom").options.length){$("offFrom").innerHTML=so;$("offTo").innerHTML=so;$("offTo").value="114";$("offJuz").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">${T("Juz","جزء")} ${i+1}</option>`).join("")}
   const sc=$("offScope").value;$("offRange").classList.toggle("hidden",sc!=="range");$("offRange").style.display=sc==="range"?"grid":"none";$("offJuzBox").classList.toggle("hidden",sc!=="juz");
@@ -1535,7 +1596,7 @@ function stShow(o={}){const d=stMake();Object.assign(S0,o);S0.fp=1;S0.keep=0;con
   const t=stTopic();d.querySelector("[data-topic] span").textContent=stOpt(t);stHelp();stMarked();
   const last={w:()=>S0.s===114&&S0.a===6&&S0.w>=n-1,a:()=>S0.s===114&&S0.a===6,p:()=>S0.p>=604,s:()=>S0.s>=114}[S0.k](),first={w:()=>S0.s===1&&S0.a===1&&!S0.w,a:()=>S0.s===1&&S0.a===1,p:()=>S0.p<=1,s:()=>S0.s<=1}[S0.k]();
   d.querySelector('[data-step="1"]').disabled=last;d.querySelector('[data-step="-1"]').disabled=first;
-  if((C.ui.tf||1)!==S0.p&&!$("t-tafsir").classList.contains("hidden")){C.ui.tf=S0.p;saveCfg();renderTafsir()}else stMark();
+  if((C.ui.tf||1)!==S0.p&&tfSeen()){C.ui.tf=S0.p;saveCfg();renderTafsir()}else stMark();
   stHead();stBody()}
 function stStep(d){let{k,s,a,w,p}=S0;const nx=()=>{a+=d;if(a<1){if(s>1){s--;a=N(s)}else a=1}else if(a>N(s)){if(s<114){s++;a=1}else a=N(s)}};
   if(k==="w"){const n=stWords(s,a).length;w+=d;if(w<0||w>=n){nx();w=d>0?0:stWords(s,a).length-1}stShow({s,a,w})}
@@ -1760,7 +1821,7 @@ const refSort=l=>l.filter(x=>x.text.replace(/\s/g,"").length>45).map((x,i)=>[(!x
 const refHTML=x=>`<div class="stk"><div class="sta" lang="ar">${stFmt(x.text)}${x.author_ar?`<p class="fn" style="margin:0">— ${esc(x.author_ar)}</p>`:""}</div>${(x.attachments||[]).filter(z=>z.type==="video").map(z=>{const m=/embed\/([\w-]+)(?:\?start=(\d+))?/.exec(z.url);return m?`<ul><li><a class="btn ghost" style="min-height:36px;padding:4px 12px;text-decoration:none" href="https://www.youtube.com/watch?v=${m[1]}${m[2]?"&t="+m[2]:""}" target="_blank" rel="noopener">▶ YouTube</a></li></ul>`:""}).join("")}</div>`;
 /* ---------- read aloud in this tab: a page, an ayah or a word, on the second audio element ---------- */
 const TP={on:false,tok:0,raf:0,cur:null};
-const tpRecs=()=>reciters().filter(r=>!r.tafsir&&r.id!=="me"),tpRec=()=>{const L=tpRecs();return L.find(r=>r.id===stC().rec)||L.find(r=>r.id===C.listen.reciter)||L[0]};
+const tpRecs=()=>reciters().filter(r=>r.id!=="me"),tpRec=()=>{const L=tpRecs();return L.find(r=>r.id===stC().rec)||L.find(r=>r.id===C.listen.reciter)||L[0]};
 function tpMark(L){if(TP.cur)TP.cur.forEach(e=>e.classList.remove("hw"));TP.cur=L&&L.length?L:null;if(TP.cur){TP.cur.forEach(e=>e.classList.add("hw"));const e=TP.cur[0];if(e.closest("#t-tafsir")&&!document.querySelector("dialog[open]"))followWord(e)}}
 /* the state alone, without touching the sound: refStop() calls it, whoever stops the second element */
 function tpOff(){if(!TP.on)return;TP.on=false;TP.tok++;cancelAnimationFrame(TP.raf);tpMark(null);tpBar();wake(null);msState(false)}
@@ -1782,10 +1843,10 @@ async function tpNow(){const tok=++TP.tok,x=TP.L[TP.i],r=TP.r;TP.pause=false;cle
   const at=[];if(n)n.forEach((m,q)=>{for(let k=0;k<m;k++)at.push([x.a+q,k,m])});else{const m=ev?Math.max(...ev.map(e=>e[1]))+1:0,z=Math.max(m,stWords(x.s,x.a).length);for(let k=0;k<z;k++)at.push([x.a,k,z])}
   let last=null;const step=()=>{if(TP.tok!==tok)return;TP.raf=requestAnimationFrame(step);if(A2.paused||document.hidden)return;let k=-1;if(ev){const t=pos(A2)+HL_LEAD;let j=0;while(j+1<ev.length&&ev[j+1][0]<=t)j++;k=ev[j][1]}
     const q=k>=0?at[k]:null,a=q?q[0]:x.a,pg=C.ui.tf||1,p=stPageOf(x.s,a,q?q[1]:0);
-    if(p!==pg&&!$("t-tafsir").classList.contains("hidden")&&tfView()==="read"&&TP.pg!==p){TP.pg=p;C.ui.tf=p;saveCfg();renderTafsir();last=null;return}TP.pg=0;
+    if(p!==pg&&tfSeen()&&tfView()==="read"&&TP.pg!==p){TP.pg=p;C.ui.tf=p;saveCfg();renderTafsir();last=null;return}TP.pg=0;
     const key=a+":"+(q?q[1]:"")+":"+$("tfVerse").className+$("tfVerse")._tok+(stD&&stD.open?S0.tok:0);if(key===last&&TP.cur&&TP.cur[0].isConnected)return;last=key;
     const nw=stWords(x.s,a).length,i=q?q[2]===nw?q[1]:Math.min(nw-1,Math.round(q[1]*(nw-1)/Math.max(1,q[2]-1))):-1,E=[];
-    if(!$("t-tafsir").classList.contains("hidden"))stEls(x.s,a).forEach(([j,e])=>{if(i<0?ev===null&&j>=0:j===i)E.push(e)});
+    if(tfSeen())stEls(x.s,a).forEach(([j,e])=>{if(i<0?ev===null&&j>=0:j===i)E.push(e)});
     if(stD&&stD.open&&S0.s===x.s&&S0.a===a&&i>=0)stD.querySelectorAll(`.stq .w[data-w="${i}"]`).forEach(e=>E.push(e));tpMark(E)};
   cancelAnimationFrame(TP.raf);TP.raf=requestAnimationFrame(step)}
 function tpAdv(){if(!TP.on)return;clearInterval(segT2);if(++TP.i<TP.L.length)return tpNow();const f=TP.next&&TP.next();if(f&&f.length){TP.tok++;const tok=TP.tok;pieces(TP.r,f).then(P=>{if(TP.tok!==tok)return;TP.L=P;TP.i=0;tpNow()});return}tpOff()}
@@ -1831,7 +1892,7 @@ function stFull(title,find,cls=""){const d=document.createElement("dialog");d.cl
   d.innerHTML=`<div class="hd"><button type="button" data-up class="hidden" aria-label="${T("Back","رجوع")}">${LANG==="ar"?SI.r:SI.l}</button><b>${esc(title)}</b><button type="button" data-x aria-label="${T("Close","إغلاق")}">${SI.x}</button></div>${find?`<div class="fd"><input type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(find)}" aria-label="${esc(find)}"></div>`:""}<div class="ls"></div>`;
   d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-x]"))d.close()});d.onclose=()=>d.remove();document.body.appendChild(d);d.showModal();d.focus();armBack();return d}
 /* open a place from a list: the page is turned to it, and the panel stands over it */
-const stGo=(d,x)=>{d.close();tab("tafsir");if(x.k==="p"){tfSet(x.p);return}stShow({k:x.k||"a",s:x.s,a:x.a||1,w:x.w||0})};
+const stGo=(d,x)=>{d.close();tabAn();if(x.k==="p"){tfSet(x.p);return}stShow({k:x.k||"a",s:x.s,a:x.a||1,w:x.w||0})};
 function tfBooks(){const d=stFull(T("Bookmarks","الإشارات المرجعية")),ls=d.querySelector(".ls"),p=C.ui.tf||1;
   const draw=()=>{const here=bmAt({k:"p",p})>=0;ls.innerHTML=`<button type="button" class="btn ghost wide" data-here style="margin:0 0 12px">${here?T("Remove page","حذف الصفحة"):T("Bookmark page","إضافة الصفحة")} ${nAr(p)}</button>`+(BM().map((x,i)=>`<div class="bmr"><button type="button" data-i="${i}"><b>${esc(bmName(x))}</b>${x.k==="a"||x.k==="w"?`<span class="tx">${stWords(x.s,x.a).map((w,j)=>x.k==="w"&&j===x.w?`<mark>${esc(w)}</mark>`:esc(w)).join(" ")}</span>`:""}</button><button type="button" data-del="${i}" aria-label="${T("Delete","حذف")}">${SI.del}</button></div>`).join("")||`<p class="stn">${T("No bookmarks yet. Open a word, an ayah or a surah and tap the bookmark.","لا توجد إشارات بعد. افتح كلمة أو آية أو سورة ثم اضغط على علامة الإشارة.")}</p>`)};draw();
   ls.onclick=e=>{let b;if(e.target.closest("[data-here]")){bmTog({k:"p",p});draw()}else if(b=e.target.closest("[data-del]")){BM().splice(+b.dataset.del,1);saveCfg();tfMarks();draw()}else if(b=e.target.closest("[data-i]"))stGo(d,BM()[+b.dataset.i])}}
@@ -1847,7 +1908,7 @@ function stShare(){const{k,s,a,w,p}=S0,L=[],t=stTopic();if(k==="w"||k==="a")L.pu
 /* #2:255  #2:255:3 (the third word)  #p50  #s18 */
 function stHash(){if(!C.lang)return false;      /* a first visit: the language is asked for first, and the page opens again with the link */
   const m=/^#(?:(\d+):(\d+)(?::(\d+))?|p(\d+)|s(\d+))$/.exec(decodeURIComponent(location.hash||""));if(!m)return false;try{history.replaceState(history.state,"",location.pathname+location.search)}catch(e){}
-  if(m[4]){tab("tafsir");tfSet(+m[4]);return true}const s=+(m[1]||m[5]);if(s<1||s>114)return false;const a=Math.max(1,Math.min(N(s),+(m[2]||1)));tab("tafsir");stShow({k:m[5]?"s":m[3]?"w":"a",s,a,w:m[3]?+m[3]-1:0});return true}
+  if(m[4]){tabAn();tfSet(+m[4]);return true}const s=+(m[1]||m[5]);if(s<1||s>114)return false;const a=Math.max(1,Math.min(N(s),+(m[2]||1)));tabAn();stShow({k:m[5]?"s":m[3]?"w":"a",s,a,w:m[3]?+m[3]-1:0});return true}
 addEventListener("hashchange",()=>{if(location.hash)stHash()});
 
 /* ---------- search: words of the mushaf (works without internet), a place such as 2:255, a surah, or words of the translation ---------- */
@@ -1930,9 +1991,7 @@ async function renderTfList(){const v=tfView(),p=Math.min(604,Math.max(1,C.ui.tf
   catch(e){if(!ok())return;box.dataset.k="";R.forEach(x=>x.innerHTML="");const x=[...R.values()][0];if(x)x.innerHTML=mk&&!IN_ART?`<p class="stn">${T("Connect to the internet once to load the tafsir of this surah.","اتصل بالإنترنت مرة واحدة لتحميل تفسير هذه السورة.")}</p>`:stErr(e)}}
 /* Al-Mukhtasar in English as video, a surah at a time, on mokhtasrmedia.com (the surahs it has so far); opened there, not copied */
 const MKV=new Set("1 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 25 27 28 29 31 33 34 38 39 40 41 45 46 47 48 49 51 53 54 55 56 57 58 59 60 61 62 63 64 66 67 68 71 72 82 86 87 90 91 93 95 97 98 99 101 102 103 104 105 107 108 110 111 112 113 114".split(" ").map(Number));
-function renderTfMk(p){const S=[...new Set((PAGES[p]||[]).map(x=>x.s))],have=S.filter(s=>MKV.has(s)),miss=S.filter(s=>!MKV.has(s));
-  $("tfMk").innerHTML=have.map(s=>`<a class="vid card" href="https://mokhtasrmedia.com/english/${String(s).padStart(3,"0")}/" target="_blank" rel="noopener"><span class="mkic">▶</span><span><b>Al-Mukhtasar · ${esc(sName(s))}</b><small>${T("English tafsir video, the whole surah","فيديو التفسير بالإنجليزية للسورة كاملة")} · mokhtasrmedia.com</small></span></a>`).join("")+
-    (miss.length?`<p class="note" style="margin:0 2px 12px">${T("No English Al-Mukhtasar video yet for","لا يوجد بعد فيديو المختصر بالإنجليزية لسورة")} ${esc(miss.map(sName).join(T(", ","، ")))}.</p>`:"")}
+const mkVid=s=>MKV.has(s)?`<a class="vid card" href="https://mokhtasrmedia.com/english/${pad(s)}/" target="_blank" rel="noopener"><span class="mkic">▶</span><span><b>Al-Mukhtasar · ${esc(sName(s))}</b><small>${T("English tafsir video, the whole surah","فيديو التفسير بالإنجليزية للسورة كاملة")} · mokhtasrmedia.com</small></span></a>`:"";
 /* the row between the tools and the page: the surah before, who reads / which tafsir / which translation, the surah after */
 function tfRow(){const v=tfView(),p=C.ui.tf||1,s=tfS(p),r=$("tfRow"),nm=n=>esc(sName(n)),id=tafCur(),ch=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d<0?"M15 5l-7 7 7 7":"M9 5l7 7-7 7"}"/></svg>`;
   const mid=v==="read"?!tpRecs().length?`<b style="text-align:center;color:var(--ink)">${nm(s)}</b>`:`<div class="sel"><select data-rec aria-label="${T("Reciter","القارئ")}">${recOpts(tpRecs())}</select></div>`
@@ -1952,6 +2011,7 @@ function tfInit(){if($("tfSurah").options.length)return;
   const toS=s=>{C.ui.tfs=s;tfSet(Q.p[s-1][0])};$("tfSurah").onchange=()=>toS(+$("tfSurah").value);
   $("tfJuz").onchange=()=>{const f=JUZ[+$("tfJuz").value][0];tfSet(Q.p[f.s-1][f.a-1])};
   $("tfListen").onclick=()=>{const L=C.listen,p=C.ui.tf||1;L.mode="page";L.pf=p;L.pt=p;saveCfg();tab("listen")};
+  $("tfAud").onclick=()=>{const p=C.ui.tf||1,f=(PAGES[p]||[]).find(x=>x.s===tfS(p))||tfFirst(p),c=atC(),k=atBk(c.b)||AT_B[0];atOpen(k,f.s,f.a)};
   $("tfView").onclick=e=>{const b=e.target.closest("[data-v]");if(b){stC().v=b.dataset.v;saveCfg();renderTafsir()}};
   const tl=[["tfFindB",SI.find,T("Index and search","الفهرس والبحث"),tfFind],["tfTopB",SI.books,T("Topics of the Quran","التفسير الموضوعي"),tfTopics],["tfMark",SI.mark,T("Bookmarks","الإشارات المرجعية"),tfBooks],["tfPlay",SI.play,T("Listen to the page","استماع إلى الصفحة"),tfPlay],["tfShare",SI.share,T("Share","مشاركة"),()=>{const p=C.ui.tf||1;shareTxt(`${T("Page","صفحة")} ${p} · ${T("Surah","سورة")} ${sName(tfS(p))}\n${stLink({k:"p",p})}`)}],["tfCol",SI.pal,T("Colours","الألوان"),tfColours],["tfFullB",SI.big,T("Full screen","ملء الشاشة"),()=>setFull($("tfSess"))]];
   $("tfTools").innerHTML=tl.map(([id,ic,n])=>`<button type="button" id="${id}" aria-label="${n}" title="${n}">${ic}</button>`).join("");tl.forEach(x=>$(x[0]).onclick=x[3]);
@@ -1975,23 +2035,267 @@ async function renderTafsir(){tfInit();C.ui=C.ui||{};const p=Math.min(604,Math.m
   $("tfPage").value=p;$("tfSurah").value=s0;$("tfJuz").value=Q.j[f.s-1][f.a-1];
   $("tfPrev").disabled=p<=1;$("tfNext").disabled=p>=604;{const[a,b]=$("tfEnd").children;a.textContent=`${T("Page","الصفحة")} ${nAr(p-1)}`;b.textContent=`${T("Page","الصفحة")} ${nAr(p+1)}`;a.disabled=p<=1;b.disabled=p>=604}
   $("tfInfo").textContent=`ص ${p} · ${T("Juz","جزء")} ${Q.j[f.s-1][f.a-1]}`;$("tfName").textContent="سورة "+Q.s[s0-1][0];
-  tfRow();tfMarks();renderTfMk(p);if(v==="read")renderCol($("tfVerse"),p,()=>{if((C.ui.tf||1)===p){tfMarks();stMark()}});else renderTfList();
-  const d=await tfLoad();if((C.ui.tf||1)!==p)return;const box=$("tfVids");
-  if(!d){box.innerHTML=`<p class="note">${T("Connect to the internet to load the tafsir videos.","اتصل بالإنترنت لتحميل مقاطع التفسير.")}</p>`;return}
-  $("tfSrc").textContent=T(`Tafsir videos: “${d.title}” by ${d.channel} (YouTube).`,`مقاطع التفسير: «${d.title}» — ${d.channel} (يوتيوب).`);
+  tfRow();tfMarks();if(v==="read")renderCol($("tfVerse"),p,()=>{if((C.ui.tf||1)===p){tfMarks();stMark()}});else renderTfList();}
+/* ---------- the Tafsir tab has two halves: tafsirs that are listened to, and the study of the page. C.ui.tm: "au" or "an" ---------- */
+const tmNow=()=>(C.ui&&C.ui.tm)||"au",tfSeen=()=>!$("t-tafsir").classList.contains("hidden")&&tmNow()==="an";
+function tmShow(){const m=tmNow();$("tmod").querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));$("tAu").classList.toggle("hidden",m!=="au");$("tAn").classList.toggle("hidden",m!=="an");
+  if(m==="an")renderTafsir();else atHome()}
+$("tmod").onclick=e=>{const b=e.target.closest("[data-m]");if(!b||b.dataset.m===tmNow())return;C.ui=C.ui||{};C.ui.tm=b.dataset.m;saveCfg();tmShow();scrollTo({top:0})};
+/* the study half, from wherever a place of the mushaf is opened */
+const tabAn=()=>{C.ui=C.ui||{};C.ui.tm="an";tab("tafsir")};
+
+/* ---------- audio tafsir: the books. k: where the times are (mk: with the reciters' files of Al-Mukhtasar; at: data/at) ---------- */
+const AT_B=[
+  {id:"mkar",k:"mk",rec:"mukhtasar_ar",g:0,cv:"المختصر",c:"#1d4a3a",n:["Al-Mukhtasar · Arabic","المختصر في التفسير"],by:["Tafsir Center for Quranic Studies","مركز تفسير للدراسات القرآنية"]},
+  {id:"mken",k:"mk",rec:"mukhtasar_en",g:0,en:1,cv:"المختصر<br>EN",c:"#234a63",n:["Al-Mukhtasar · English","المختصر بالإنجليزية"],by:["Tafsir Center for Quranic Studies","مركز تفسير للدراسات القرآنية"]},
+  {id:"jalalayn",k:"at",g:0,cv:"تفسير<br>الجلالين",c:"#1f3f82",n:["Tafsir al-Jalalayn","تفسير الجلالين"],by:["Read by Amr Al-Basati","قراءة: عمرو البساطي"],src:["Al-Mahalli and As-Suyuti · text: tafsir_api · sound: archive.org", "جلال الدين المحلي وجلال الدين السيوطي · النص: tafsir_api · الصوت: archive.org"]},
+  {id:"saadi",k:"at",ln:1,g:0,cv:"تفسير<br>السعدي",c:"#4a3a24",n:["Tafsir as-Sa'di","تفسير السعدي"],by:["Recited by Abdul Aziz Al-Ahmad, read by Abdur-Rahman As-Sabhan","تلاوة: عبد العزيز الأحمد · قراءة: عبد الرحمن السبهان"],src:["Text: QuranEnc.com · sound: archive.org", "النص: QuranEnc.com · الصوت: archive.org"]},
+  {id:"moyassar",k:"at",ln:1,g:0,cv:"التفسير<br>الميسر",c:"#12392d",n:["At-Tafsir al-Muyassar","التفسير الميسر"],by:["Recited by Muhammad Ayyub, read by Ali Atif","تلاوة: محمد أيوب · قراءة: علي عطيف"],src:["King Fahd Glorious Quran Printing Complex · text: QuranEnc.com · sound: archive.org", "مجمع الملك فهد لطباعة المصحف الشريف · النص: QuranEnc.com · الصوت: archive.org"]},
+  {id:"siraj",k:"at",g:1,cv:"السراج",c:"#6d1f2c",n:["As-Siraj fi Bayan Gharib al-Quran","السراج في بيان غريب القرآن"],by:["By Muhammad Al-Khudayri, read by Amr Al-Basati","د. محمد الخضيري · قراءة: عمرو البساطي"],src:["Text: QuranEnc.com · sound: archive.org", "النص: QuranEnc.com · الصوت: archive.org"]},
+  {id:"gharib",k:"at",g:1,lt:1,cv:"الميسر<br>في الغريب",c:"linear-gradient(#e4c987,#cfa95c)",n:["Al-Muyassar fi Gharib al-Quran","الميسر في غريب القرآن"],by:["King Fahd Complex, read by Amr Al-Basati","مجمع الملك فهد · قراءة: عمرو البساطي"],src:["King Fahd Glorious Quran Printing Complex · text: tafsir_api · sound: archive.org", "مجمع الملك فهد لطباعة المصحف الشريف · النص: tafsir_api · الصوت: archive.org"]}];
+const atBk=id=>AT_B.find(b=>b.id===id),atNm=b=>T(b.n[0],b.n[1]),atC=()=>C.at||(C.at={p:{}});
+const A3=$("aud3"),AT={bk:null,s:0,doc:null,gi:0,t:0,on:false,wait:false,tok:0,b:-1,w:-1,follow:true,touch:0,raf:0,mini:false,view:""};
+const hms=x=>{x=Math.max(0,Math.round(x));const h=Math.floor(x/3600),m=Math.floor(x/60)%60,s=x%60,t=(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s).padStart(2,"0");return LANG==="ar"?arN(t):t};
+const AIC={ear:SVG('<path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>'),read:SVG('<path d="M12 6.5C8 4 4.500 4 2 5.500V19c2.500-1.500 6-1.500 10 1 4-2.500 7.500-2.500 10-1V5.500C19.500 4 16 4 12 6.500zM12 6.500V20"/>'),back:SVG('<path d="M15 5l-7 7 7 7"/>'),fwd:SVG('<path d="M9 5l7 7-7 7"/>'),prev:SVG('<path d="M18 6v12l-9-6zM6 6v12" fill="currentColor"/>'),next:SVG('<path d="M6 6v12l9-6zM18 6v12" fill="currentColor"/>'),
+  b10:SVG('<path d="M4.500 12a7.500 7.500 0 107.500-7.500H8"/><path d="M10.500 1.500l-3 3 3 3"/><text x="12" y="15" text-anchor="middle">10</text>'),f10:SVG('<path d="M19.500 12A7.500 7.500 0 1112 4.500h4"/><path d="M13.500 1.500l3 3-3 3"/><text x="12" y="15" text-anchor="middle">10</text>'),here:SVG('<path d="M12 5v14M6 13l6 6 6-6"/>')};
+const atSide=()=>LANG==="ar"?AIC.fwd:AIC.back,atOn=()=>LANG==="ar"?AIC.back:AIC.fwd;
+
+/* ---------- the list ---------- */
+const atCover=b=>`<span class="cv${b.lt?" lt":""}" style="--cv:${b.c}" aria-hidden="true"><span>${b.cv}</span></span>`;
+const atPl=p=>`${sName(p.s)} · ${T("Ayah","الآية")} ${nAr(p.a)}`;
+function atHome(){const el=$("tAu"),c=atC(),go=()=>`<span class="go">${atOn()}</span>`,L=atBk(c.b),lp=L&&c.p[L.id];
+  const yt=(id,t,sub,col,at)=>`<button type="button" class="ati" data-v="${id}"><span class="cv yt" style="--cv:${col}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 6.500v11l9-5.500z"/></svg></span><span><b>${t}</b><small>${sub}</small>${at?`<small class="at">${at}</small>`:""}</span>${go()}</button>`;
+  const book=b=>`<button type="button" class="ati" data-b="${b.id}">${atCover(b)}<span><b>${esc(atNm(b))}</b><small>${esc(T(b.by[0],b.by[1]))}</small>${c.p[b.id]?`<small class="at">${esc(atPl(c.p[b.id]))}</small>`:""}</span>${go()}</button>`;
+  el.innerHTML=(lp?`<button type="button" class="atgo" data-b="${L.id}" data-go>${atCover(L)}<span><small>${T("Continue listening","تابع الاستماع")}</small><b>${esc(atNm(L))}</b><small>${esc(atPl(lp))}</small></span><span class="go">${AT.on&&AT.bk===L&&!A3.paused?ICON.pause:ICON.play}</span></button>`:"")
+    +`<h3 class="athd">${T("Lessons on video","دروس مرئية")}</h3><div class="atl">${yt("v1",T("Hawla Ma'idat at-Tanzil","حول مائدة التنزيل"),T("The tafsir of each page of the mushaf","تفسير المصحف صفحةً صفحة"),"#9c2f2a",`${T("Page","الصفحة")} ${nAr((C.ui||{}).tf||1)}`)}${yt("v2",T("Al-Isharat wal-Bayan fi Tafsir al-Quran","الإشارات والبيان في تفسير القرآن"),T("Dr. Yusuf Al-Ghufays · 61 lessons","د. يوسف الغفيص · ٦١ مجلسًا"),"#7a3a22",c.v2?`${T("Lesson","المجلس")} ${nAr(c.v2)}`:"")}</div>`
+    +[0,1].map(g=>`<h3 class="athd">${g?T("The rare words of the Quran","غريب القرآن"):T("Tafsirs read aloud","تفاسير مقروءة")}</h3><div class="atl">${AT_B.filter(b=>b.g===g&&!b.off).map(book).join("")}</div>`).join("");atMini()}
+$("tAu").onclick=e=>{const v=e.target.closest("[data-v]");if(v)return v.dataset.v==="v1"?atV1():atV2();const b=e.target.closest("[data-b]");if(!b)return;const k=atBk(b.dataset.b),p=atC().p[k.id]||{s:1,a:1};
+  if(AT.bk===k&&AT.doc){if("go"in b.dataset&&e.target.closest(".go"))return atToggle();return atBookShow()}
+  atOpen(k,p.s,p.a,{t:p.t,g:p.g,play:"go"in b.dataset&&!!e.target.closest(".go")})};
+
+/* ---------- a surah of a book: its blocks (one for each ayah, or passage), and at what time each word is read ----------
+   doc: {B: [{a,z: from ayah to ayah, q: the ayahs that are recited whole, nq: their words, L: words before them, W: the words of the text or P: its paragraphs, n: how many, st: [part, time]}],
+         F: the files, G: the parts of the files that make the surah [{f,st,en,off}], len, E: for each part {t: times, b: block, w: word, d: how long it stays lit}} */
+const atMem=new Map();
+function atDoc(bk,s){const k=bk.id+":"+s;if(atMem.has(k))return atMem.get(k);const p=(bk.k==="mk"?atMk:atOwn)(bk,s).then(atReady);atMem.set(k,p);p.catch(()=>atMem.delete(k));if(atMem.size>5)atMem.delete(atMem.keys().next().value);return p}
+function atReady(D){let off=0;D.G.forEach(g=>{g.off=off;off+=g.en-g.st});D.len=off;
+  D.E=D.V.map(v=>{v.sort((x,y)=>x[0]-y[0]);return{t:Float64Array.from(v,x=>x[0]),b:Int32Array.from(v,x=>x[1]),w:Int32Array.from(v,x=>x[2]),d:Float32Array.from(v,x=>x[3])}});delete D.V;
+  D.E.forEach((E,g)=>{for(let i=0;i<E.t.length;i++){const b=D.B[E.b[i]];if(b&&!b.st)b.st=[g,Math.max(D.G[g].st,E.t[i]-.12)]}});return D}
+/* Al-Mukhtasar: one file for each surah; the ayah is recited, then explained */
+async function atMk(bk,s){const r=ONLINE.find(x=>x.id===bk.rec),[d,c]=await Promise.all([recData(r),capData(r,s)]),e=d&&d[s];if(!e||!c)throw new Error("net");const B=[],V=[],ar=!bk.en;
+  for(let a=1;a<=N(s);a++){const k=a-1,q=stWords(s,a),x=c.a[a],L=c.l&&c.l[a]?c.l[a].split(" "):[],W=x?ar?c.book(a):x[1].map(w=>c.w[w]):[],w=e.w[k]||[],R=e.r&&e.r[k]||w.map((t,i)=>[t,i]),m=Math.max(w.length,...R.map(y=>y[1]+1)),x1=e.x&&e.x[k]||e.segs[k][1];
+    const nx=!x&&c.n&&c.n[a];const nT=L.length+W.length;B.push({a,z:a,L,W,n:nT,all:nT+q.length,ins:[{pos:L.length,s,a,i0:0,i1:q.length-1,t:"",i:nT}],nt:nx?T(`Explained together with ayah ${nx}.`,`تُفسَّر مع الآية ${arN(nx)}.`):"",st:[0,Math.max(0,e.segs[k][0]-.05)]});
+    R.forEach(([t,i],j)=>V.push([t,i<0?-1:k,nT+(m===q.length?i:Math.round(i*(q.length-1)/Math.max(1,m-1))),j===R.length-1?Math.max(.3,x1-t):60]));
+    if(x){let t=x[0];const at=ar?[t,...x[1].map(y=>t+=y/100)]:x[2].map(y=>t+=y/100);at.forEach((t,i)=>V.push([t,k,ar&&x[2]?x[2][i]:i,2.2]))}}
+  return{s,bk,B,F:[{u:e.u,k:e.k||0,toc:e.toc||null,td:e.td||0}],G:[{f:0,st:0,en:e.dur}],V:[V],ear:!!c.h}}
+/* the other books: the words stay in the open libraries, data/at has only which file reads them, and when.
+   data/at/<book>.json: {u: [[address, seconds, bytes, how Chrome counts in it: k, or its table toc and td], …]}
+   data/at/<book>/<surah>.json: {g: [[file, from, to] in 1/100 s, …], n: [words of each block], q: [[block, before which of its words, ayah, first and last word], …] what is recited in between or left out of the text,
+     r: [[part, block, first word, its time, [steps to the next ones], when the last one ends], …]}; in a block the words of the text are counted first, then those of its q */
+const TFL="https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/",QEN="https://quranenc.com/api/v1/",ATS={jalalayn:s=>TFL+`ar-tafsir-al-jalalayn/${s}.json`,gharib:s=>TFL+`al-muyassar-fi-al-gharib/${s}.json`,siraj:s=>QEN+`translation/sura/arabic_seraj/${s}`,moyassar:s=>QEN+`translation/sura/arabic_moyassar/${s}`,saadi:s=>QEN+`tafsir/sura/arabic_saadi/${s}`};
+const atGet=async(u,txt)=>{for(let k=0;;k++){try{const r=await fetch(u);if(r.ok)return await(txt?r.text():r.json());if(r.status<500&&r.status!==429||k>1)throw new Error("HTTP "+r.status)}catch(e){if(k>1||!navigator.onLine)throw e}await nap(900*(k+1))}};
+const atIdx={};const atFiles=id=>atIdx[id]||(atIdx[id]=atGet(`data/at/${id}.json`).catch(e=>{delete atIdx[id];throw e}));
+/* the blocks of a surah: the same rule as blocks() in scripts/ta_book.py */
+function atBlocks(id,s,j){const X=Array.isArray(j)?j:j.ayahs||j.result,B=[],ln=t=>String(t||"").split("\n").map(x=>x.trim()).filter(Boolean),one=(a,P,z)=>B.push({a,z:z||a,P});
+  if(id==="jalalayn"){const M=new Map(X.map(x=>[x.ayah,x.text]));for(let a=1;a<=N(s);a++){const P=ln(M.get(a)).map(t=>[t,""]);if(a===1&&P.length&&P[0][0][0]!=="﴿"&&(P.length>1||s===1))one(0,[[P.shift()[0],"h"]]);one(a,P)}}
+  else if(id==="gharib")X.forEach(x=>one(x.ayah,ln(x.text).map(t=>[t,""])));
+  else if(id==="siraj")X.forEach(x=>{if(String(x.translation||"").trim())one(+x.aya,ln(x.translation).map(t=>[t,"w"]))});
+  else if(id==="moyassar")X.forEach(x=>one(+x.aya,ln(x.translation).map(t=>[t,""])));
+  else X.forEach(x=>{const P=ln(x.text),h=x.type==="اسم السورة";if(/^(المقطع|نجوم|مقدمة المجلد|خاتمة المجلد)$/.test(x.type)||!P.some(t=>atWn(t)))return;if(x.type==="مكان نزول السورة"&&B.length)return B[B.length-1].P.push(...P.map(t=>[t,"h"]));one(x.from_aya||0,P.map(t=>[t,h?"h":""]),x.to_aya||0)});
+  return B}
+/* the end of Al-Baqarah and Al 'Imran in As-Sa'di: the author wrote on them twice, and the reader has the other wording, which stands in an open copy that goes page by page.
+   surah: [from which ayah on, [[first ayah, last ayah, under which of them the text stands], ...], the heading]; the same table as TWICE in scripts/ta_book.py */
+const TOON="https://cdn.jsdelivr.net/gh/HsnSaboor/quran-api-toon@1587797c6f7ff686ba15a760ff7a4b2a2b051de2/tafsirs/arabic-tafsir-as-saadi/pages/",AT2={2:[237,[[277,278,278]]],3:[1,[[62,63,62],[110,111,110]],"تفسير سورة آل عمران"]};
+async function atTwice(s){const[f,J,h]=AT2[s],X={},R=await Promise.all([...new Set(Q.p[s-1].slice(f-1))].map(p=>atGet(TOON+p+".toon",1))),B=f===1?[{a:0,z:0,P:[[h,"h"]]}]:atBlocks("saadi",s,await atGet(ATS.saadi(s))).filter(b=>b.z<f);
+  for(const l of R.join("\n").split("\n")){const m=/^\s+(\d+),(\d+),(.*?)\s*$/.exec(l);if(m&&+m[1]===s)X[m[2]]=m[3][0]==='"'?JSON.parse(m[3]):m[3]}
+  for(let a=f;a<=N(s);a++){const[x,z,k]=J.find(y=>y[0]<=a&&a<=y[1])||[a,a,a];if(a!==x)continue;if(!X[k])throw new Error("text "+k);B.push({a,z,P:X[k].replace(/[\u200e\u200f\u202a-\u202e\\]/g,"").split("\n").filter(t=>atWn(t)).map(t=>[t.trim(),""])})}
+  return B}
+/* a paragraph that goes on for more than a screen is broken after a full stop, for the eyes; the words stay as they are */
+function atSoft(B){for(const b of B)if(b.P.some(x=>x[0].length>1100))b.P=b.P.flatMap(([t,c])=>{if(t.length<=1100)return[[t,c]];const o=[];let q=0,from=0;for(const m of t.matchAll(/[{﴿]|[}﴾]|[.؟!]\s+(?=\S)/g)){if(/[{﴿]/.test(m[0]))q=1;else if(/[}﴾]/.test(m[0]))q=0;else if(!q&&m.index-from>420&&t.length-m.index>260){o.push([t.slice(from,m.index+1),c]);from=m.index+m[0].length}}o.push([t.slice(from),c]);return o})}
+/* in a few ayahs the digital Al-Jalalayn has its marks the wrong way round: the ayah in plain quotes, and what explains it in the ayah's brackets. They are told apart by the ayah's own words, as in marks() in scripts/ta_book.py */
+const atSk=w=>w.replace(/ة/g,"ه").replace(/[^\u0621-\u064a]|[\u0621-\u0627\u0640\u0648-\u064a]/g,"");
+function atFits(t,A){const W=t.split(/\s+/).map(atSk).filter(Boolean);let best=0;for(let i=0;i<A.length;i++){let j=i,c=0;for(const w of W){if(A[j]===w){c++;j++}else if(A[j+1]===w){c++;j+=2}}best=Math.max(best,c)}return W.length?best/W.length:0}
+function atMarks(s,b){if(!b.a||!b.P.some(x=>x[0].includes('"')))return;const A=stWords(s,b.a).map(atSk);let n=0;b.P.forEach(x=>x[0]=x[0].replace(/(^|\s)"([^"﴿﴾]*)"(?=[\s.,،؛:]|$)/g,(m,o,y)=>atFits(y,A)>=.6?(n++,`${o}﴿${y.trim()}﴾`):m));
+  if(n>1)b.P.forEach(x=>x[0]=x[0].replace(/﴿([^﴿﴾]*)﴾/g,(m,y)=>!atWn(y)?"":atWn(y)>1&&atFits(y,A)<.34||atFits(y,A)===0&&y.trim().length>3?y:m))}
+async function atOwn(bk,s){const own=bk.id==="saadi"&&AT2[s],[I,D,j]=await Promise.all([atFiles(bk.id),atGet(`data/at/${bk.id}/${s}.json`),own?atTwice(s):atGet(ATS[bk.id](s))]),B=own?j:atBlocks(bk.id,s,j),F=[],V=D.g.map(()=>[]),fi=new Map();
+  if(bk.id==="saadi")atSoft(B);if(bk.id==="jalalayn")B.forEach(b=>atMarks(s,b));B.forEach((b,i)=>{b.n=b.P.reduce((n,x)=>n+atWn(x[0]),0);b.ins=[];b.all=b.n;b.scale=D.n[i]&&D.n[i]!==b.n?b.n/D.n[i]:0;b.was=D.n[i]||0});
+  D.q.forEach(([b,pos,a,i0,i1])=>{const x=B[b];if(!x)return;x.ins.push({pos:x.scale?Math.round(pos*x.scale):pos,s,a,i0,i1,t:bk.ln?"":stWords(s,a).slice(i0,i1+1).join(" "),i:x.all});x.all+=i1-i0+1});
+  const G=D.g.map(([f,a,b])=>{if(!fi.has(f)){fi.set(f,F.length);const x=I.u[f];F.push({u:x[0],k:x[3]||0,toc:x[4]||null,td:x[5]||0})}return{f:fi.get(f),st:a/100,en:b/100}});
+  D.r.forEach(([g,b,w,t,d,e])=>{const x=B[b];if(!x)return;let c=t;const n=d.length,to=i=>{if(i>=x.was)return x.n+i-x.was;return x.scale?Math.min(x.n-1,Math.round(i*x.scale)):i};for(let i=0;i<=n;i++){V[g].push([c/100,b,to(w+i),i===n?Math.max(.25,(e-c)/100+.35):9]);c+=d[i]||0}});
+  return{s,bk,B,F,G,V}}
+/* a word is what has a letter in it: the same rule as words() in scripts/tafsir_audio.py, which the times count by */
+const RXA=/[\u0621-\u063f\u0641-\u064a\u0671-\u06d3\ufdf2\ufdfa-\ufdfd]/,atWn=t=>{let n=0;for(const x of String(t).split(/[\s{}﴿﴾]+/))if(RXA.test(x))n++;return n};
+/* the text of a block. w: each word by itself, so that it can be lit; only the block that is read has them so. What is recited in between stands on lines of its own, as the mushaf writes it; in Al-Jalalayn the words that the digital text leaves out stand in the line */
+function atText(b,w){let i=0,k=0;const word=x=>w?`<span class="aw" data-i="${i++}">${esc(x)}</span>`:(i++,esc(x)),I=b.ins||[];let open="",shut="";
+  const put=()=>{let o="";while(k<I.length&&I[k].pos<=i){const x=I[k];if(x.t){const y=x.t.split(" ").map((y,j)=>w?`<span class="aw" data-i="${x.i+j}">${esc(y)}</span>`:esc(y)).join(" ");o+=shut==="</span></p>"?y+" ":`<span class="aq">﴿${y}﴾</span> `}
+      else o+=(shut||"")+`<div class="atq" lang="ar" data-k="${k}"><div></div></div>`+(open||"");k++}return o};
+  if(b.W){let o="";const line=(L,c)=>{if(!L.length)return;open=`<p${c}>`;shut="</p>";o+=open+L.map((x,j)=>(j?put():"")+word(x)).join(" ")+shut;open=shut=""};line(b.L||[],' class="nt"');o+=put();line(b.W,"");return o+(b.nt?`<p class="nt">${esc(b.nt)}</p>`:"")}
+  const inl=I.length&&I[0].t;if(inl&&!b.P.length)return`<p>${atNo(b)}${put()}</p>`;let out="";b.P.forEach(([t,c],j)=>{let q=false,h=c==="w";const own=(b.a&&!j&&!(I[0]&&I[0].pos===0&&!I[0].t)&&!/^\s*\{\s*\d[\d\s\-–,،]*\}/.test(t)?atNo(b):""),o0=c==="h"?"<h4>":"<p>",o1=c==="h"?"</h4>":"</p>";open=shut="";let o=inl?o0+own+put():put()+o0+own;open=o0;shut=o1;if(h){o+='<span class="aq">';q=true}
+    for(const m of t.matchAll(/[{﴿]\s*([\d\u0660-\u0669][\d\u0660-\u0669\s\-–,،]*)[}﴾]|([{﴿])|([}﴾])|(\s+)|([^\s{}﴿﴾]+)/g)){
+      if(m[1]!==undefined)o+=`<span class="atn">${nAr(toLat(m[1]).trim().replace(/\s*-\s*/g,"–"))}</span>`;else if(m[2]){if(k<I.length&&I[k].pos<=i)o+=put();if(!q){o+='<span class="aq">';q=true;shut="</span>"+o1;open=o0+'<span class="aq">'}o+="﴿"}else if(m[3]){o+="﴾";if(q&&!h){o+="</span>";q=false;shut=o1;open=o0}}else if(m[4])o+=" ";
+      else if(!RXA.test(m[5]))o+=esc(m[5]);else{if(k<I.length&&I[k].pos<=i)o+=put();const end=h&&/:/.test(m[5]);o+=word(m[5]);if(end){o+="</span>";q=h=false;shut=o1;open=o0}}}
+    if(q)o+="</span>";if(inl&&j===b.P.length-1&&i>=b.n){open=shut="";o+=" "+put()}out+=o+o1});open=shut="";i=b.n;return(out+put()).replace(/<p>(?:<span class="aq">)?\s*(?:<\/span>)?<\/p>/g,"")}
+const atNo=b=>b.a?`<span class="atn">${nAr(b.z>b.a?b.a+"–"+b.z:b.a)}</span>`:"";
+/* a recited piece as the mushaf writes it (x: words i0 to i1 of an ayah; the sign of its end when it goes that far); data-i: the word's place in the block. In plain letters until the font is here */
+function atQuran(el,x){const my=el._my=(el._my||0)+1,{s,a}=x,g=gid(s,a),W=stWords(s,a),m=W.length,G=[];let k=-1-(QUARTER.has(g)?1:0);
+  for(const y of ayahSigns(s,a)){k++;let j=k<0?-1:k>=m+(g===1809?1:0)?m:k;if(g===1809&&j>0&&j<m)j--;if(j<0?x.i0===0:j===m?x.i1>=m-1:j>=x.i0&&j<=x.i1)G.push([y,j<0||j===m?-1:x.i+j-x.i0])}
+  const draw=()=>{const H=G.map(([y,j])=>`<span class="w"${j<0?"":` data-i="${j}"`} style="font-family:${y.f}">${y.c}</span>`),n=H.length;if(n>1&&G[n-1][1]<0)H.push(`<span class="nb">${H.splice(-2).join("")}</span>`);/* the number stays with the last word */el.className="mq1";el.innerHTML=H.join("");AT.w=-2},fs=[...new Set(G.map(y=>y[0].f))];
+  if(fs.every(f=>fontOK[f]))return draw();el.className="verse q";el.innerHTML=W.slice(x.i0,x.i1+1).map((y,j)=>`<span class="w" data-i="${x.i+j}">${esc(y)}</span>`).join(" ")+(x.i1>=m-1?` <span class="end">\u06DD${arN(a)}</span>`:"");Promise.all(fs.map(qfont)).then(r=>{if(el._my===my&&r.every(Boolean))draw()})}
+const atFill=(e,b)=>e.querySelectorAll(".atq").forEach(q=>{if(!q._d){q._d=1;atQuran(q.firstElementChild,b.ins[+q.dataset.k])}});
+/* the text of a block is written again when its words are to stand one by one, or no longer */
+function atPut(e,b,w){const t=e.querySelector(".att"),dr=e._f;t.innerHTML=atText(b,w);if(dr)atFill(e,b)}
+
+/* ---------- the reading layer ---------- */
+const atR=$("atR"),atX=$("atX"),atOpenQ=()=>!atR.classList.contains("hidden");let atCol="",atSee=null;
+function atShow(){if(TP.on)tpStop();if(atOpenQ())return;atR.classList.remove("hidden");document.documentElement.classList.add("full");const th=document.querySelector('meta[name="theme-color"]');atCol=th.content;th.content=getComputedStyle(atR).backgroundColor;armBack();atMini();if(AT.doc&&AT.view==="book")requestAnimationFrame(()=>atFollow(true))}
+/* the book that is open, after something else has stood in the layer */
+function atBookShow(){if(AT.view!=="book"){atFrame("book");$("atBook").value=AT.bk.id;const b=AT.b;atAyahs(AT.s,AT.a||1);atPage(AT.doc);AT.b=-1;AT.follow=true;atShow();atCur(Math.max(0,b),true);atBar()}else atShow()}
+function atClose(){if(!atOpenQ())return;atR.classList.add("hidden");if(!fullEl())document.documentElement.classList.remove("full");document.querySelector('meta[name="theme-color"]').content=atCol;if(A3.paused)AT.mini=false;if(!$("t-tafsir").classList.contains("hidden")){if(tmNow()==="au")atHome()}atMini()}
+/* what stands in the layer: a book, or one of the two series of lessons */
+function atFrame(v,title){AT.view=v;const book=v==="book";$("atHd").innerHTML=book?`<label class="atk"><span></span>${SI.chev}<select id="atBook" aria-label="${T("Tafsir","التفسير")}">${[0,1].map(g=>`<optgroup label="${g?T("Rare words","غريب القرآن"):T("Tafsirs","التفاسير")}">${AT_B.filter(b=>b.g===g&&!b.off).map(b=>`<option value="${b.id}">${esc(atNm(b))}</option>`).join("")}</optgroup>`).join("")}</select></label>`:`<h3>${esc(title)}</h3>`;
+  $("atAa").style.visibility=book?"":"hidden";$("atRow").classList.toggle("hidden",v==="v2");$("atSuB").classList.toggle("hidden",v==="v2");$("atAyB").classList.toggle("hidden",!book);$("atJzB").classList.toggle("hidden",v!=="v1");$("atP").classList.toggle("hidden",!book);$("atBack").classList.add("hidden");
+  if(!$("atSu").options.length){$("atSu").innerHTML=Q.s.map((x,i)=>`<option value="${i+1}">${nAr(i+1)}. ${esc(LANG==="ar"?x[0]:x[1])}</option>`).join("");$("atPg").innerHTML=Array.from({length:604},(_,i)=>`<option value="${i+1}">${T("p.","ص")} ${nAr(i+1)} · ${esc(sName(tfFirst(i+1).s))}</option>`).join("");$("atJz").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}">${T("Juz","الجزء")} ${nAr(i+1)}</option>`).join("")}
+  if(book)$("atBook").onchange=e=>{const k=atBk(e.target.value),b=AT.doc&&AT.doc.B[AT.b],a=b?Math.max(1,b.a):1;atOpen(k,AT.s,a,{play:!A3.paused})}}
+/* the names over the choosers */
+const atLab=()=>{for(const i of["atBook","atSu","atAy","atJz","atPg"]){const s=$(i),o=s&&s.selectedOptions[0];if(o)s.parentNode.firstElementChild.textContent=(i==="atSu"?sName(+s.value):i==="atPg"?`${T("p.","ص")} ${nAr(s.value)}`:o.textContent)}};
+/* open a book at an ayah. o.t: the very second where it stopped last time */
+async function atOpen(bk,s,a=1,o={}){const my=++AT.tok;atHush();Object.assign(AT,{bk,s,doc:null,b:-1,w:-2,follow:true,t:0,gi:0});atC().b=bk.id;const was=atC().p[bk.id];if(!was||was.s!==s||was.a!==a)atC().p[bk.id]={s,a};saveCfg();
+  atFrame("book");atShow();$("atBook").value=bk.id;$("atSu").value=s;atX.innerHTML='<div class="in"><div class="stb"></div></div>';atX.scrollTop=0;atAyahs(s,a);AT.a=a;atLabel();atBar();
+  if(IN_ART){atX.innerHTML=`<div class="in" style="padding:30px 10px">${stErr(0)}</div>`;$("atP").classList.add("hidden");return}
+  let D;try{D=await atDoc(bk,s)}catch(e){if(AT.tok!==my)return;atX.innerHTML=`<div class="in" style="padding:30px 10px">${stErr(e)}</div>`;atX.querySelector("[data-again]").onclick=()=>atOpen(bk,s,a,o);return}
+  if(AT.tok!==my)return;if(!D.G.length&&o.auto&&s<114)return atOpen(bk,s+1,1,o);      /* going on by itself: a surah that is not in the recording is passed over */
+  AT.doc=D;atPage(D);const i=atFind(a),b=D.B[i];AT.gi=o.g!==undefined&&D.G[o.g]?o.g:b.st?b.st[0]:0;AT.t=o.t!==undefined?o.t:o.top&&D.G[0]?D.G[0].st:b.st?b.st[1]:0;
+  atCur(o.t!==undefined?atBlockAt(AT.gi,AT.t):i,true);atBar();if(o.play)atRun(AT.gi,AT.t)}
+/* the block that has an ayah, or the first after it */
+const atFind=a=>{const B=AT.doc.B,f=c=>B.findIndex(c);if(a<=1)return 0;let i=f(b=>b.a===a);if(i<0)i=f(b=>b.a&&a>b.a&&a<=b.z);if(i<0)i=f(b=>b.a>a);return i<0?B.length-1:i};
+function atAyahs(s,a){const e=$("atAy");if(e._s!==s){e._s=s;e.innerHTML=Array.from({length:N(s)},(_,i)=>`<option value="${i+1}">${T("Ayah","الآية")} ${nAr(i+1)}</option>`).join("")}e.value=a;$("atSu").value=s;$("atPg").value=Q.p[s-1][a-1];atLab()}
+function atPage(D){if(atSee)atSee.disconnect();atSee=new IntersectionObserver(l=>l.forEach(x=>{if(!x.isIntersecting)return;atSee.unobserve(x.target);x.target._f=1;atFill(x.target,D.B[+x.target.dataset.b])}),{root:atX,rootMargin:"900px 0px"});
+  atX.innerHTML=`<div class="in">${D.G.length?"":`<p class="stn atno">${atMute()}</p>`}${D.bk.id==="mken"?mkVid(D.s):""}${D.B.map((b,i)=>`<article class="atb" data-b="${i}" lang="${D.bk.en?"en":"ar"}"><div class="att">${atText(b)}</div></article>`).join("")}<p class="stn" style="text-align:center;padding-top:14px">${atSrc(D)}</p></div>`;
+  D.B.forEach((b,i)=>{if(b.ins.some(x=>!x.t))atSee.observe(atEl(i))})}
+const atEl=i=>atX.querySelector(`.atb[data-b="${i}"]`);
+/* the block that is read: its words one by one, a light ground, and its place in the choosers */
+function atCur(i,jump){const D=AT.doc;if(!D||i<0)return;if(i!==AT.b){const o=AT.b>=0&&atEl(AT.b);if(o){o.classList.remove("cur");atPut(o,D.B[AT.b])}
+    AT.b=i;AT.w=-2;const e=atEl(i),b=D.B[i];if(e){e.classList.add("cur");atPut(e,b,true)}
+    let a=b.a;for(let j=i;!a&&j<D.B.length;j++)a=D.B[j].a;a=a||N(AT.s);AT.a=a;atAyahs(AT.s,a);const p=atC().p[D.bk.id]={s:AT.s,a};if(A3.src&&!A3.paused){p.t=+atNow().toFixed(1);p.g=AT.gi}saveCfg();atLabel();if(AT.on)atMedia()}
+  if(jump)atFollow(true)}
+function atLabel(){$("atPl").innerHTML=`<b>${T("Surah ","سورة ")}${esc(sName(AT.s))}</b> <span>· ${T("Ayah","الآية")} ${nAr(AT.a||1)}</span>`;$("atSpd").textContent=`${atC().sp||1}×`}
+const atNow=()=>A3.getAttribute("src")&&!A3.seeking&&AT.on?pos(A3):AT.t;
+/* which word is read at a time: [block, word], or the block alone when nothing of the text is being said */
+function atAt(gi,t){const E=AT.doc.E[gi];let lo=0,hi=E.t.length-1,k=-1;while(lo<=hi){const m=lo+hi>>1;if(E.t[m]<=t){k=m;lo=m+1}else hi=m-1}
+  if(k<0)return[E.b.length?Math.max(0,E.b[0]):0,-1];let b=E.b[k],w=E.w[k];if(b<0||t-E.t[k]>E.d[k])w=-1;for(let j=k;b<0&&j>=0;j--)b=E.b[j];return[Math.max(0,b),w]}
+const atBlockAt=(gi,t)=>atAt(gi,t+.3)[0];
+function atTick(){const D=AT.doc;if(!D||!D.G.length)return;const t=atNow();AT.t=t;const[b,w]=atAt(AT.gi,t+HL_LEAD);if(!AT.drag)atBar();if(b!==AT.b)atCur(b);
+  if(w!==AT.w){AT.w=w;const e=atEl(b);if(!e)return;e.querySelectorAll(".on").forEach(x=>x.classList.remove("on"));if(w>=0){const x=e.querySelector(`[data-i="${w}"]`);if(x){x.classList.add("on");if(AT.follow&&atOpenQ())atFollow(false,x)}}}}
+function atLoop(){cancelAnimationFrame(AT.raf);const f=()=>{if(A3.paused||document.hidden)return;atTick();AT.raf=requestAnimationFrame(f)};AT.raf=requestAnimationFrame(f)}
+/* keep the word that is read in sight: when it comes low on the screen, or is out of it, the text moves up */
+function atFollow(force,el){if(!AT.doc||document.hidden)return;const e=atEl(AT.b);el=el||e&&(e.querySelector(".on")||e);if(!el)return;const box=atX.getBoundingClientRect(),low=$("atP").getBoundingClientRect().top||box.bottom,h=low-box.top;let r=el.getBoundingClientRect();
+  if(!force&&r.top>=box.top+6&&r.bottom<=box.top+h*.8)return;const y=r.top-box.top-h*(force&&el===e?.05:.2);if(Math.abs(y)<4)return;AT.self=Date.now();const far=Math.abs(y)>h*1.6;atX.scrollBy({top:y,behavior:far?"auto":"smooth"});
+  if(far)[60,180,400].forEach(ms=>setTimeout(()=>{if(!el.isConnected)return;r=el.getBoundingClientRect();const d=r.top-box.top-h*(force&&el===e?.05:.2);if(Math.abs(d)>8&&Date.now()-AT.touch>ms+100){AT.self=Date.now();atX.scrollBy({top:d,behavior:"auto"})}},ms))}
+["touchstart","touchmove","wheel"].forEach(ev=>atX.addEventListener(ev,()=>{AT.touch=Date.now()},{passive:true}));
+/* moved by hand: the text stays where the reader has put it, and a button leads back */
+let atST=0;atX.addEventListener("scroll",()=>{if(AT.view!=="book"||!AT.doc||AT.touch<AT.self)return;clearTimeout(atST);atST=setTimeout(()=>{const e=atEl(AT.b),x=e&&(e.querySelector(".on")||e);if(!x)return;const r=x.getBoundingClientRect(),b=atX.getBoundingClientRect(),low=$("atP").getBoundingClientRect().top;AT.follow=r.bottom>b.top+4&&r.top<low-4;$("atBack").classList.toggle("hidden",AT.follow)},140)},{passive:true});
+$("atBack").onclick=()=>{AT.follow=true;$("atBack").classList.add("hidden");atFollow(true)};
+
+/* ---------- the player of the layer ---------- */
+function atBar(){const D=AT.doc,r=$("atBar"),g=D&&D.G[AT.gi],x=g?Math.max(0,Math.min(D.len,g.off+AT.t-g.st)):0,L=D?D.len:0;r.max=Math.round(L*10)||1;r.value=Math.round(x*10);r.style.setProperty("--f",(L?x/L*100:0)+"%");$("atT0").textContent=hms(x);$("atT1").textContent=L?"−"+hms(L-x):"";
+  const pl=!!A3.getAttribute("src")&&!A3.paused&&AT.on,k=(pl?1:0)+(AT.wait?2:0);if(AT.ic!==k){AT.ic=k;const b=$("atGo");b.innerHTML=pl||AT.wait?ICON.pause:ICON.play;b.classList.toggle("wt",AT.wait);b.setAttribute("aria-label",pl?T("Pause","إيقاف مؤقت"):T("Play","تشغيل"));atMini()}}
+/* part gi of the surah from second t on */
+async function atRun(gi,t,n0=0){const D=AT.doc,g=D&&D.G[gi];if(!g)return;const F=D.F[g.f],tok=++AT.run;if(active)active.stop(false);refStop();
+  Object.assign(AT,{on:true,gi,t,wait:true,mini:true});atBar();const sp=atC().sp||1;A3._sp=sp;A3.defaultPlaybackRate=sp;
+  if(A3.getAttribute("src")===F.u&&A3.error)A3.removeAttribute("src");if(A3.getAttribute("src")!==F.u){A3._rd=null;A3.src=F.u}      /* moved again before the file has answered: only the last place counts */
+  if(A3.readyState<1)await new Promise(r=>{A3.addEventListener("loadedmetadata",r,{once:true});A3.addEventListener("error",r,{once:true})});if(AT.run!==tok)return;seekSeg(A3,F,t);if(!A3._hold)A3.playbackRate=sp;
+  try{await A3.play()}catch(e){if(AT.run!==tok||e.name==="AbortError")return;if(n0<2&&navigator.onLine){await nap(1200*(n0+1));if(AT.run===tok)atRun(gi,t,n0+1);return}
+    AT.wait=false;atSil(false);atBar();toast(navigator.onLine?T("The recording's server did not answer. Try again.","لم يُجب خادم التسجيل. حاول مرة أخرى."):T("Connect to the internet to listen.","اتصل بالإنترنت للاستماع."));return}
+  if(AT.run!==tok)return;atMedia();wake({P:{on:true},S:{}});armBack()}
+AT.run=0;
+/* silence, without forgetting the place */
+function atHush(){AT.run++;AT.wait=false;if(!A3.paused)A3.pause();cancelAnimationFrame(AT.raf)}
+const atMute=()=>T("This surah is not in the recording.","هذه السورة ليست في التسجيل.");
+function atToggle(){if(!AT.doc)return;if(!AT.doc.G.length)return toast(atMute());if(AT.wait||!A3.paused){AT.t=atNow();atHush();atSil(false);return atBar()}AT.follow=true;$("atBack").classList.add("hidden");
+  if(AT.on&&A3.getAttribute("src")===AT.doc.F[AT.doc.G[AT.gi].f].u&&!A3.error&&A3.readyState>1&&Math.abs(pos(A3)-AT.t)<1){if(active)active.stop(false);refStop();AT.on=AT.mini=true;A3.play().then(()=>{atMedia();wake({P:{on:true},S:{}})}).catch(()=>atRun(AT.gi,AT.t));return}
+  atRun(AT.gi,AT.t)}
+/* go to a second of the surah, as the bar counts them */
+function atTo(x,play){const D=AT.doc;if(!D||!D.G.length)return;x=Math.max(0,Math.min(D.len-.5,x));let gi=D.G.length-1;while(gi>0&&D.G[gi].off>x)gi--;atSpot(gi,D.G[gi].st+x-D.G[gi].off,play)}
+function atSpot(gi,t,play=!A3.paused||AT.wait){AT.follow=true;$("atBack").classList.add("hidden");AT.gi=gi;AT.t=t;if(!play)AT.run++;const[b]=atAt(gi,t+.15);atCur(b,true);if(play)atRun(gi,t);else{if(AT.on&&A3.getAttribute("src"))AT.on=false;atBar()}}
+function atStep(d){const D=AT.doc;if(!D)return;let i=AT.b;const b=D.B[i];if(d<0){const at=b&&b.st&&b.st[0]===AT.gi?AT.t-b.st[1]:0;if(!(at>4))i--}else i++;while(i>=0&&i<D.B.length&&!D.B[i].st)i+=d;
+  if(i<0){if(AT.s>1&&AT.b<=0&&d<0&&!(b&&b.st&&AT.t-b.st[1]>4))return atOpen(AT.bk,AT.s-1,N(AT.s-1),{play:!A3.paused||AT.wait});i=0}if(i>=D.B.length)return atNext();const x=D.B[i].st;if(x)atSpot(x[0],x[1])}
+/* after the end of a part: the next one, then the next surah */
+async function atNext(keep){const D=AT.doc,play=keep||!A3.paused||AT.wait||A3.ended;if(AT.gi+1<D.G.length)return atSpot(AT.gi+1,D.G[AT.gi+1].st,play);
+  if(AT.s>=114){AT.on=false;atHush();atBar();return}return atOpen(AT.bk,AT.s+1,1,{play,top:true,auto:keep===true})}
+/* the surah ends in the middle of a file that goes on with the next one: the sound is not touched, only the text is changed */
+async function atOver(){if(AT.over||AT.s>=114)return;AT.over=true;try{const D=AT.doc,g=D.G[AT.gi],s=AT.s+1,X=await atDoc(AT.bk,s),h=X.G[0];if(AT.doc===D&&X.F[h.f].u===D.F[g.f].u&&!A3.paused&&pos(A3)>=g.en-.2){Object.assign(AT,{s,doc:X,gi:0,b:-1,w:-2});atAyahs(s,1);atPage(X);atCur(0,true);atMedia()}}catch(e){}finally{setTimeout(()=>AT.over=false,1500)}}
+/* from one file to the next with the screen off: silence is played meanwhile, or the phone puts the app to sleep */
+function atSil(on){if(on){if(!document.hidden)return;AT.sil=true;SIL.onended=null;SIL.src=silentUrl(50);SIL.play().catch(()=>{})}else if(AT.sil){AT.sil=false;SIL.pause()}}
+A3.addEventListener("playing",()=>{AT.wait=false;atSil(false);AT.miss=0;atBar();atLoop()});
+A3.addEventListener("waiting",()=>{if(AT.on&&!A3.paused){AT.wait=true;atBar()}});
+A3.addEventListener("pause",()=>{if(AT.run&&!A3.ended){atBar();msState(false);wakeSoon();const p=atC().p[AT.bk&&AT.bk.id];if(p&&AT.on&&AT.doc){p.t=+atNow().toFixed(1);p.g=AT.gi;saveCfg()}}});
+A3.addEventListener("ended",()=>{if(AT.on){if(AT.gi+1<AT.doc.G.length||AT.s<114)atSil(true);atNext(true)}});
+A3.addEventListener("timeupdate",()=>{if(!AT.doc||!AT.on||A3.seeking)return;if(document.hidden)atTick();const g=AT.doc.G[AT.gi],t=pos(A3);if(!g)return;if(t>g.en-90&&AT.gi===AT.doc.G.length-1&&AT.s<114&&AT.pre!==AT.doc){AT.pre=AT.doc;atDoc(AT.bk,AT.s+1).catch(()=>{})}      /* the next surah's text is there before it is needed */
+  if(t>=g.en-.1&&!A3.paused){if(AT.gi+1<AT.doc.G.length&&AT.doc.G[AT.gi+1].f!==g.f)return atNext(true);atOver()}
+  const n=Date.now();if(n-(AT.sv||0)>5000){AT.sv=n;const p=atC().p[AT.bk.id];if(p){p.t=+t.toFixed(1);p.g=AT.gi;saveCfg()}}});
+A3.addEventListener("error",async()=>{if(!AT.on||!AT.doc||!A3.getAttribute("src"))return;AT.miss=(AT.miss||0)+1;const tok=AT.run;if(AT.miss<4&&navigator.onLine){AT.wait=true;atBar();await nap(1500*AT.miss);if(AT.run===tok)atRun(AT.gi,AT.t);return}
+  AT.wait=false;atSil(false);atBar();toast(navigator.onLine?T("The recording's server did not answer. Try again.","لم يُجب خادم التسجيل. حاول مرة أخرى."):T("Connect to the internet to listen.","اتصل بالإنترنت للاستماع."))});
+/* whoever else begins to sound, the tafsir is silent, and the other way round */
+[AA,AV,A2].forEach(e=>e.addEventListener("play",()=>{if(!A3.paused||AT.wait){AT.t=atNow();atHush();atBar()}AT.mini=false;atMini()}));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&AT.on&&!A3.paused){atLoop();wake({P:{on:true},S:{}});if(AT.follow&&atOpenQ())setTimeout(()=>atFollow(false),120)}});
+function atMedia(){if(!("mediaSession"in navigator)||!AT.bk)return;try{const ms=navigator.mediaSession,S=(k,f)=>{try{ms.setActionHandler(k,f)}catch(e){}};ms.playbackState="playing";
+  ms.metadata=new MediaMetadata({title:`${sName(AT.s)} · ${T("Ayah","الآية")} ${nAr(AT.a||1)}`,artist:atNm(AT.bk),album:T("Maqra'ati","مقرأتي"),artwork:[{src:"icon-192.png",sizes:"192x192",type:"image/png"},{src:"icon-512.png",sizes:"512x512",type:"image/png"}]});
+  S("previoustrack",()=>atStep(-1));S("nexttrack",()=>atStep(1));S("play",()=>{if(A3.paused)atToggle()});S("pause",()=>{if(!A3.paused||AT.wait)atToggle()});S("stop",()=>{AT.mini=false;if(!A3.paused)atToggle();atMini()});S("seekbackward",()=>atJump(-10));S("seekforward",()=>atJump(10))}catch(e){}}
+function atJump(d){const D=AT.doc;if(!D||!D.G.length)return;const g=D.G[AT.gi];atTo(g.off+atNow()-g.st+d)}
+$("atGo").onclick=atToggle;$("atPrev").onclick=()=>atStep(-1);$("atNext").onclick=()=>atStep(1);$("atB10").onclick=()=>atJump(-10);$("atF10").onclick=()=>atJump(10);
+{const r=$("atBar"),show=()=>{const x=r.value/10,D=AT.doc;if(!D||!D.G.length)return;let gi=D.G.length-1;while(gi>0&&D.G[gi].off>x)gi--;r.style.setProperty("--f",(x/D.len*100)+"%");$("atT0").textContent=hms(x);$("atT1").textContent="−"+hms(D.len-x);const b=D.B[atBlockAt(gi,D.G[gi].st+x-D.G[gi].off)];if(b&&b.a)$("atPl").innerHTML=`<b>${T("Surah ","سورة ")}${esc(sName(AT.s))}</b> <span>· ${T("Ayah","الآية")} ${nAr(b.a)}</span>`};
+r.oninput=()=>{AT.drag=true;show()};r.onchange=()=>{AT.drag=false;atTo(r.value/10);atLabel()}}
+$("atX_").onclick=()=>history.state&&history.state.mq&&bkArmed?history.back():atClose();
+$("atSu").onchange=e=>{const s=+e.target.value;if(AT.view==="v1"){C.ui.tfs=s;return atV1(Q.p[s-1][0])}atOpen(AT.bk,s,1,{play:!A3.paused||AT.wait,top:true})};
+$("atAy").onchange=e=>{const D=AT.doc,a=+e.target.value;if(!D)return;let i=atFind(a);while(i<D.B.length-1&&!D.B[i].st)i++;const x=D.B[i].st;if(x)atSpot(x[0],x[1])};
+$("atPg").onchange=e=>{const p=+e.target.value;if(AT.view==="v1")return atV1(p);const f=(PAGES[p]||[]).find(x=>x.s===AT.s)||tfFirst(p);if(f.s===AT.s&&AT.doc){const x=AT.doc.B[atFind(f.a)].st;if(x)return atSpot(x[0],x[1])}atOpen(AT.bk,f.s,f.a,{play:!A3.paused||AT.wait})};
+$("atJz").onchange=e=>{const f=JUZ[+e.target.value][0];atV1(Q.p[f.s-1][f.a-1])};
+/* a touch on a word: from there; on a number: from the beginning of its ayah */
+atX.addEventListener("click",e=>{if(AT.view!=="book"||!AT.doc||String(getSelection()))return;const el=e.target.closest(".atb");if(!el||e.target.closest("a"))return;const D=AT.doc,k=+el.dataset.b,b=D.B[k];if(e.target.closest(".atn")){if(b.st)atSpot(b.st[0],b.st[1],true);return}
+  let x=e.target.closest("[data-i]");if(!x){if(k!==AT.b)atPut(el,b,true);const y=document.elementFromPoint(e.clientX,e.clientY);x=y&&y.closest("[data-i]");if(!x){if(k!==AT.b)atPut(el,b);return}}
+  const w=+x.dataset.i;let best=null;D.E.forEach((E,g)=>{for(let i=0;i<E.t.length;i++)if(E.b[i]===k&&E.w[i]>=w&&(!best||E.w[i]<best[2]))best=[g,E.t[i],E.w[i]]});if(!best){if(k!==AT.b)atPut(el,b);return}if(k===AT.b)AT.w=-2;atSpotW(best[0],Math.max(D.G[best[0]].st,best[1]-.06))});
+function atSpotW(gi,t){AT.follow=true;$("atBack").classList.add("hidden");AT.gi=gi;AT.t=t;atCur(atAt(gi,t+.15)[0]);atRun(gi,t)}
+/* how fast, and how the text looks */
+$("atSpd").onclick=()=>{const d=stFull(T("Speed","السرعة"));d.classList.remove("tall");const ls=d.querySelector(".ls"),draw=()=>ls.innerHTML=`<div class="atsp">${[.75,.9,1,1.1,1.25,1.5,1.75,2].map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===(atC().sp||1)}">${v}×</button>`).join("")}</div>`;draw();ls.onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;const v=+b.dataset.v;atC().sp=v;saveCfg();A3._sp=v;A3.defaultPlaybackRate=v;if(!A3._hold)A3.playbackRate=v;atLabel();draw();setTimeout(()=>d.close(),160)}};
+$("atAa").onclick=()=>{const d=stFull(T("Text","الخط"));d.classList.remove("tall");const fs=k=>`<span class="fs"><button type="button" data-${k}="-1" aria-label="${T("Smaller","أصغر")}">A−</button><button type="button" data-${k}="1" aria-label="${T("Larger","أكبر")}">A+</button></span>`;
+  d.querySelector(".ls").innerHTML=`<div class="ataa"><div><span>${T("Ayah","الآية")}</span>${fs("tq")}</div><div><span>${T("Explanation","التفسير")}</span>${fs("ts")}</div>${AT.bk&&AT.bk.en?"":`<div><span>${T("Script","نوع الخط")}</span><span class="sel"><select data-tfont></select></span></div>`}<button type="button" class="btn ghost wide" data-col style="margin-top:8px">${T("Colours of the app","ألوان التطبيق")}</button></div>`;applyTs();d.querySelector("[data-col]").onclick=()=>{d.close();tfColours()}};
+/* the small player over the other tabs */
+function atMini(){let b=$("atMini");const home=!$("t-tafsir").classList.contains("hidden")&&tmNow()==="au",on=!!(AT.mini&&AT.doc&&!atOpenQ()&&!home);      /* in the list the first card has the same button */if(!b&&on){b=document.createElement("div");b.id="atMini";b.className="stplay st0";document.body.appendChild(b);b.onclick=e=>{const x=e.target.closest("[data-t]");if(x&&x.dataset.t==="x"){AT.mini=false;AT.t=atNow();atHush();atBar();atMini()}else if(x)atToggle();else if(e.target.closest("[data-o]"))atBookShow()}}
+  if(home){const g=$("tAu").querySelector(".atgo .go");if(g)g.innerHTML=!A3.paused||AT.wait?ICON.pause:ICON.play}
+  if(!b)return;b.classList.toggle("hidden",!on);if(on){const pl=!A3.paused||AT.wait;b.innerHTML=`<button type="button" data-t="x" aria-label="${T("Stop","إيقاف")}">${SI.x}</button><span dir="auto" data-o>${esc(atNm(AT.bk))} · ${esc(sName(AT.s))} ${nAr(AT.a||1)}</span><button type="button" data-t="p" aria-label="${pl?T("Pause","إيقاف مؤقت"):T("Continue","متابعة")}">${pl?SI.pause:SI.play}</button>`}
+  }
+/* where the text and the voice come from */
+function atSrc(D){const b=D.bk;return b.k==="mk"?(b.en?"Al-Mukhtasar"+(D.ear?" · "+T("this surah's text was written down from the recording","كُتب نص هذه السورة من السماع"):""):T("Al-Mukhtasar, 7th edition","المختصر، الطبعة السابعة"))+" · "+T("Tafsir Center for Quranic Studies","مركز تفسير للدراسات القرآنية"):(x=>b.id==="saadi"&&AT2[D.s]?x.replace("QuranEnc.com",(D.s===2?"QuranEnc.com, ":"")+"quran-api-toon"):x)(T(b.src[0],b.src[1]))}
+
+/* ---------- the two series of lessons, on YouTube ---------- */
+/* a picture that does not come (offline, or in the artifact) leaves its plain ground */
+atX.addEventListener("error",e=>{const x=e.target;if(x.tagName==="IMG"&&!x.src.startsWith("data:"))x.src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="},true);
+async function atV1(p){C.ui=C.ui||{};p=Math.min(604,Math.max(1,p||C.ui.tf||1));C.ui.tf=p;saveCfg();const f=tfFirst(p),s0=tfS(p),nm=T("Hawla Ma'idat at-Tanzil","حول مائدة التنزيل");atFrame("v1",nm);atShow();$("atSu").value=s0;$("atPg").value=p;$("atJz").value=Q.j[f.s-1][f.a-1];atLab();atX.scrollTop=0;
+  const nav=`<div class="tfrow" style="margin-top:14px"><button type="button" class="btn ghost" data-pg="${p-1}" style="flex:1" ${p<=1?"disabled":""}>${T("Page","الصفحة")} ${nAr(p-1)}</button><button type="button" class="btn ghost" data-pg="${p+1}" style="flex:1" ${p>=604?"disabled":""}>${T("Page","الصفحة")} ${nAr(p+1)}</button></div>`,head=`<div class="vhd"><b>${T("Page","الصفحة")} ${nAr(p)}</b><small>${esc([...new Set((PAGES[p]||[]).map(x=>x.s))].map(s=>{const A=PAGES[p].filter(x=>x.s===s);return `${sName(s)} ${nAr(A[0].a)}–${nAr(A[A.length-1].a)}`}).join(T(", ","، ")))}</small></div>`;
+  atX.innerHTML=`<div class="in">${head}<div class="stb"></div></div>`;const d=await tfLoad();if(AT.view!=="v1"||C.ui.tf!==p)return;
+  if(!d){atX.innerHTML=`<div class="in">${head}<p class="stn">${T("Connect to the internet to load the tafsir videos.","اتصل بالإنترنت لتحميل مقاطع التفسير.")}</p>${nav}</div>`;return}
   const card=(id,fadl)=>`<a class="vid card" href="https://www.youtube.com/watch?v=${id}&list=${d.pl}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${id}/mqdefault.jpg"><span><b>${fadl?"⭐ ":""}${esc((d.v[id]||"").replace(/\s*من المصحف الشريف/,""))}</b><small><span class="yt">▶ YouTube</span>${T("Tap to watch","اضغط للمشاهدة")}</small></span></a>`;
   const ids=d.p[p]||[],starts=[...new Set((PAGES[p]||[]).filter(x=>x.a===1).map(x=>x.s))].map(s=>d.f[s]).filter(Boolean);
-  box.innerHTML=(ids.length?ids.map(id=>card(id)).join(""):`<p class="note">${T("This playlist has no tafsir video for this page.","لا يوجد في هذه القائمة مقطع تفسير لهذه الصفحة.")} <a href="https://www.youtube.com/playlist?list=${d.pl}" target="_blank" rel="noopener">${T("Open the playlist","افتح القائمة")}</a></p>`)+starts.map(id=>card(id,1)).join("")}
+  atX.innerHTML=`<div class="in">${head}${ids.length?ids.map(id=>card(id)).join(""):`<p class="note">${T("This playlist has no tafsir video for this page.","لا يوجد في هذه القائمة مقطع تفسير لهذه الصفحة.")} <a href="https://www.youtube.com/playlist?list=${d.pl}" target="_blank" rel="noopener">${T("Open the playlist","افتح القائمة")}</a></p>`}${starts.map(id=>card(id,1)).join("")}${nav}<p class="stn" style="text-align:center;margin-top:16px">${esc(d.channel)} · YouTube</p></div>`}
+let isP=null;const isLoad=()=>isP||(isP=fetch("data/isharat.json").then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{isP=null;throw e}));
+async function atV2(){const nm=T("Al-Isharat wal-Bayan","الإشارات والبيان");atFrame("v2",nm);atShow();atX.scrollTop=0;atX.innerHTML='<div class="in"><div class="stb"></div></div>';let d;try{d=await isLoad()}catch(e){atX.innerHTML=`<div class="in" style="padding:30px 10px">${stErr(e)}</div>`;const b=atX.querySelector("[data-again]");if(b)b.onclick=atV2;return}if(AT.view!=="v2")return;
+  const c=atC(),seen=new Set(c.sn||[]),dt=x=>{const[y,m,g]=x.split("-").map(Number);return new Date(y,m-1,g).toLocaleDateString(LANG==="ar"?"ar-u-ca-gregory-nu-arab":"en-GB",{day:"numeric",month:"long",year:"numeric"})};
+  atX.innerHTML=`<div class="in"><div class="vhd"><img alt="" src="https://i.ytimg.com/vi/${d.v[0][0]}/mqdefault.jpg"><b>${T("Al-Isharat wal-Bayan fi Tafsir al-Quran","الإشارات والبيان في تفسير القرآن")}</b><small>${T("Dr. Yusuf Al-Ghufays · the Prophet's Mosque","معالي الشيخ د. يوسف بن محمد الغفيص · المسجد النبوي")}</small><small>${T(`${d.v.length} lessons, from the oldest to the newest`,`${arN(d.v.length)} مجلسًا، من الأقدم إلى الأحدث`)}</small></div>${d.v.map(([id,day,sec],i)=>`<a class="ls2${seen.has(i+1)?" seen":""}${c.v2===i+1?" last":""}" data-n="${i+1}" href="https://www.youtube.com/watch?v=${id}&list=${d.pl}" target="_blank" rel="noopener"><i>${nAr(i+1)}</i><span><b>${T("Lesson","المجلس")} ${nAr(i+1)}</b><small>${dt(day)} · ${hms(sec)}</small></span><span class="yt">▶</span></a>`).join("")}</div>`;
+  const l=atX.querySelector(".ls2.last");if(l)l.scrollIntoView({block:"center"})}
+atX.addEventListener("click",e=>{const p=e.target.closest("[data-pg]");if(p&&AT.view==="v1")return atV1(+p.dataset.pg);const a=e.target.closest(".ls2");if(e.target.closest("a[href*=youtube]")&&!A3.paused)atToggle();if(a){const c=atC(),n=+a.dataset.n;c.v2=n;c.sn=[...new Set([...(c.sn||[]),n])];saveCfg();atX.querySelectorAll(".ls2.last").forEach(x=>x.classList.remove("last"));a.classList.add("seen","last")}});
 /* the study panel's own data (0.6 MB on the way) is fetched quietly once for each version: tajweed, statistics, the index and the search then work without internet, also in surahs that were never opened */
 async function stKeep(){if(IN_ART||C.stk===APP_V||!navigator.serviceWorker?.controller||navigator.onLine===false||navigator.connection?.saveData)return;
   const L=["surah.json","imla.json","v4.json",...Array.from({length:114},(_,i)=>`tj/${i+1}.json`)];
   try{for(let i=0;i<L.length;i+=6)await Promise.all(L.slice(i,i+6).map(async f=>{const r=await fetch("data/st/"+f);if(!r.ok)throw new Error("HTTP "+r.status);await r.arrayBuffer()}));C.stk=APP_V;saveCfg()}catch(e){/* next time */}}
 setTimeout(stKeep,9000);
+$("atX_").innerHTML=atSide();$("atX_").setAttribute("aria-label",T("Back","رجوع"));$("atAa").innerHTML="Aa";$("atAa").setAttribute("aria-label",T("Text","الخط"));$("atBack").innerHTML=AIC.here+T("Back to the reading","إلى موضع القراءة");
+for(const[i,ic,n]of[["atPrev",AIC.prev,T("Previous ayah","الآية السابقة")],["atB10",AIC.b10,T("10 seconds back","١٠ ثوانٍ إلى الخلف")],["atF10",AIC.f10,T("10 seconds on","١٠ ثوانٍ إلى الأمام")],["atNext",AIC.next,T("Next ayah","الآية التالية")]]){$(i).innerHTML=ic;$(i).setAttribute("aria-label",n)}$("atSpd").setAttribute("aria-label",T("Speed","السرعة"));
 let bkArmed=false;function armBack(){if(IN_ART||bkArmed)return;try{history.pushState({mq:1},"");bkArmed=true}catch(e){}}
 addEventListener("popstate",()=>{bkArmed=false;const dr=$("drawer");
   if(!dr.classList.contains("hidden")){dr.classList.add("hidden");if(active&&active.P&&active.P.on)armBack();return}
-  const dl=[...document.querySelectorAll("dialog[open]")];if(dl.length){(dl.find(d=>d===stD&&dl.length===1)||dl.filter(d=>d!==stD).pop()||dl[0]).close();if(dl.length>1||fullEl()||active&&active.P&&active.P.on)armBack();return}
+  const dl=[...document.querySelectorAll("dialog[open]")];if(dl.length){(dl.find(d=>d===stD&&dl.length===1)||dl.filter(d=>d!==stD).pop()||dl[0]).close();if(dl.length>1||fullEl()||atOpenQ()||active&&active.P&&active.P.on)armBack();return}
   if(fullEl()){setFull(null);if(active&&active.P&&active.P.on)armBack();return}
+  if(atOpenQ()){atClose();if(active&&active.P&&active.P.on)armBack();return}
   if(active&&active.P&&active.P.on){armBack();toast(T("Still reciting — press your phone's Home button to keep listening in the background.","التلاوة مستمرة — اضغط زر الشاشة الرئيسية في هاتفك لتستمر في الخلفية."))}});
 $("openDrawer").onclick=openDrawer;$("closeDrawer").onclick=()=>$("drawer").classList.add("hidden");
 $("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").classList.add("hidden")};
@@ -2390,7 +2694,7 @@ async function recPress(){
   if(recOn()){recWait=true;clearTimeout(waitT);waitT=setTimeout(()=>{recWait=false},5000);mr.stop();return}      /* a second tap in the same moment does not start over */
   if(!CAN_MIC){$("capIn").click();return}
   if(recWait)return;recWait=true;clearTimeout(micT);
-  try{if(active)active.stop(false);refStop();
+  try{if(active)active.stop(false);refStop();atHush();AT.mini=false;atMini();
     if(!stream||!stream.getAudioTracks().some(t=>t.readyState==="live")){micOff();$("recState").textContent=T("Opening the microphone…","جارٍ فتح الميكروفون…");$("recState").className="recstate";
       try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}
       catch(e){recStat();const m=MIC_NO(e);toast(m);$("recState").textContent=m;$("recState").className="recstate chk";return}}
@@ -2459,7 +2763,7 @@ function applyHash(){const h=location.hash.slice(1);if(!h)return false;const q=n
     try{const t=await(await fetch("./index.html?u="+Date.now(),{cache:"no-store"})).text();const m=/const APP_V="([^"]+)"/.exec(t);
       if(!m||m[1]===APP_V)return;const k="maqrati-upd";let last={};try{last=JSON.parse(localStorage.getItem(k)||"{}")}catch(e){}
       if(last.v===m[1]&&Date.now()-last.t<6e5)return;
-      if(active&&active.P&&!A.paused||TP.on||document.querySelector("dialog[open]"))return;if(typeof mr!=="undefined"&&mr&&mr.state==="recording")return;if(ASRX.dl>=0||ASRX.cur)return;
+      if(active&&active.P&&!A.paused||TP.on||!A3.paused||AT.wait||document.querySelector("dialog[open]"))return;if(typeof mr!=="undefined"&&mr&&mr.state==="recording")return;if(ASRX.dl>=0||ASRX.cur)return;
       if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;try{localStorage.setItem(k,JSON.stringify({v:m[1],t:Date.now()}))}catch(e){}location.reload()}catch(e){}};
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)upd()});setTimeout(upd,4000);setInterval(upd,15*60*1000);
 })();

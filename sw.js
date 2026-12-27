@@ -3,10 +3,10 @@
    - Mushaf fonts: cached after first use (or downloaded all at once from the app).
    - Reciter audio downloaded for offline: kept in AUDIO cache under the original URL
      and served with byte ranges so the player can seek inside a surah file. */
-const V = "maqrati-v61", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio", ASR = "maqrati-asr", LIB = "maqrati-lib";   /* ASR: the recitation listener, kept across updates; LIB: the last answers of the open library */
+const V = "maqrati-v62", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio", ASR = "maqrati-asr", LIB = "maqrati-lib";   /* ASR: the recitation listener, kept across updates; LIB: the last answers of the open library */
 const SHELL = ["./", "./index.html", "./quran.json", "./mushaf.json", "./manifest.json", "./icon-192.png", "./icon-512.png",
   "./data/yasser_saudi.json", "./data/usama.json", "./data/bandar.json", "./data/husary_iza3a.json", "./data/qarafi.json", "./data/badr.json", "./data/mustafa.json", "./data/juhani.json", "./data/burhaji.json", "./data/talib.json", "./data/ayyub.json", "./data/yasser_haram.json", "./data/yasser_juz.json", "./data/bandar_haram.json", "./data/shaheen.json", "./data/tablawi.json", "./data/tablawi_mjw.json", "./data/tafsir.json",
-  "./data/mukhtasar7.json",
+  "./data/mukhtasar7.json", "./data/isharat.json",
   "./asr/worker.js", "./asr/core.js", "./asr/fb.bin"];
 
 self.addEventListener("install", e => {
@@ -86,7 +86,7 @@ async function audio(req) {
   return fetch(req);
 }
 
-/* The open library (api.quranpedia.net): what was opened before opens at once, also without internet. An answer is asked for again
+/* The open libraries (api.quranpedia.net, quranenc.com): what was opened before opens at once, also without internet. An answer is asked for again
    when it is older than a week; of the answers the last 600 are kept. */
 let libN = 0;
 async function library(req, e) {
@@ -115,7 +115,7 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(FONTS).then(x => x.put(r, c)); } return res; })));
     return;
   }
-  if (u.hostname === "api.quranpedia.net") { e.respondWith(library(r, e)); return; }
+  if (u.hostname === "api.quranpedia.net" || u.hostname === "quranenc.com") { e.respondWith(library(r, e)); return; }
   if (u.hostname === "mp3quran.net") {
     e.respondWith(fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(V).then(x => x.put(r, c)); } return res; })
       .catch(() => caches.match(r).then(m => m || Promise.reject(new Error("offline")))));
