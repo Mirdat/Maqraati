@@ -5,30 +5,32 @@ import collections, json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(__file__)); from ta_book import *
 HERE = os.path.dirname(os.path.abspath(__file__)); AT = os.path.join(HERE, "../data/at"); FILE = {"gharib": "muyassar"}; LEAD = -12
+IMLA = json.load(open(os.path.join(HERE, "../data/st/imla.json"), encoding="utf8"))["t"]
 JUMP, IN, OUT_, WASTE = 1.7, .6, 1.4, .55      # what it costs to go to another word, to leave the text, to come back to it, and a letter that belongs to none
 
 def shown(id, s, d):
-    """the words of a surah in the order in which they stand on the screen: [(block, the app's number of the word, its letters)]"""
+    """the words of a surah in the order in which they stand on the screen: [(block, the app's number of the word, its letters, (ayah, word) when it is of a recited piece)]"""
     o = []
     for bi, b in enumerate(blocks(id, s)):
         b["q"] = None; L = [x.translate(FOLD) for x in spoken(b)]; n = d["n"][bi]; at = n; Q = collections.defaultdict(list); assert len(L) == n, (id, s, bi)
         for k, pos, a, i0, i1 in d["q"]:
             if k != bi: continue
-            q = [w for w in QPC[s - 1][a - 1] if not w.startswith("#")]; q = [q[0] + q[1]] + q[2:] if (s, a) == (15, 7) else q
-            for i in range(i0, i1 + 1): Q[pos].append((bi, at + i - i0, said(q[i], s, a, i == 0).translate(FOLD)))
+            q = IMLA[s - 1][a - 1].split(" ")         # the everyday spelling has the long vowels that the mushaf writes above the line
+            for i in range(i0, i1 + 1): Q[pos].append((bi, at + i - i0, said(q[i], s, a, i == 0).translate(FOLD), (a, i)))
             at += i1 - i0 + 1
-        for i in range(n + 1): o += Q[i] + ([(bi, i, L[i])] if i < n else [])
+        for i in range(n + 1): o += Q[i] + ([(bi, i, L[i], None)] if i < n else [])
     return o
 
-def loops(x, C, far=None):
-    """the letters x laid on the words C (their letters), each word after the one before it or after a jump (far: what it costs more to go to a word): [(word, first letter, last letter, how many of its letters are heard)]"""
-    far = np.zeros(len(C)) if far is None else far; n = len(x); m = np.array([len(c) for c in C]); o = np.concatenate([[0], np.cumsum(m + 1)]); S = o[-1]; first, last = o[:-1], o[1:] - 1; seg = np.repeat(np.arange(len(C)), m + 1); k = np.arange(S) - first[seg]
+def loops(x, C, far=None, before=None):
+    """the letters x laid on the words C (their letters), each word after the one before it or after a jump (far: what it costs more to go to a word; before: for each word the ones it follows, or -1): [(word, first letter, last letter, how many of its letters are heard)]"""
+    far = np.zeros(len(C)) if far is None else far; before = [np.arange(-1, len(C) - 1)] if before is None else before; n = len(x); m = np.array([len(c) for c in C]); o = np.concatenate([[0], np.cumsum(m + 1)]); S = o[-1]; first, last = o[:-1], o[1:] - 1; seg = np.repeat(np.arange(len(C)), m + 1); k = np.arange(S) - first[seg]
     L = np.zeros(S, "<U1"); L[k > 0] = list("".join(C)); own = k > 0; big = seg * 2e3
-    X = np.full(S, np.inf); X[first] = far; G = 0.; P = np.zeros((n + 1, S), np.int8); J = np.zeros(n + 1, np.int32); GP = np.zeros(n + 1, np.int32)      # how each place was come to: 1 letter, 2 letter too many, 3 letter missing, 4 the word before, 5 a jump, 6 from outside
+    X = np.full(S, np.inf); X[first] = far; G = 0.; P = np.zeros((n + 1, S), np.int8); J = np.zeros(n + 1, np.int32); GP = np.zeros(n + 1, np.int32)      # how each place was come to: 1 letter, 2 letter too many, 3 letter missing, 5 a jump, 6 from outside, 7 and 8 the word before
     def close(X, G, i):
         def lack(X):                                  # letters of a word that are not heard
             y = np.minimum.accumulate(X - k - big) + k + big; z = y < X - 1e-6; X[z] = y[z]; P[i][z] = 3
-        lack(X); e = X[last]; j = int(np.argmin(e)); y = np.full(len(C), np.inf); y[1:] = e[:-1]; z = y < X[first] - 1e-6; X[first[z]] = y[z]; P[i][first[z]] = 4
+        lack(X); e = X[last]; j = int(np.argmin(e)); 
+        for q, B in enumerate(before): y = np.where(B < 0, np.inf, e[B]); z = y < X[first] - 1e-6; X[first[z]] = y[z]; P[i][first[z]] = 7 + q
         b, how = (e[j] + JUMP, 5) if e[j] + JUMP <= G + OUT_ else (G + OUT_, 6); z = b + far < X[first] - 1e-6; X[first[z]] = (b + far)[z]; P[i][first[z]] = how; J[i] = j
         lack(X); GP[i] = -1
         if e[j] + IN < G: G = e[j] + IN; GP[i] = j
@@ -48,7 +50,7 @@ def loops(x, C, far=None):
         p = P[i][s]
         if k[s] == 0:
             cur[4] = True
-            if p == 4: s = last[w - 1]
+            if p >= 7: s = last[before[p - 7][w]]
             elif p == 5: s = last[J[i]]
             elif p == 6: s = -1
             else: break
@@ -61,11 +63,11 @@ def loops(x, C, far=None):
         else: break
     return [c[:4] for c in reversed(O) if c[1] is not None]
 
-def runs(x, C, far=None):
+def runs(x, C, far=None, before=None):
     """the words found by loops() that can be trusted, in runs of words that follow each other"""
-    W = [w for w in loops(x, C, far) if w[3] >= .5 * len(C[w[0]])]; R = []
+    W = [w for w in loops(x, C, far, before) if w[3] >= .5 * len(C[w[0]])]; R = []; before = [np.arange(-1, len(C) - 1)] if before is None else before
     for w in W:
-        if R and R[-1][-1][0] == w[0] - 1 and w[1] - R[-1][-1][2] < 5: R[-1].append(w)
+        if R and any(B[w[0]] == R[-1][-1][0] for B in before) and w[1] - R[-1][-1][2] < 5: R[-1].append(w)
         else: R.append([w])
     o = []
     for r in R:
@@ -84,6 +86,18 @@ def around(O, Q, p, n):
         o.append(i)
     return o
 
+def follows(O, A):
+    """for every one of these words the one it follows: on the screen, and in the Quran (an ayah may stand in pieces, with what is said about each between them)"""
+    k = {q: i for i, q in enumerate(A) if q is not None}; at = collections.defaultdict(list); one, two = np.full(len(A), -1), np.full(len(A), -1); last = {}
+    for q, i in k.items():
+        if q - 1 in k: one[i] = k[q - 1]
+        if O[q][3]: at[O[q][3]].append(q); a, w = O[q][3]; last[a] = max(last.get(a, 0), w)
+    for q, i in k.items():
+        if not O[q][3]: continue
+        a, w = O[q][3]; v = at.get((a, w - 1)) if w else at.get((a - 1, last.get(a - 1, -1)))
+        if v: two[i] = k[min(v, key=lambda y: (y > q, abs(y - q)))]
+    return one, two
+
 def main(H, only):
     SRC_ = json.load(open(f"{HERE}/ta_src.json"))
     for id in only or ("saadi", "moyassar", "jalalayn", "gharib", "siraj"):
@@ -91,8 +105,8 @@ def main(H, only):
         for s in range(1, 115):
             f = f"{AT}/{id}/{s}.json"; d = json.load(open(f))
             if not d["g"]: continue
-            O = shown(id, s, d); at = {(b, w): i for i, (b, w, _) in enumerate(O)}; Q = collections.defaultdict(set); by = collections.defaultdict(list)
-            for i, (b, w, _) in enumerate(O):
+            O = shown(id, s, d); at = {(b, w): i for i, (b, w, *_) in enumerate(O)}; Q = collections.defaultdict(set); by = collections.defaultdict(list)
+            for i, (b, w, *_) in enumerate(O):
                 if w >= d["n"][b]: Q[b].add(i)
             for g, b, w, t, st, e in d["r"]:
                 for j in range(len(st) + 1): n = t + st[j] if j < len(st) else e; by[g].append((t, n, at[b, w + j])); t = n
@@ -113,8 +127,8 @@ def main(H, only):
                     if n0 - p1 < 80: new += W; continue
                     j0, j1 = np.searchsorted(tm, [p1 - 3, n0 - 3])
                     if j1 - j0 < 5: new += W; continue
-                    A = around(O, Q, p, n); C = [O[q][2] or "." if q is not None else "...." for q in A]; far = np.array([0 if q is not None and min(abs(q - p), abs(q - n)) <= 90 else .4 for q in A]); X = []; hit = 0
-                    for r in runs(h[j0:j1], C, far):
+                    A = around(O, Q, p, n); C = [O[q][2] or "." if q is not None else "...." for q in A]; far = np.array([0 if q is not None and min(abs(q - p), abs(q - n)) <= 90 else .4 for q in A]); X = []; hit = 0; before = follows(O, A)
+                    for r in runs(h[j0:j1], C, far, before):
                         # a word or two in another block, or one word far from the place, may be chance, and the page would jump there and back
                         q = [A[w] for w, *_ in r]; own = O[q[0]][0] in (O[p][0], O[n][0])
                         if not own and (len(r) < 3 or sum(x[3] for x in r) < 10) or len(r) == 1 and min(abs(q[0] - p), abs(q[0] - n)) > 12: continue
@@ -126,7 +140,7 @@ def main(H, only):
             for g in range(len(d["g"])):
                 last = None
                 for t, e, i in sorted(by[g]):
-                    b, w, _ = O[i]
+                    b, w = O[i][:2]
                     if last and last[:2] == (b, w - 1) and t - last[2] < 150: t = max(t, last[3]); R[-1][4].append(t - last[3]); R[-1][5] = max(e, t)
                     else: t = max(t, last[3]) if last else t; R.append([g, b, w, t, [], max(e, t)])
                     last = (b, w, e, t)
