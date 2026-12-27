@@ -6,7 +6,9 @@ QPC = json.load(open(os.path.join(os.path.dirname(__file__), "../data/qpc_words.
 SPLIT = re.compile(r"[\s{}﴿﴾]+"); RXA = re.compile(r"[\u0621-\u063f\u0641-\u064a\u0671-\u06d3\ufdf2\ufdfa-\ufdfd]")
 SRC = {"jalalayn": "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/ar-tafsir-al-jalalayn/%d.json",
        "gharib": "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/al-muyassar-fi-al-gharib/%d.json",
-       "siraj": "https://quranenc.com/api/v1/translation/sura/arabic_seraj/%d", "moyassar": "https://quranenc.com/api/v1/translation/sura/arabic_moyassar/%d", "saadi": "https://quranenc.com/api/v1/tafsir/sura/arabic_saadi/%d"}
+       "siraj": "https://quranenc.com/api/v1/translation/sura/arabic_seraj/%d", "moyassar": "https://quranenc.com/api/v1/translation/sura/arabic_moyassar/%d", "saadi": "https://quranenc.com/api/v1/tafsir/sura/arabic_saadi/%d", "saadi2": "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/ar-tafseer-al-saddi/%d.json"}
+# on Al 'Imran the author wrote twice, and the reader has the other wording. It stands in two open copies, each with mistakes of its own: for every piece [first ayah, last ayah, copy (0: SRC["saadi2"], 1: Quranpedia), paragraphs to leave out]
+PIECES = json.load(open(os.path.join(os.path.dirname(__file__), "../data/at/saadi_3.json")))
 
 def raw(id, s):
     f = f"{TX}/{id}/{s}.json"
@@ -20,6 +22,20 @@ def raw(id, s):
                 time.sleep(3 * (k + 1))
         open(f, "wb").write(b)
     j = json.load(open(f, encoding="utf8")); return j if isinstance(j, list) else j.get("ayahs") or j.get("result")
+
+def pedia():
+    """the pages of Quranpedia's copy that the pieces of Al 'Imran need"""
+    f = f"{TX}/pedia3.json"
+    if not os.path.exists(f):
+        import time, urllib.request
+        P = json.load(open(os.path.join(os.path.dirname(__file__), "../quran.json")))["p"][2]; Y = {}
+        for p in sorted({P[a - 1] for a, _, k, _ in PIECES if k}):
+            for q in (p, p + 1):
+                j = json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.quranpedia.net/v2/pages/{q}/ayahs?tafsirs=3", headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read()); time.sleep(.4)
+                for x in j["data"]:
+                    if x["key"].startswith("3:") and x.get("tafsirs"): Y[x["key"][2:]] = x["tafsirs"][0]["text"]
+        os.makedirs(TX, exist_ok=True); json.dump(Y, open(f, "w", encoding="utf8"), ensure_ascii=False)
+    return {int(a): t for a, t in json.load(open(f, encoding="utf8")).items()}
 
 def split(t): return [w for w in SPLIT.split(t) if RXA.search(w)]
 
@@ -38,6 +54,10 @@ def blocks(id, s):
             if x["translation"].strip(): one(int(x["aya"]), [[y.strip(), "w"] for y in x["translation"].split("\n") if y.strip()])
     elif id == "moyassar":
         for x in raw(id, s): a = int(x["aya"]); one(a, [[y.strip(), ""] for y in x["translation"].split("\n") if y.strip()], [a])
+    elif id == "saadi" and s == 3:
+        X = {x["ayah"]: x["text"] for x in raw("saadi2", 3)}; Y = pedia()
+        for a, z, k, skip in PIECES:
+            P = [y.strip() for y in re.sub(r"[\u200e\u200f\\]", "", (Y if k else X)[a]).split("\n") if split(y)][skip:]; one(a, [[y, ""] for y in P], None, z); B[-1]["g"] = [max(1, a - 2), min(n, z + 3)]
     elif id == "saadi":                       # the passages stand in the book before what is said about them; in the recording they are recited piece by piece where they are explained
         g = [0, 0]
         for x in raw(id, s):
@@ -199,6 +219,8 @@ class Book:
         self.id = id; self.B = [b for s in S for b in blocks(id, s)]; self.key = []; self.T, self.L = [], []; k = {}
         for bi, b in enumerate(self.B):
             k[b["s"]] = k.get(b["s"], -1) + 1; self.key.append((b["s"], k[b["s"]])); q = b["q"]; b["q"] = None
+            if id == "moyassar":                      # every ayah is recited before what is said about it, also where that is the same for a few of them
+                for i in range(len(QPC[b["s"] - 1][b["a"] - 1])): self.T.append((bi, "q", ((b["s"], b["a"]), i))); self.L.append(self.letters(b["a"], i, b["s"]))
             for i, l in enumerate(spoken(b)): self.T.append((bi, "t", i)); self.L.append(l.translate(FOLD))
         self.Z = {}
     def part(self, b0, b1): self.lim = (b0, b1); k = [i for i, x in enumerate(self.T) if b0 <= x[0] <= b1]; return [self.T[i] for i in k], [self.L[i] for i in k]
