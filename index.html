@@ -609,7 +609,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-27.10";
+const APP_V="2026-12-27.11";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna · Murattal","محمود علي البنا — مرتل")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -2179,7 +2179,7 @@ function atCur(i,jump){const D=AT.doc;if(!D||i<0)return;if(i!==AT.b){const o=AT.
     let a=b.a;for(let j=i;!a&&j<D.B.length;j++)a=D.B[j].a;a=a||N(AT.s);AT.a=a;atAyahs(AT.s,a);const p=atC().p[D.bk.id]={s:AT.s,a};if(A3.src&&!A3.paused){p.t=+atNow().toFixed(1);p.g=AT.gi}saveCfg();atLabel();if(AT.on)atMedia()}
   if(jump)atFollow(true)}
 function atLabel(){$("atPl").innerHTML=`<b>${T("Surah ","سورة ")}${esc(sName(AT.s))}</b> <span>· ${T("Ayah","الآية")} ${nAr(AT.a||1)}</span>`;$("atSpd").textContent=`${atC().sp||1}×`}
-const atNow=()=>A3.getAttribute("src")&&!A3.seeking&&AT.on?pos(A3):AT.t;
+const atNow=()=>A3.getAttribute("src")&&!A3.seeking&&!AT.wait&&AT.on?pos(A3):AT.t;      /* while a file is on its way: the place that was asked for */
 /* which word is read at a time: [block, word], or the block alone when nothing of the text is being said */
 function atAt(gi,t){const E=AT.doc.E[gi];let lo=0,hi=E.t.length-1,k=-1;while(lo<=hi){const m=lo+hi>>1;if(E.t[m]<=t){k=m;lo=m+1}else hi=m-1}
   if(k<0)return[E.b.length?Math.max(0,E.b[0]):0,-1];let b=E.b[k],w=E.w[k];if(b<0||t-E.t[k]>E.d[k])w=-1;for(let j=k;b<0&&j>=0;j--)b=E.b[j];return[Math.max(0,b),w]}
@@ -2200,12 +2200,14 @@ $("atBack").onclick=()=>{AT.follow=true;$("atBack").classList.add("hidden");atFo
 function atBar(){const D=AT.doc,r=$("atBar"),g=D&&D.G[AT.gi],x=g?Math.max(0,Math.min(D.len,g.off+AT.t-g.st)):0,L=D?D.len:0;r.max=Math.round(L*10)||1;r.value=Math.round(x*10);r.style.setProperty("--f",(L?x/L*100:0)+"%");$("atT0").textContent=hms(x);$("atT1").textContent=L?"−"+hms(L-x):"";
   const pl=!!A3.getAttribute("src")&&!A3.paused&&AT.on,k=(pl?1:0)+(AT.wait?2:0);if(AT.ic!==k){AT.ic=k;const b=$("atGo");b.innerHTML=pl||AT.wait?ICON.pause:ICON.play;b.classList.toggle("wt",AT.wait);b.setAttribute("aria-label",pl?T("Pause","إيقاف مؤقت"):T("Play","تشغيل"));atMini()}}
 /* part gi of the surah from second t on */
-async function atRun(gi,t,n0=0){const D=AT.doc,g=D&&D.G[gi];if(!g)return;const F=D.F[g.f],tok=++AT.run;if(active)active.stop(false);refStop();
+/* the server does not answer, or breaks off: again after a while, and a longer while */
+async function atFail(){const tok=AT.run;if(AT.bad===tok)return;AT.bad=tok;AT.miss=(AT.miss||0)+1;if(AT.miss<7&&navigator.onLine){AT.wait=true;atBar();await nap([800,2e3,4e3,7e3,11e3,15e3][AT.miss-1]);if(AT.run===tok)atRun(AT.gi,AT.t);return}
+  AT.miss=0;AT.wait=false;atSil(false);atBar();toast(navigator.onLine?T("The recording's server did not answer. Try again.","لم يُجب خادم التسجيل. حاول مرة أخرى."):T("Connect to the internet to listen.","اتصل بالإنترنت للاستماع."))}
+async function atRun(gi,t){const D=AT.doc,g=D&&D.G[gi];if(!g)return;const F=D.F[g.f],tok=++AT.run;if(active)active.stop(false);refStop();
   Object.assign(AT,{on:true,gi,t,wait:true,mini:true});atBar();const sp=atC().sp||1;A3._sp=sp;A3.defaultPlaybackRate=sp;
   if(A3.getAttribute("src")===F.u&&A3.error)A3.removeAttribute("src");if(A3.getAttribute("src")!==F.u){A3._rd=null;A3.src=F.u}      /* moved again before the file has answered: only the last place counts */
   if(A3.readyState<1)await new Promise(r=>{A3.addEventListener("loadedmetadata",r,{once:true});A3.addEventListener("error",r,{once:true})});if(AT.run!==tok)return;seekSeg(A3,F,t);if(!A3._hold)A3.playbackRate=sp;
-  try{await A3.play()}catch(e){if(AT.run!==tok||e.name==="AbortError")return;if(n0<2&&navigator.onLine){await nap(1200*(n0+1));if(AT.run===tok)atRun(gi,t,n0+1);return}
-    AT.wait=false;atSil(false);atBar();toast(navigator.onLine?T("The recording's server did not answer. Try again.","لم يُجب خادم التسجيل. حاول مرة أخرى."):T("Connect to the internet to listen.","اتصل بالإنترنت للاستماع."));return}
+  try{await A3.play()}catch(e){if(AT.run!==tok||e.name==="AbortError")return;if(A3.error||e.name==="NotSupportedError")return atFail();AT.wait=false;atSil(false);atBar();return}
   if(AT.run!==tok)return;atMedia();wake({P:{on:true},S:{}});armBack()}
 AT.run=0;
 /* silence, without forgetting the place */
@@ -2230,11 +2232,10 @@ A3.addEventListener("playing",()=>{AT.wait=false;atSil(false);AT.miss=0;atBar();
 A3.addEventListener("waiting",()=>{if(AT.on&&!A3.paused){AT.wait=true;atBar()}});
 A3.addEventListener("pause",()=>{if(AT.run&&!A3.ended){atBar();msState(false);wakeSoon();const p=atC().p[AT.bk&&AT.bk.id];if(p&&AT.on&&AT.doc){p.t=+atNow().toFixed(1);p.g=AT.gi;saveCfg()}}});
 A3.addEventListener("ended",()=>{if(AT.on){if(AT.gi+1<AT.doc.G.length||AT.s<114)atSil(true);atNext(true)}});
-A3.addEventListener("timeupdate",()=>{if(!AT.doc||!AT.on||A3.seeking)return;if(document.hidden)atTick();const g=AT.doc.G[AT.gi],t=pos(A3);if(!g)return;if(t>g.en-90&&AT.gi===AT.doc.G.length-1&&AT.s<114&&AT.pre!==AT.doc){AT.pre=AT.doc;atDoc(AT.bk,AT.s+1).catch(()=>{})}      /* the next surah's text is there before it is needed */
+A3.addEventListener("timeupdate",()=>{if(!AT.doc||!AT.on||AT.wait||A3.seeking)return;if(document.hidden)atTick();const g=AT.doc.G[AT.gi],t=pos(A3);if(!g)return;if(t>g.en-90&&AT.gi===AT.doc.G.length-1&&AT.s<114&&AT.pre!==AT.doc){AT.pre=AT.doc;atDoc(AT.bk,AT.s+1).catch(()=>{})}      /* the next surah's text is there before it is needed */
   if(t>=g.en-.1&&!A3.paused){if(AT.gi+1<AT.doc.G.length&&AT.doc.G[AT.gi+1].f!==g.f)return atNext(true);atOver()}
   const n=Date.now();if(n-(AT.sv||0)>5000){AT.sv=n;const p=atC().p[AT.bk.id];if(p){p.t=+t.toFixed(1);p.g=AT.gi;saveCfg()}}});
-A3.addEventListener("error",async()=>{if(!AT.on||!AT.doc||!A3.getAttribute("src"))return;AT.miss=(AT.miss||0)+1;const tok=AT.run;if(AT.miss<4&&navigator.onLine){AT.wait=true;atBar();await nap(1500*AT.miss);if(AT.run===tok)atRun(AT.gi,AT.t);return}
-  AT.wait=false;atSil(false);atBar();toast(navigator.onLine?T("The recording's server did not answer. Try again.","لم يُجب خادم التسجيل. حاول مرة أخرى."):T("Connect to the internet to listen.","اتصل بالإنترنت للاستماع."))});
+A3.addEventListener("error",()=>{if(AT.on&&AT.doc&&A3.getAttribute("src"))atFail()});
 /* whoever else begins to sound, the tafsir is silent, and the other way round */
 [AA,AV,A2].forEach(e=>e.addEventListener("play",()=>{if(!A3.paused||AT.wait){AT.t=atNow();atHush();atBar()}AT.mini=false;atMini()}));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&AT.on&&!A3.paused){atLoop();wake({P:{on:true},S:{}});if(AT.follow&&atOpenQ())setTimeout(()=>atFollow(false),120)}});
