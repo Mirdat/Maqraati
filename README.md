@@ -17,6 +17,8 @@ A link can open a place in the Tafsir tab: `#2:255` (an ayah), `#2:255:7` (its s
 | `data/st/surah.json` ayah counts of the six schools | [quran-ws/qiraat-ayah-map](https://github.com/quran-ws/qiraat-ayah-map) | CC BY 4.0 |
 | `data/st/surah.json` roots that stand in one surah only | [Quranic Arabic Corpus](https://corpus.quran.com) (Kais Dukes), as corrected in [mustafa0x/quran-morphology](https://github.com/mustafa0x/quran-morphology) | GNU GPL |
 | Syntax of the words | [Quranic Treebank](https://github.com/NoorBayan/Quranic) (NoorBayan) | MIT |
+| `data/themes.json` subjects of the page, first division | [al-Unwan](https://github.com/ashamsITQAN/unwan) by Ahmad Mahmoud Shams, after the thesis of Dr. Muna As-Suwailimi; most titles are proposals awaiting scholarly review, and are shown as such | its own conditions: kept up to date, proposals marked |
+| `data/themes.json` subjects of the page, second division | «At-Tafsir al-Mawdu'i lil-Hafiz al-Mutqin» (Dar Ghar Hira, Damascus), as transcribed in [meibassam/Quran-Data-JSON](https://github.com/meibassam/Quran-Data-JSON); its titles are read from there, not copied here | |
 | Mushaf fonts (QCF4, black and coloured) | King Fahd Glorious Quran Printing Complex; the coloured ones from the font server of the Quran Foundation | |
 | Recitations of single words | Quran.com | |
 

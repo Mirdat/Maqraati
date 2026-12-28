@@ -137,6 +137,22 @@ html[data-lang=ar] [data-r="rec"],html[data-lang=ar] [data-r="rec2"]{font-family
 .sname{display:block;text-align:center;font-family:Amiri,serif;font-weight:700;font-size:.7em;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:10px;margin:8px 10% 2px;padding:2px}
 .fs{display:inline-flex;gap:6px;direction:ltr}
 .fs button svg{width:18px;height:18px;display:block;margin:auto}.sess .xf,.sess.full .fs [data-full],.sess.full .x:not(.xf){display:none}.sess.full .xf{display:grid;color:var(--ink)}
+/* ---------- the subjects of the page (التفصيل الموضوعي): one in a band of colour, the next on the plain page ---------- */
+:root{--tmc:color-mix(in srgb,var(--pri) 11%,transparent)}
+@supports (color:oklch(from red l c h/.5)){:root{--tmc:light-dark(oklch(from var(--pri) .64 .14 h/.2),oklch(.74 .09 262/.2))}:root[data-skin=black]{--tmc:oklch(.74 .07 262/.2)}}
+.sess.full .mqp.tm .ln{flex:1 1 auto;align-items:center}
+.verse.page .v.tmA{background:var(--tmc)}
+.tml{margin:10px 0 2px;border-top:1px solid var(--line);padding-top:6px;text-align:start}.sess.full .tml{display:none}
+.tmr{display:grid;grid-template-columns:18px minmax(0,1fr) 40px;align-items:center;gap:11px;padding:7px 4px;border-radius:12px}
+.tmr>i{width:18px;height:30px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(var(--tmc),var(--tmc)),var(--card)}.tmr>i.b{background:var(--card)}
+.tmr b{display:block;font-weight:600;font-size:15.5px;line-height:1.4}.tmr b[lang=ar]{font-family:Amiri,serif;font-size:18px;font-weight:700;line-height:1.5;direction:rtl;text-align:start}html[data-lang=en] .tmr b[lang=ar]{text-align:left;unicode-bidi:plaintext}
+.tmr small{display:block;color:var(--mute);font-size:12.5px;line-height:1.45}html[data-lang=ar] .tmr small{font-size:14px}
+.tmr.on{background:color-mix(in srgb,var(--hi) 42%,transparent)}
+.tmr button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);color:var(--gold)}.tmr button svg{width:20px;height:20px}
+.tmf{display:block;width:100%;min-height:40px;padding:6px 4px 2px;text-align:start;color:var(--mute);font-size:12.5px;line-height:1.5}html[data-lang=ar] .tmf{font-size:14px}.tmf u{color:var(--gold);text-decoration:none;font-weight:600}
+.tmo{display:block;width:100%;text-align:start;padding:12px 14px;margin:0 0 10px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}.tmo[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.tmo b{display:block;font-size:16px;font-weight:600}html[data-lang=ar] .tmo b{font-family:Amiri,serif;font-size:19px;font-weight:700}.tmo small{display:block;margin-top:3px;color:var(--mute);font-size:13px;line-height:1.5}html[data-lang=ar] .tmo small{font-size:14.5px}
+[data-player=voice] .tmr{grid-template-columns:18px minmax(0,1fr)}[data-player=voice] .tmr button{display:none}
+html[data-lang=ar] .sess .opt [data-t=wake]{grid-column:1/-1}
 /* the page alone on the whole screen, with a small player under it */
 html.full{overflow:hidden}
 .sess.full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--card);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -219,6 +235,7 @@ html[data-tf=amiri]{--tf:Amiri,serif;--tk:1.06;--tl:1.8}html[data-tf=naskh]{--tf
     <div class="sess" id="tfSess"><div class="mushaf" id="tfMushaf"><div class="in">
       <div class="meta"><span id="tfInfo"></span><button type="button" class="x xf" data-full aria-label="Leave full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><span class="ar" id="tfName"></span></div>
       <div class="verse" id="tfVerse"></div>
+      <div class="tml" hidden></div>
     </div></div></div>
     <div class="card tfcard">
       <div class="tfrow">
@@ -582,6 +599,7 @@ html.full .stplay{z-index:65;bottom:calc(16px + env(safe-area-inset-bottom))}
     <p><span class="L-en">Tafsirs, translations, i'rab, readings, topics, reflections:</span><span class="L-ar">التفاسير والترجمات والإعراب والقراءات والموضوعات والوقفات:</span> <a href="https://quranpedia.net" target="_blank" rel="noopener">quranpedia.net</a>, <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a>.</p>
     <p><span class="L-en">Al-Mukhtasar: Tafsir Center for Quranic Studies, through</span><span class="L-ar">المختصر: مركز تفسير للدراسات القرآنية، من</span> <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">Tarteel QUL</a>.</p>
     <p><span class="L-en">Audio tafsirs, the sound:</span><span class="L-ar">أصوات التفاسير:</span> archive.org (<a href="https://archive.org/details/Tafsir_al-Jalalayn_Amro_Elbosaty" target="_blank" rel="noopener"><span class="L-en">Al-Jalalayn</span><span class="L-ar">الجلالين</span></a>, <a href="https://archive.org/details/Tafseer_Al-Saadi_mp3" target="_blank" rel="noopener"><span class="L-en">As-Sa'di</span><span class="L-ar">السعدي</span></a>, <a href="https://archive.org/details/002_20200606_202xxxxxxxxx" target="_blank" rel="noopener"><span class="L-en">Al-Muyassar</span><span class="L-ar">الميسر</span></a>, <a href="https://archive.org/details/lite_20190707" target="_blank" rel="noopener"><span class="L-en">As-Siraj</span><span class="L-ar">السراج</span></a>, <a href="https://archive.org/details/Muysar_fi_Gharib_Al-Quran" target="_blank" rel="noopener"><span class="L-en">Al-Muyassar fi al-Gharib</span><span class="L-ar">الميسر في الغريب</span></a>). <span class="L-en">Their text:</span><span class="L-ar">ونصوصها:</span> <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a>, <a href="https://github.com/spa5k/tafsir_api" target="_blank" rel="noopener">tafsir_api</a>, <a href="https://github.com/HsnSaboor/quran-api-toon" target="_blank" rel="noopener">quran-api-toon</a>.</p>
+    <p><span class="L-en">Subjects of the page: «At-Tafsir al-Mawdu'i lil-Hafiz al-Mutqin» (Dar Ghar Hira, Damascus; transcribed by meibassam), and «Subjects of the Quran» by Dr. Muna As-Suwailimi, prepared by Ahmad Mahmoud Shams (al-Unwan).</span><span class="L-ar">التفصيل الموضوعي: «التفسير الموضوعي للحافظ المتقن» (دار غار حراء بدمشق، نقله meibassam)، و«الموضوعات القرآنية» للدكتورة منى السويلمي، إعداد أحمد محمود شمس (العنوان).</span></p>
     <p><span class="L-en">Book covers and lesson pictures: shown from archive.org, DeenSquare and YouTube; they belong to their publishers.</span><span class="L-ar">صور أغلفة الكتب والدروس معروضة من archive.org وDeenSquare وYouTube، وحقوقها لأصحابها.</span></p>
     <p><span class="L-en">Tajweed rulings, everyday spelling, ayah counts:</span><span class="L-ar">أحكام التجويد والرسم الإملائي وعد الآي:</span> <a href="https://github.com/quran-ws" target="_blank" rel="noopener">quran.ws</a> (CC BY 4.0). <span class="L-en">Morphology and roots:</span><span class="L-ar">التصريف والجذور:</span> <a href="https://corpus.quran.com" target="_blank" rel="noopener">Quranic Arabic Corpus</a> (GNU GPL).</p>
     <p><span class="L-en">Mushaf letters: King Fahd Glorious Quran Printing Complex; the coloured ones through the Quran Foundation (Quran.com).</span><span class="L-ar">خطوط المصحف: مجمع الملك فهد لطباعة المصحف الشريف، والملوّنة عبر مؤسسة القرآن (Quran.com).</span></p>
@@ -617,7 +635,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-27.17";
+const APP_V="2026-12-28.1";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna · Murattal","محمود علي البنا — مرتل")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -825,6 +843,7 @@ function ayahGlyphs(s,a){const g=gid(s,a),p=Q.p[s-1][a-1],out=[];
   return out}
 const uthmani=(s,a,g)=>`<span class="q">${Q.t[s-1][a-1].split(/\s+/).map(t=>/[\u0621-\u064A]/.test(t)?`<span class="w"${g?` data-g="${g}"`:""}>${esc(t)}</span>`:esc(t)).join(" ")} <span class="end">\u06DD${arN(a)}</span></span>`;
 async function renderAyah(el,s,a,z){      /* z: with the ayahs up to z, which the reciter joins to it */
+  const tl=el.parentElement&&el.parentElement.querySelector(".tml");if(tl)tl.hidden=true;
   const L=[];for(let i=a;i<=(z||a);i++)L.push(i);const tag=i=>z?gid(s,i):0;
   const tok=el._tok=(el._tok||0)+1,parts=L.flatMap(i=>ayahGlyphs(s,i).map(x=>({...x,g:tag(i)}))),fs=[...new Set(parts.map(x=>x.f))];
   if(!parts.length||!fs.every(f=>fontOK[f])){el.className="verse";el.innerHTML=L.map(i=>uthmani(s,i,tag(i))).join(" ")}
@@ -836,7 +855,7 @@ async function renderAyah(el,s,a,z){      /* z: with the ayahs up to z, which th
 async function renderPage(el,p,cur,to){      /* cur..to: the ayah, or the joined ayahs, being read */
   const on=g=>g>=cur&&g<=(to||cur);
   const pg=Q.m[p-1],f=fname(pg.f),tok=el._tok=(el._tok||0)+1;
-  const plain=()=>{el.className="verse page q";el.innerHTML=PAGES[p].map(x=>{const g=gid(x.s,x.a);return `<span class="v${on(g)?" cur":""}" data-g="${g}">${Q.t[x.s-1][x.a-1].split(/\s+/).map(t=>/[\u0621-\u064A]/.test(t)?`<span class="w" data-g="${g}">${esc(t)}</span>`:esc(t)).join(" ")} <span class="end">\u06DD${arN(x.a)}</span></span> `}).join("")};
+  const plain=()=>{const tl=el.parentElement&&el.parentElement.querySelector(".tml");if(tl)tl.hidden=true;el.className="verse page q";el.innerHTML=PAGES[p].map(x=>{const g=gid(x.s,x.a);return `<span class="v${on(g)?" cur":""}${TMD&&tmOn()&&tmAt(g)[2]?" tmA":""}" data-g="${g}">${Q.t[x.s-1][x.a-1].split(/\s+/).map(t=>/[\u0621-\u064A]/.test(t)?`<span class="w" data-g="${g}">${esc(t)}</span>`:esc(t)).join(" ")} <span class="end">\u06DD${arN(x.a)}</span></span> `}).join("")};
   if(!fontOK[f])plain();
   const ok=(await Promise.all([qfont(f),qfont("QCF4_QBSML"),qfont("QCF4_Hafs_01")]))[0];
   if(el._tok!==tok||!ok)return;
@@ -853,8 +872,54 @@ const pageRO=new ResizeObserver(l=>l.forEach(({target:el})=>{if(el.classList.con
 function fitPage(el){pageRO.observe(el);const W=el.clientWidth;if(!W){el._fw=0;return}
   const was=el.style.fontSize;el.style.fontSize="30px";el.classList.add("measure");
   let w=0;el.querySelectorAll(".ln:not(.hd)").forEach(l=>w=Math.max(w,l.scrollWidth));el.classList.remove("measure");
-  el._fw=w?W:0;el.style.fontSize=w?Math.min(40,30*W/w*.985)*Math.min(1,C.qs||1)+"px":was}
+  el._fw=w?W:0;el.style.fontSize=w?Math.min(40,30*W/w*.985)*Math.min(1,C.qs||1)+"px":was;tmPaint(el)}
 addEventListener("resize",()=>document.querySelectorAll(".mqp").forEach(fitPage));
+
+/* ---------- the subjects of the page (التفصيل الموضوعي): the ayahs of one subject stand in a band of their own. C.tm: {off, src: "b"}
+   data/themes.json holds two divisions (scripts/themes.py): u, after a thesis; b, printed in a book, whose wording comes from the open library ---------- */
+const TM_B="https://cdn.jsdelivr.net/gh/meibassam/Quran-Data-JSON@dbb21dbb5c9cf0ceeb3a728590ac70dc249ed9cd/topical-division/topics.json",TM_U="https://cdn.jsdelivr.net/gh/ashamsITQAN/unwan@main/",
+  TM_N={b:["Subjects of «At-Tafsir al-Mawdu'i lil-Hafiz al-Mutqin»","التفسير الموضوعي للحافظ المتقن"],u:["«Subjects of the Quran», after Dr. Muna As-Suwailimi","الموضوعات القرآنية، د. منى السويلمي"]};
+const tmOn=()=>!(C.tm&&C.tm.off),tmSrc=()=>C.tm&&C.tm.src==="b"?"b":"u";
+let TMD=null,tmP=null,tmT=null,tmTP=null,tmTry=0;const tmM={};
+const tmLoad=()=>tmP=tmP||fetch("data/themes.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TMD=d;try{const x=JSON.parse(localStorage.getItem("maqrati-unwan")||"null");if(x&&x.s&&x.s.length===114&&x.v.localeCompare(d.u.v,"en",{numeric:true})>0)d.u=x}catch(e){}tmAll();setTimeout(tmFresh,6e3);return d}).catch(()=>{tmP=null});
+/* the wording of the book: from the library, kept by the service worker */
+const tmTitles=()=>{if(tmT||tmTP||IN_ART||!navigator.onLine&&tmTry>1||Date.now()-tmTry<3e4)return;tmTry=Date.now();tmTP=fetch(TM_B).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{tmT=d.surahs.map(s=>s.topics.map(t=>t.topic));tmAll()}).catch(()=>{}).finally(()=>tmTP=null)};
+/* once a day: is there a newer version of the second division? */
+async function tmFresh(){if(IN_ART||tmSrc()!=="u"||!navigator.onLine||Date.now()-((C.tm||{}).day||0)<864e5)return;
+  try{const v=(await(await fetch(TM_U+"version.json")).json()).version;C.tm.day=Date.now();saveCfg();if(!(v.localeCompare(TMD.u.v,"en",{numeric:true})>0))return;
+    const d=await(await fetch(TM_U+"data/unwan.json")).json(),s=Array.from({length:114},()=>[]);if(d.version!==v||d.topics.length<800)return;
+    for(const t of d.topics){if(!(t.from>=1&&t.to>=t.from&&t.to<=N(t.surah)))return;s[t.surah-1].push([t.from,t.to,String(t.title),t.status==="original"?0:1])}s.forEach(l=>l.sort((x,y)=>x[0]-y[0]));
+    TMD.u={v,s};delete tmM.u;try{localStorage.setItem("maqrati-unwan",JSON.stringify(TMD.u))}catch(e){}tmAll()}catch(e){}}
+/* for every ayah of a surah: [its subject, the band: 1 in colour, 0 plain]. Ayahs outside every subject (some opening letters) make a run of their own, without a name */
+function tmOf(s){const k=tmSrc(),M=tmM[k]=tmM[k]||{};if(M[s])return M[s];const L=TMD[k].s[s-1],n=N(s),I=Array(n+1).fill(-1),o=[];
+  for(const sub of[0,1])L.forEach((t,i)=>{if((k==="b"&&t[3]?1:0)===sub)for(let a=t[0];a<=t[1];a++)I[a]=i});
+  for(let a=1,r=I[1]<0?1:0;a<=n;a++){if(a>1&&I[a]!==I[a-1])r++;o[a]=[I[a],r%2?0:1]}return M[s]=o}
+const tmAt=g=>{const[s,a]=G2SA[g];return[s,...tmOf(s)[a]]};
+function tmPaint(el){const box=el.parentElement&&el.parentElement.querySelector(".tml"),L=[...el.querySelectorAll(".ln:not(.hd):not(.bs)")],on=tmOn()&&L.length>0;
+  if(on&&!TMD){tmLoad();return}el.classList.toggle("tm",on);if(!on){L.forEach(l=>l.style.background="");if(box)box.hidden=true;return}
+  for(const l of L){const W=[...l.children].filter(w=>w.dataset.g),R=l.getBoundingClientRect();if(!R.width||!W.length)continue;const st=[];let was=null,from=0;
+    const pc=x=>Math.max(0,Math.min(100,(R.right-x)/R.width*100)).toFixed(2)+"%",put=(b,x,y)=>st.push(`${b?"var(--tmc)":"transparent"} ${x} ${y}`);
+    W.forEach((w,i)=>{const b=tmAt(+w.dataset.g)[2];if(was!==null&&b!==was){const x=pc((W[i-1].getBoundingClientRect().left+w.getBoundingClientRect().right)/2);put(was,from,x);from=x}was=b});put(was,from,"100%");
+    l.style.background=st.length>1?`linear-gradient(to left,${st.join(",")})`:was?"var(--tmc)":"none"}
+  if(box)tmList(el,box)}
+/* the names of the subjects, under the page */
+function tmList(el,box){const k=tmSrc(),T0=[],seen=new Set();for(const w of el.querySelectorAll(".w[data-g]")){const[s,i,b]=tmAt(+w.dataset.g),x=s+":"+i;if(i>=0&&!seen.has(x)){seen.add(x);T0.push([s,i,b])}}
+  const cur=el.querySelector(".w.cur"),c=cur?tmAt(+cur.dataset.g).slice(0,2).join(":"):"";if(k==="b")tmTitles();
+  const key=[k,[...seen],LANG,!!tmT,TMD.u.v].join("|"),many=new Set(T0.map(x=>x[0])).size>1;box.hidden=!T0.length;
+  if(box.dataset.k!==key){box.dataset.k=key;box.innerHTML=T0.map(([s,i,b])=>{const t=TMD[k].s[s-1][i],kd=k==="b"?TMD.b.k[t[2]]:null,ti=k==="u"?t[2]:tmT&&tmT[s-1][i],r=t[0]===t[1]?T("Ayah ","الآية ")+nAr(t[0]):T("Ayahs ","الآيات ")+`<bdi>${nAr(t[0])}–${nAr(t[1])}</bdi>`;
+      return `<div class="tmr" data-x="${s}:${i}"><i${b?"":' class="b"'}></i><span>${ti?`<b lang="ar">${esc(ti)}</b>`:`<b>${esc(T(kd[1],kd[0]))}</b>`}<small>${many?esc(sName(s))+" · ":""}${r}${kd?ti?" · "+esc(T(kd[1],kd[0])):"":t[3]?" · "+T("proposed title","عنوان مقترح"):""}</small></span><button type="button" data-tmp="${s}:${t[0]}:${t[1]}" aria-label="${T("Listen to this passage","استماع إلى هذا المقطع")}">${SI.play}</button></div>`}).join("")
+      +`<button type="button" class="tmf" data-tms>${esc(T(...TM_N[k]))}${k==="u"?T(" · the titles are proposals awaiting scholarly review"," · العناوين مقترحة تنتظر المراجعة العلمية"):""} · <u>${T("Change","تغيير")}</u></button>`}
+  box.querySelectorAll(".tmr").forEach(r=>r.classList.toggle("on",r.dataset.x===c))}
+const tmAll=()=>document.querySelectorAll(".mqp").forEach(el=>{if(el.clientWidth)tmPaint(el);else el._fw=0});
+const tmSync=()=>{for(const p of Object.values(players))if(p&&p.el)p.el.querySelectorAll("[data-tmt]").forEach(b=>b.setAttribute("aria-pressed",tmOn()&&!!p.S.page))};
+function tmSet(o){C.tm=Object.assign(C.tm||{},o);saveCfg();tmAll();tmSync();if(o.src==="u"&&TMD)tmFresh()}
+function tmSheet(){const d=stFull(T("Subjects of the page","التفصيل الموضوعي"));d.classList.remove("tall");const ls=d.querySelector(".ls");
+  const draw=()=>{ls.innerHTML=`<button type="button" class="swi" role="switch" aria-checked="${tmOn()}" data-tm><span>${T("Bands for the subjects of the ayahs","تلوين الآيات على حسب الموضوع")}</span><i></i></button><div class="gr" style="padding:4px 6px 6px">${T("The division","التقسيم")}</div>`
+      +[["u",T("From a doctoral thesis: 962 subjects. The titles, prepared by Ahmad Mahmoud Shams, are mostly proposed by AI and await scholarly review","من رسالة دكتوراه: ٩٦٢ موضوعًا. والعناوين من إعداد أحمد محمود شمس، وأكثرها مقترح آليًّا ينتظر المراجعة العلمية")],["b",T("Dar Ghar Hira, Damascus: 1,231 subjects, in the words of the book","دار غار حراء بدمشق: ١٢٣١ موضوعًا، والعناوين من الكتاب")]].map(([k,p])=>`<button type="button" class="tmo" data-src="${k}" aria-pressed="${k===tmSrc()}"><b>${esc(T(...TM_N[k]))}</b><small>${p}</small></button>`).join("")};draw();
+  ls.onclick=e=>{const b=e.target.closest("[data-src]");if(b)tmSet({src:b.dataset.src});else if(e.target.closest("[data-tm]"))tmSet({off:tmOn()?1:0});else return;draw()}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-tmp],[data-tms]");if(!b)return;if("tms"in b.dataset)return tmSheet();const[s,a,z]=b.dataset.tmp.split(":").map(Number);
+  if(b.closest("#t-tafsir"))return tpPlay(Array.from({length:z-a+1},(_,i)=>({s,a:a+i})));
+  const p=players.listen;if(p.P)p.stop(true);Object.assign(C.listen,{mode:"surah",surah:s,from:a,to:z});saveCfg();p.render();p.start()});
 
 /* all recordings of one reciter stand together: the plain name first, then the others in their order */
 const imamOf=n=>String(n).split(/\s+[—·–-]\s+|\s*\(/)[0].replace(/^(الشيخ|محمود(?= الحصري))\s+/,"").trim();
@@ -1051,6 +1116,7 @@ class Player{
       <div class="mushaf"><div class="in">
         <div class="meta"><span data-r="pinfo"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button><button data-full aria-label="Full screen"><svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></span><span class="ar" data-r="sname"></span></div>
         <div class="verse" data-r="verse"></div>
+        <div class="tml" hidden></div>
         <div class="jnt" data-r="jnt" hidden></div>
         <div class="tr" data-r="tr"></div>
       </div></div>
@@ -1059,6 +1125,7 @@ class Player{
         ${this.fixed?"":`<label class="tg rec2" data-r="rec2b"><span><span class="L-en">Reciter</span><span class="L-ar">القارئ</span></span><span class="sel"><select data-r="rec2" aria-label="Reciter"></select></span></label>`}
         <div class="tg"><span><span class="L-en">Speed</span><span class="L-ar">السرعة</span></span><span class="spd"><button data-r="s-" aria-label="Slower">−</button><span data-r="spd"></span><button data-r="s+" aria-label="Faster">+</button></span></div>
         <button class="tg" data-t="page"><span><span class="L-en">Page view</span><span class="L-ar">عرض الصفحة</span></span><span class="sw"></span></button>
+        <button class="tg" data-tmt><span><span class="L-en">Subjects of the page</span><span class="L-ar">التفصيل الموضوعي</span></span><span class="sw"></span></button>
         <button class="tg L-en" data-t="tr"><span><span class="L-en">Translation</span><span class="L-ar">الترجمة</span></span><span class="sw"></span></button>
         <button class="tg" data-t="next"><span><span class="L-en">Next surah</span><span class="L-ar">السورة التالية</span></span><span class="sw"></span></button>
         <button class="tg" data-t="wake"><span><span class="L-en">Keep screen on</span><span class="L-ar">إبقاء الشاشة مضاءة</span></span><span class="sw"></span></button>
@@ -1087,6 +1154,7 @@ class Player{
     this.$("s-").onclick=()=>this.speed(-.05);this.$("s+").onclick=()=>this.speed(.05);
     this.el.querySelectorAll("[data-inf]").forEach(b=>b.onclick=()=>{const k=b.dataset.inf,S=this.S;if(S[k]===0){S[k]=S["_"+k]||1}else{S["_"+k]=S[k];S[k]=0}saveCfg();this.render();if(this.P)this.chips()});
     this.el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const k=b.dataset.t;this.S[k]=!this.S[k];saveCfg();this.render();if(k==="mt"&&this.S.mt){this.S.cumul=false;if(!this.S.pause)this.S.pause=1;saveCfg();this.render()}else if(k==="cumul"&&this.S.cumul){this.S.mt=false;saveCfg();this.render()}if(k==="wake"){wake(active===this?this:null);return}if(this.P)this.show()});
+    this.el.querySelectorAll("[data-tmt]").forEach(b=>b.onclick=()=>{const on=!(tmOn()&&this.S.page);tmSet({off:on?0:1});if(on&&!this.S.page){this.S.page=true;saveCfg()}this.render();if(this.P)this.show()});
     this.$("copy").onclick=()=>{if(!this.P)return;const x=this.P.list[this.P.i],{s,a}=x,L=Array.from({length:ayN(x)},(_,i)=>a+i);navigator.clipboard.writeText(`${L.map(i=>`${Q.t[s-1][i-1]} ﴿${arN(i)}﴾`).join(" ")}\n${L.map(i=>Q.e[s-1][i-1]).join(" ")}\n(${Q.s[s-1][1]} ${s}:${ayNo(x)})`).then(()=>toast(T("Copied","تم النسخ")),()=>toast(T("Couldn't copy","تعذّر النسخ")))};
     if(!this.fixed)this.$("capt").onclick=e=>{const b=e.target.closest(".cw"),H=this.cp,g=this.seg;if(!b||!H||!g||!this.P||this.P.gap)return;const w=+b.dataset.i,x=H.t[H.map?H.map.indexOf(w):w];if(x===undefined)return;     /* touch a word to hear from there */
       if(g.j)g.hop=x>=g.j[1]-.3&&x<=g.en+.3?1:0;seekSeg(A,g,x-.06);if(A.paused)A.play().catch(()=>{})};
@@ -1107,7 +1175,7 @@ class Player{
     ["surah","page","juz"].forEach(m=>this.$("m-"+m).classList.toggle("hidden",S.mode!==m));
     this.$("surah").value=S.surah;
     this.el.querySelectorAll(".step").forEach(st=>{st.querySelector("input").value=fmt(st.dataset.k,S[st.dataset.k])});
-    this.el.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",!!S[b.dataset.t]));
+    this.el.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",!!S[b.dataset.t]));this.el.querySelectorAll("[data-tmt]").forEach(b=>b.setAttribute("aria-pressed",tmOn()&&!!S.page));
     this.$("mtby").hidden=this.$("mtn").hidden=!S.mt;this.$("pn").hidden=!!S.mt;const by=S.mtBy==="ayah"?"ayah":"rep";
     this.$("mtby").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.by===by));
     this.$("mtn").textContent=by==="rep"?T("The reciter doesn't go back. After each reading, the pause is as long as everything read since the first ayah, repeats included, × Pause (0.5×, 1× …).","لا يعيد القارئ ما سبق. بعد كل قراءة مهلة بطول كل ما قُرئ من أول المقطع، والتكرار محسوب، × المهلة (0.5×، 1× …)."):T("The reciter doesn't go back. After each reading, the pause is as long as the ayahs from the first up to this one, each counted once, × Pause (0.5×, 1× …).","لا يعيد القارئ ما سبق. بعد كل قراءة مهلة بطول الآيات من الأولى إلى هذه، كل آية مرة واحدة، × المهلة (0.5×، 1× …).");
@@ -1979,7 +2047,7 @@ const skinSet=(k,D=document.documentElement)=>{const dark=k==="night"||k==="blac
 function skinBar(){const m=document.querySelector('meta[name="theme-color"]');if(m&&!fullEl())m.content=C.skin&&C.skin!=="paper"?getComputedStyle(document.querySelector(".bar")).backgroundColor:"#1c2b4b"}
 function tfColours(){const d=stFull(T("Colours","الألوان"));d.classList.remove("tall");const ls=d.querySelector(".ls");
   const draw=()=>{const on=stCol(),k=C.skin||"";ls.innerHTML=(IN_ART?"":`<button type="button" class="swi" role="switch" aria-checked="${on}" data-tj><span>${T("Tajweed colours in the mushaf","ألوان التجويد في المصحف")}</span><i></i></button>${on?`<div class="sth" style="margin:0 0 12px"><div class="cl" style="margin:0">${TJC.map(([c,en,ar])=>`<span><i style="background:var(--tj-${c})"></i>${T(en,ar)}</span>`).join("")}</div></div>`:""}`)
-      +`<div class="gr" style="padding:4px 6px 6px">${T("Colours of the app","ألوان التطبيق")}</div><div class="skins">${SKINS.map(([v,en,ar,bg,ink])=>`<button type="button" data-sk="${v}" aria-pressed="${v===k}"><i style="background:${bg};color:${ink}">${v?"ق":""}</i>${T(en,ar)}</button>`).join("")}</div>`};draw();
+      +`<button type="button" class="swi" data-tms><span>${T("Subjects of the page","التفصيل الموضوعي")}</span><span style="color:var(--gold);font-weight:600">${tmOn()?T("On","مفعّل"):T("Off","متوقف")} ${LANG==="ar"?"‹":"›"}</span></button><div class="gr" style="padding:4px 6px 6px">${T("Colours of the app","ألوان التطبيق")}</div><div class="skins">${SKINS.map(([v,en,ar,bg,ink])=>`<button type="button" data-sk="${v}" aria-pressed="${v===k}"><i style="background:${bg};color:${ink}">${v?"ق":""}</i>${T(en,ar)}</button>`).join("")}</div>`};draw();
   ls.onclick=e=>{const b=e.target.closest("[data-sk]");if(b){C.skin=b.dataset.sk;if(!C.skin)delete C.skin;saveCfg();skinSet(C.skin);skinBar();draw()}
     else if(e.target.closest("[data-tj]")){stC().col=!stCol();saveCfg();$("tfList").dataset.k="";renderTafsir();draw()}}}
 /* ---------- Tafsir tab: a page to read, or its ayahs one by one with a tafsir or a translation; a tap on a word opens the study panel ---------- */
