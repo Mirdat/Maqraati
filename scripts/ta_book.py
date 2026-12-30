@@ -278,6 +278,10 @@ class Follow:
                         if cs[i0 + 1] - z0 < .5 * len(Z[i0][1]): i0 += 1
                         if z1 + 1 - cs[i1] < .5 * len(Z[i1][1]): i1 -= 1
                         if i1 >= i0: best = (d, kind, Z[i0:i1 + 1])
+                    if not best and len(x) > 45 and C:       # something else is said before or after what is recited (the reader's own opening of a sitting): the stretch that the two share
+                        z = "".join(c[1] for c in C); cs = np.concatenate([[0], np.cumsum([len(c[1]) for c in C])]); A_ = anchors(z, x, 9)
+                        if len(A_) > 16 and A_[-1][0] - A_[0][0] > 24:
+                            i0 = max(0, int(np.searchsorted(cs, A_[0][1] + 1e-9, "right")) - 1 - (3 if A_[0][0] > 12 else 0)); i1 = min(len(C) - 1, int(np.searchsorted(cs, A_[-1][1] + 9)) - 1 + 2); best = (0, "q", C[i0:i1 + 1])
                     if best:
                         bl = a[0] if a else b[0] if b else 0
                         # between two entries: what is recited belongs to the one that follows, when it is of its ayah
@@ -330,10 +334,13 @@ class Book:
     def letters(self, a, i, s): return said(QPC[s - 1][a - 1][i], s, a, i == 0).translate(FOLD)
     def near(self, x, y, long=0):
         B = self.B; lo = B[x if x is not None else self.lim[0]]; hi = B[y if y is not None else self.lim[1]]; s = lo["s"]; n = len(QPC[s - 1]); same = hi["s"] == s
-        a0 = (lo.get("g") or [lo["a"]])[0] or 1; a1 = max((lo.get("g") or [0, lo["z"] + 8])[1], (hi.get("g") or [0, hi["z"] + 8])[1] if same else n)
-        if self.id in LONG and long > 45: a1 = max(a1, a0 + 80)       # a whole passage of the surah is recited, then explained ayah by ayah
-        k = (s, max(1, a0 - 1), min(n, a1 + 1))
-        if k not in self.Z: self.Z[k] = [((s, a), i, self.letters(a, i, s)) for a in range(k[1], k[2] + 1) for i in range(len(QPC[s - 1][a - 1]))]
+        a0 = (lo.get("g") or [lo["a"]])[0] or 1; a1 = max((lo.get("g") or [0, lo["z"] + 8])[1], (hi.get("g") or [0, hi["z"] + 8])[1] if same else n); long = self.id in LONG and long > 45
+        if long: a1 = max(a1, a0 + 80)               # a whole passage of the surah is recited, then explained ayah by ayah
+        o = self.ayahs(s, max(1, a0 - 1), min(n, a1 + 1))
+        if long and not same: o = o + self.ayahs(hi["s"], 1, min(len(QPC[hi["s"] - 1]), hi["z"] + 80))      # and so is the beginning of the next surah
+        return o
+    def ayahs(self, *k):
+        if k not in self.Z: s, a, z = k; self.Z[k] = [((s, x), i, self.letters(x, i, s)) for x in range(a, z + 1) for i in range(len(QPC[s - 1][x - 1]))]
         return self.Z[k]
     def name(self, t):
         if t[1] == "q": return QPC[t[2][0][0] - 1][t[2][0][1] - 1][t[2][1]] + f"<{t[2][0][1]}>"
