@@ -21,7 +21,8 @@ def raw(id, s):
         import time, urllib.request
         os.makedirs(f"{TX}/{id}", exist_ok=True)
         for k in range(6):
-            try: b = urllib.request.urlopen(urllib.request.Request(SRC[id] % s, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read(); json.loads(b); break
+            u = SRC[id] % s; u = re.sub(r"^https://cdn\.jsdelivr\.net/gh/([^/]+/[^@/]+)@", r"https://raw.githubusercontent.com/\1/", u) if k % 2 else u      # jsDelivr refuses a file of a large repository now and then
+            try: b = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read(); json.loads(b); break
             except Exception as e:
                 if k == 5: raise
                 time.sleep(3 * (k + 1))
