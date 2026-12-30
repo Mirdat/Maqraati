@@ -284,6 +284,10 @@ html[data-tf=amiri]{--tf:Amiri,serif;--tk:1.06;--tl:1.8}html[data-tf=naskh]{--tf
 .mq1 .w.bad,.mqp .w.bad{text-decoration:none;border-radius:8px;background:color-mix(in srgb,var(--red) 13%,transparent)}.mq1 .w.bad.hw,.mqp .w.bad.hw{background:var(--hi)}
 #rText .w.hw{background:var(--hi);border-radius:8px}
 .chips button.rv{border-color:var(--red);color:var(--red)}.chips button.rv.cur{background:var(--red);color:#fff}
+.rwt{text-align:center;font-size:13px;color:var(--mute);margin:8px 0 0}html[data-lang=ar] .rwt{font-size:15.5px}#rText .w{cursor:pointer}
+.rs{margin-top:14px;padding:8px 16px 16px}.rsh{display:flex;align-items:center;gap:8px}.rsh [data-fold]{flex:1;display:flex;align-items:center;gap:6px;min-height:48px;text-align:start;color:var(--pri);font-size:16px;min-width:0}html[data-lang=ar] .rsh [data-fold]{font-size:19px}.rsh svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--gold);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;transform:rotate(180deg)}.rs.shut .rsh svg{transform:none}.rs.shut{padding-bottom:8px}.rs.shut #rsIn,.rs.shut .fs{display:none}
+.rs .stc{margin:0 -16px}.rs .tfa{border:0;margin:0;padding:0}#rsTx{min-height:3em;margin-top:6px}.rsr{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);margin-top:12px;padding-top:6px;color:var(--gold);font-size:14px}html[data-lang=ar] .rsr{font-size:17px}.rsr button{min-height:42px;padding:4px 2px;color:var(--mute);font-size:13.5px;text-align:end;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}html[data-lang=ar] .rsr button{font-size:15.5px}.rsn summary{color:var(--mute);font-size:13.5px;min-height:38px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none}.rsn summary::-webkit-details-marker{display:none}.rsn summary::before{content:"＋";color:var(--gold);font-weight:700}.rsn[open] summary::before{content:"−"}html[data-lang=ar] .rsn summary{font-size:15.5px}.rs .sts0{border:0;margin-top:2px;padding:0}.rs>div>.btn{margin-top:14px;min-height:46px}
+.wen{border-bottom:1px solid var(--line);margin-bottom:12px;padding-bottom:10px}.wen b{font-size:1.25em}
 .asl{text-align:center;font-size:14px;color:var(--mute);margin:10px 4px 0}.asl.bad{color:var(--red);font-weight:500}.asl.ok{color:var(--gold);font-weight:500}
 .str{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.str:first-child{border-top:0;padding-top:4px}.str small{display:block;color:var(--mute);font-size:13px;line-height:1.6}.str b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.str.big b{font-size:20px;color:var(--gold)}.str.tot{font-weight:600}
 .asc{margin:12px 0 0;padding:14px 16px}.asc b{font-size:16px}.asc p{margin:4px 0 12px;font-size:14px;color:var(--mute);line-height:1.6}.asp{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin:12px 0 8px}.asp i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s}
@@ -350,8 +354,15 @@ html[data-tf=amiri]{--tf:Amiri,serif;--tk:1.06;--tl:1.8}html[data-tf=naskh]{--tf
   <div class="mushaf" style="margin-top:12px"><div class="in">
     <div class="meta"><span id="rMeta"></span><span class="fs"><button data-fs="-1" aria-label="Smaller text">A−</button><button data-fs="1" aria-label="Larger text">A+</button></span><span class="ar" id="rName"></span></div>
     <div class="verse" id="rText"></div>
+    <p class="rwt" id="rTip" hidden><span class="L-en">Tap a word for its meaning</span><span class="L-ar">اضغط على الكلمة لمعرفة معناها</span></p>
   </div></div>
   <div id="asrBox"></div>
+  <div class="card rs" id="rsBox">
+    <div class="rsh"><button type="button" data-fold aria-controls="rsIn"><b><span class="L-en">Tafsir and translation</span><span class="L-ar">التفسير والترجمة</span></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="fs"><button type="button" data-ts="-1" aria-label="Smaller explanation text">A−</button><button type="button" data-ts="1" aria-label="Larger explanation text">A+</button></span></div>
+    <div id="rsIn"><div class="stc" id="rsBk"></div><div class="tfa" id="rsTx"></div>
+      <div class="rsr"><b><span class="L-en">English translation</span><span class="L-ar">الترجمة الإنجليزية</span></b><button type="button" data-tr></button></div><div class="tfa" id="rsTr"></div>
+      <button type="button" class="btn ghost wide" data-more></button></div>
+  </div>
   <div class="row">
     <button class="btn ghost" id="rPick"><span class="L-en">Add several files</span><span class="L-ar">إضافة عدة ملفات</span></button>
     <button class="btn ghost" id="rDel"><span class="L-en">Delete</span><span class="L-ar">حذف</span></button>
@@ -639,7 +650,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-30.1";
+const APP_V="2026-12-30.2";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna · Murattal","محمود علي البنا — مرتل")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -1661,6 +1672,7 @@ function stMake(){if(stD)return stD;const d=stD=document.createElement("dialog")
     <div class="stv"><button type="button" data-step="1" aria-label="${T("Next","التالي")}">${SI.l}</button><button type="button" data-step="-1" aria-label="${T("Previous","السابق")}">${SI.r}</button></div>
     <div class="stf"><div><button type="button" data-close aria-label="${T("Close","إغلاق")}">${SI.x}</button><button type="button" data-mark aria-label="${T("Bookmark","إشارة مرجعية")}">${SI.mark}</button><button type="button" data-share aria-label="${T("Share","مشاركة")}">${SI.share}</button></div><div><button type="button" data-big aria-label="${T("Full screen","ملء الشاشة")}">${SI.big}</button><button type="button" data-play aria-label="${T("Listen","استماع")}">${SI.play}</button></div></div>`;
   d.onclick=async e=>{const q=s=>e.target.closest(s);let b;
+    if(e.target===d&&recSeen()){const w=[...$("rText").querySelectorAll(".w")].find(x=>{const r=x.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});return w?rsTap(w):d.close()}
     if(e.target===d){const w=tfView()==="read"&&[...$("tfVerse").querySelectorAll(".w[data-g]")].find(x=>{const r=x.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});return w?stTap(w):d.close()}      /* another word of the page behind: go to it */
     if(q("[data-close]"))return d.close();
     if(b=q("[role=tab]"))return stShow({k:b.dataset.k});
@@ -1715,7 +1727,7 @@ function stSrcPick(v){const k=stTopic()[0],m={taf:"taf",irab:"ir",asb:"asb",find
 const stEls=(s,a)=>{const v=$("tfVerse"),g=gid(s,a);if(tfView()!=="read"){const e=$("tfList").querySelector(`[data-k="${s}:${a}"]`);return e?[...e.querySelectorAll(".w[data-w]")].map(x=>[+x.dataset.w,x]):[]}
   const E=[...v.querySelectorAll(`.w[data-g="${g}"]`)];if(!E.length)return[];if(!/mqp/.test(v.className))return E.map((x,i)=>[i,x]);
   const L=ayahSigns(s,a),p=C.ui.tf||1,n0=L.filter(x=>x.p<p).length,q=QUARTER.has(g)?1:0,n=stWords(s,a).length;return E.map((x,i)=>{let k=n0+i-q;if(g===1809&&k>0)k--;return[k<n?k:-1,x]})};
-function stMark(){const box=$("t-tafsir");box.querySelectorAll(".pick,.mqp .cur,.verse .cur,.tfa.pk").forEach(x=>x.classList.remove("pick","cur","pk"));if(!stD||!stD.open||S0.k==="p"||S0.k==="s")return;
+function stMark(){rsMark();if(recSeen())return;const box=$("t-tafsir");box.querySelectorAll(".pick,.mqp .cur,.verse .cur,.tfa.pk").forEach(x=>x.classList.remove("pick","cur","pk"));if(!stD||!stD.open||S0.k==="p"||S0.k==="s")return;
   const E=stEls(S0.s,S0.a);if(tfView()==="read")E.forEach(([,x])=>x.classList.add("cur"));else E[0]?.[1].closest(".tfa")?.classList.add("pk");if(S0.k==="w")E.forEach(([i,x])=>{if(i===S0.w)x.classList.add("pick")});
   /* bring it to the strip above the panel. On the full screen the page itself is moved up */
   const el=E.find(([i])=>S0.k!=="w"||i===S0.w)?.[1],m=$("tfMushaf");if(!el)return;const F=fullEl(),was=F?+(/-?[\d.]+/.exec(m.style.transform)||[0])[0]:0,r=el.getBoundingClientRect(),y=r.top-was;
@@ -1730,7 +1742,7 @@ const surahApp=(k,f,p,s,a,w)=>esc(`https://web.surahapp.com/ar/quran?surah=${s}&
 function stHelp(){const d=stD,h=d.querySelector(".sth");d.querySelector("[data-help]").setAttribute("aria-pressed",!!S0.help);h.hidden=!S0.help;if(!S0.help)return;const[k]=stTopic(),u=surahApp(S0.k,SURAHF[S0.k][1][k],S0.p,S0.s,S0.a,S0.w);
   h.innerHTML=`<p>${STH[S0.k+"_"+k]?T(...STH[S0.k+"_"+k]):""}</p>${k==="tj"||S0.k==="a"&&k==="taf"?`<div class="cl">${TJC.filter(x=>x[0]).map(([c,en,ar])=>`<span><i style="background:var(--tj-${c})"></i>${T(en,ar)}</span>`).join("")}</div>`:""}<p style="margin:8px 0 0"><a href="${u}" target="_blank" rel="noopener">${T("Open this place in “Mushaf Surah” (Tafsir Center)","افتح هذا الموضع في «مصحف سورة» لمركز تفسير")} ↗</a></p>`}
 const STH={
-  w_mean:["What the books of the Quran's rare words say about this word, and how al-Jalalayn explains it.","ما ذكرته كتب غريب القرآن في هذه الكلمة، وبيانها في تفسير الجلالين."],
+  w_mean:["The word in English, what the books of the Quran's rare words say about it, and how al-Jalalayn explains it.","معنى الكلمة بالإنجليزية، وما ذكرته كتب غريب القرآن فيها، وبيانها في تفسير الجلالين."],
   w_sarf:["The parts of the word, its root and its pattern.","أجزاء الكلمة وجذرها ووزنها وصيغتها."],
   w_tj:["The rulings of tajweed in this word in the riwayah of Hafs, letter by letter. The colours are those of the tajweed mushaf.","أحكام التجويد في هذه الكلمة برواية حفص، حرفًا حرفًا. والألوان ألوان مصحف التجويد."],
   w_qir:["How the ten readers and their narrators read this word. Tap a name to hear the ayah in that riwayah.","قراءة القراء العشرة ورواتهم لهذه الكلمة. اضغط على اسم الراوي لتسمع الآية بروايته."],
@@ -1781,11 +1793,11 @@ async function tafPick(){let j;try{j=await qp("/tafsirs")}catch(e){toast(T("The 
 /* translations: up to three at once */
 const TRDEF={ms:13630,id:1960,fr:1949,es:1950,de:1954,tr:1958,ur:1966,fa:1964,sw:13629,ha:1999},trDef=()=>TRDEF[(navigator.language||"").slice(0,2)]||1947;      /* the phone's own language, else Saheeh International */
 const trCur=()=>{const l=stC().tr;return Array.isArray(l)&&l.length?l:[trDef()]};
-async function trPick(){let j;try{j=await qp("/translations")}catch(e){toast(T("The list did not load. Check the internet.","لم تُحمَّل القائمة. تحقق من الإنترنت."));return}
+async function trPick(key="tr",def=trDef()){let j;try{j=await qp("/translations")}catch(e){toast(T("The list did not load. Check the internet.","لم تُحمَّل القائمة. تحقق من الإنترنت."));return}
   const first=["en","ms","id","fr","ur","tr","fa","es","de","sw","ha","bn"],R=x=>{const i=first.indexOf(x);return i<0?99:i},L=j.data.slice().sort((a,b)=>R(a.language)-R(b.language)||String(a.language_name).localeCompare(b.language_name));let last="",it=[];
   for(const b of L){const h=T(b.language_name,b.language_name_ar)+(b.language_name_native&&b.language_name_native!==b.language_name?" · "+b.language_name_native:"");if(h!==last){it.push({h});last=h}it.push({v:b.id,t:b.name_en||b.name_ar,s:h})}
-  const S=await stSheet({title:T("Choose up to three","اختر إلى ثلاث ترجمات"),items:it,cur:new Set(trCur()),find:T("Search by language or translator","ابحث باللغة أو المترجم")});stC().tr=S.size?[...S]:[trDef()];saveCfg()}
-const trHTML=(L,M)=>L.map(x=>{const b=(M||[]).find(y=>y.id===x.id)||{};return `${trCur().length>1?`<p class="stn" style="margin:6px 0 0">${esc(b.name_en||"")}</p>`:""}<p class="t-tr" dir="${x.direction}" lang="${x.language}">${esc(x.text)}</p>${x.footnotes?`<p class="t-tr t-fn" dir="${x.direction}">${esc(x.footnotes)}</p>`:""}`}).join("");
+  const S=await stSheet({title:T("Choose up to three","اختر إلى ثلاث ترجمات"),items:it,cur:new Set(key==="tr"?trCur():stC()[key]||[def]),find:T("Search by language or translator","ابحث باللغة أو المترجم")});stC()[key]=S.size?[...S]:[def];saveCfg()}
+const trHTML=(L,M,many=trCur().length>1)=>L.map(x=>{const b=(M||[]).find(y=>y.id===x.id)||{};return `${many?`<p class="stn" style="margin:6px 0 0">${esc(b.name_en||"")}</p>`:""}<p class="t-tr" dir="${x.direction}" lang="${x.language}">${esc(x.text)}</p>${x.footnotes?`<p class="t-tr t-fn" dir="${x.direction}">${esc(x.footnotes)}</p>`:""}`}).join("");
 const trSrc=M=>(M||[]).map(b=>esc((b.name_en||b.name_ar||"")+(b.source?` (${b.source.name}${b.source.version?", v"+b.source.version:""})`:""))).join(" · ");
 const trBtn=()=>`<button type="button" class="btn ghost wide" data-src="tr" style="margin:4px 0 12px;min-height:42px">${SI.chg} ${T("Change the translation","تغيير الترجمة")}</button>`;
 /* i'rab books. The passages come by printed page: keep the block of the ayah */
@@ -1821,14 +1833,14 @@ const OPNN=[["الثناء على الله","Praise of Allah"],["حروف الت
 const LENN=[["السبع الطوال","The seven long surahs"],["المئون","The hundreds (al-mi'un)"],["المثاني","Al-mathani"],["طوال المفصّل","Long mufassal"],["أواسط المفصّل","Middle mufassal"],["قصار المفصّل","Short mufassal"]];
 const stSec=(j,k)=>(j.data||[]).filter(x=>k.includes(x.section)),secHTML=L=>L.map(x=>`<h4>${esc(T(x.title_en,x.title_ar))}</h4>`+stFmt(x.text)).join("");
 const none=(en,ar)=>`<p class="stn">${T(en,ar)}</p>`;
+const wordEn=(s,a,w)=>qp(`/ayahs/${s}:${a}/words`).then(j=>{const x=j.data[w];return x&&x.translation_en?`<div class="ste wen" lang="en"><b>${esc(x.translation_en)}</b>${x.transliteration?` <i>${esc(x.transliteration)}</i>`:""}</div>`:""},()=>"");
 async function daniText(s){const id=(await stSurahs()).dani[s-1],j=await qp(`/books/101/passages?chapter=${id}&per_page=5`);return j.data.map(x=>x.text).join("\n")}
 const STX={
   /* ----- word ----- */
   async w_mean({s,a,w,late}){const[j,K]=await Promise.all([qp(`/ayahs/${s}:${a}/word-meanings`),stKeys(s,a)]),hit=[],rest=[];
     for(const b of j.data){let at=0;for(const x of b.words){const r=stSpan(K,x.text,at);if(r)at=r[0];(r&&r[0]<=w&&w<=r[1]?hit:rest).push({b:b.book,x,r})}}
     const ord={491:0,1424:1,327:2};hit.sort((x,y)=>(ord[x.b.id]??5)-(ord[y.b.id]??5));
-    const one=stK(stWords(s,a)[w]);
-    return stA(hit.map(h=>`<h4>${esc(h.b.name_ar)}${h.b.author_ar?` <small style="font-weight:400;color:var(--mute)">${esc(h.b.author_ar)}</small>`:""}</h4><p>${h.r[1]>h.r[0]?`<span class="aq">${esc(h.x.text)}:</span> `:""}${esc(h.x.meaning)}</p>`).join("")||(LANG==="ar"?`<p class="stn">ليست هذه الكلمة من الغريب الذي شرحته كتب الغريب.</p>`:""))+(!hit.length&&LANG!=="ar"?none("The books of rare words do not explain this word.",""):"")
+    return late(()=>wordEn(s,a,w))+stA(hit.map(h=>`<h4>${esc(h.b.name_ar)}${h.b.author_ar?` <small style="font-weight:400;color:var(--mute)">${esc(h.b.author_ar)}</small>`:""}</h4><p>${h.r[1]>h.r[0]?`<span class="aq">${esc(h.x.text)}:</span> `:""}${esc(h.x.meaning)}</p>`).join("")||(LANG==="ar"?`<p class="stn">ليست هذه الكلمة من الغريب الذي شرحته كتب الغريب.</p>`:""))+(!hit.length&&LANG!=="ar"?none("The books of rare words do not explain this word.",""):"")
       +late(async()=>{const g=await jalWord(s,a,w);return g?stA(`<h4>تفسير الجلالين</h4><p><span class="aq">﴿${esc(g.k)}﴾</span> ${esc(g.t)}</p>`):""})
       +(hit.length?"":late(async()=>{const x=await tafText("2012",s,a);return x.t?stA(`<h4>معنى الآية <small style="font-weight:400;color:var(--mute)">التفسير الميسر</small></h4>`+stFmt(x.t)):""}))
       +(()=>{const L=rest.filter(x=>x.b.id===491&&x.r);return L.length?stA(`<h4>${T("Other words of the ayah","من كلمات الآية أيضًا")}</h4>`+L.map(x=>`<p><button type="button" class="aq" style="font:inherit;padding:0" data-go="${s}:${a}:${x.r[0]}">${esc(x.x.text)}</button>: ${esc(x.x.meaning)}</p>`).join("")):""})()+stSrc(VIA())},
@@ -2500,7 +2512,7 @@ function recInit(){
   $("capIn").onchange=()=>gotMany($("capIn"));$("pickIn").onchange=()=>gotMany($("pickIn"));
   $("surahProg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;const s=+b.dataset.s;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged();tab("record")};
   $("pFilter").onclick=e=>{const b=e.target.closest("[data-f]");if(b){pf=b.dataset.f;renderProgress()}};
-  $("rPick").onclick=()=>$("pickIn").click();
+  $("rPick").onclick=()=>$("pickIn").click();rsInit();
   $("rMine").onclick=async()=>{const{s,a}=C.rec,b=$("rMine");if(recOn()||b.dataset.w||!Store.has("me",s,a))return;b.dataset.w="1";refStop();if(active)active.stop(false);micOff();
     const tell=setTimeout(()=>{if(C.rec.s===s&&C.rec.a===a&&!recOn()){$("recState").textContent=T("Preparing…","جارٍ التجهيز…");$("recState").className="recstate"}},250);      /* the first time an ayah is played with this effect */
     let bl=null;try{bl=await fxBlob(s,a)}catch(e){}clearTimeout(tell);delete b.dataset.w;if(C.rec.s!==s||C.rec.a!==a||recOn())return;recStat();
@@ -2538,7 +2550,7 @@ async function recShow(){
   $("rPrev").disabled=i<=0;$("rNext").disabled=i>=L.length-1;
   $("rMeta").textContent=`${s}:${a} · ${T("Page","صفحة")} ${Q.p[s-1][a-1]}`;$("rName").textContent="سورة "+Q.s[s-1][0];
   recHlStop();
-  renderAyah($("rText"),s,a).then(()=>{if(C.rec.s===s&&C.rec.a===a&&Store.has("me",s,a))markBad($("rText"),s,a)});ASRX.box();
+  renderAyah($("rText"),s,a).then(()=>{if(C.rec.s===s&&C.rec.a===a&&Store.has("me",s,a))markBad($("rText"),s,a)});ASRX.box();rsShow();
   $("rDel").dataset.sure="";$("rDel").textContent=T("Delete","حذف");recStat();
 }
 /* the state of this ayah and the list of recorded ayahs, without drawing the ayah again */
@@ -2553,6 +2565,46 @@ function recStat(){const s=C.rec.s,a=C.rec.a,L=recList(),recd=L.filter(x=>Store.
   $("rChips").innerHTML=recd.length?recd.map(x=>`<button data-s="${x.s}" data-a="${x.a}" class="${x.s===s&&x.a===a?"cur":""}${ASRX.nbad(x.s,x.a)?" rv":""}">${multi?x.s+":":""}${x.a}</button>`).join(""):`<span class="note" style="margin:0">${T("Nothing yet.","لا شيء بعد.")}</span>`;
   $("rGo").disabled=!recd.length;
 }
+/* ---------- under the ayah to be recorded: its tafsir, its English translation, and the meaning of a word that is tapped ---------- */
+const RS={tok:0,key:"",t:0,y:null,was:null,bad:false},recSeen=()=>!$("t-record").classList.contains("hidden"),rsTrs=()=>{const l=stC().rtr;return Array.isArray(l)&&l.length?l:[1947]};      /* 1947: Saheeh International */
+function rsInit(){const box=$("rsBox");
+  $("rText").onclick=e=>{const w=e.target.closest(".w");if(w)rsTap(w)};
+  box.querySelector("[data-tr]").textContent=T("Change","تغيير الترجمة");box.querySelector("[data-more]").innerHTML=T("More on this ayah","المزيد: الإعراب والتجويد والقراءات");
+  box.onclick=async e=>{const q=x=>e.target.closest(x);let b;
+    if(q("[data-fold]")){stC().rsx=!stC().rsx;saveCfg();RS.key="";return rsShow(0)}
+    if(b=q("[data-src]")){let v=b.dataset.src;if(v==="+")v=await tafPick();if(v){if(v!==tafCur())delete stC().tafn;stC().taf=v;saveCfg();rsShow(0)}return}
+    if(q("[data-tr]")){await trPick("rtr",1947);return rsShow(0)}
+    if(q("[data-again]")){RS.key="";return rsShow(0)}
+    if(b=q("[data-open]")){b.previousElementSibling.classList.remove("cl");b.remove();return}
+    if(q("[data-more]")&&!recHold()){RS.y=scrollY;stShow({k:"a",s:C.rec.s,a:C.rec.a,w:0})}};
+  addEventListener("online",()=>{if(RS.bad&&recSeen()){RS.key="";rsShow(0)}})}
+/* the books to choose from, then the two texts. When ayahs are passed over quickly, only the one that is stopped at is asked for */
+function rsShow(ms=260){const box=$("rsBox"),{s,a}=C.rec,shut=!!stC().rsx,id=tafCur(),tr=rsTrs(),key=[s,a,id,tr,shut].join("|");
+  $("rTip").hidden=!!stC().rwt;box.classList.toggle("shut",shut);box.querySelector("[data-fold]").setAttribute("aria-expanded",!shut);
+  if(shut||!recSeen()||RS.key===key)return;RS.key=key;RS.bad=false;const tok=++RS.tok,ok=()=>RS.tok===tok,tx=$("rsTx"),tl=$("rsTr"),bk=$("rsBk");
+  const L=tafList();if(!L.some(x=>x[0]===id))L.unshift([id,stC().tafn||"…"]);
+  const chips=l=>{bk.innerHTML=[["+","＋"],...l].map(([v,n])=>`<button type="button" data-src="${esc(v)}" class="${v===id?"cur":""}"${v==="+"?` aria-label="${T("Other tafsirs","تفاسير أخرى")}"`:""}>${esc(n)}</button>`).join("");const c=bk.querySelector(".cur");if(c)bk.scrollLeft+=c.getBoundingClientRect().left-bk.getBoundingClientRect().left-(bk.clientWidth-c.offsetWidth)/2};chips(L);
+  tx.style.minHeight=Math.min(260,tx.offsetHeight)+"px";tx.innerHTML=tl.innerHTML='<div class="stb"></div>';clearTimeout(RS.t);
+  RS.t=setTimeout(async()=>{let no=false;const fail=e=>{console.warn(e);RS.bad=true;return null},P=tafText(id,s,a).catch(fail),R=qp(`/pages/${Q.p[s-1][a-1]}/ayahs?translations=${tr.join(",")}&footnotes=1`).catch(fail);
+    const x=await P;if(!ok())return;tx.style.minHeight="";
+    if(!x){no=true;tx.innerHTML=stErr()}
+    else if(!x.t)tx.innerHTML=none("This tafsir has nothing on this ayah by itself; see the ayah before it.","ليس في هذا التفسير كلام على هذه الآية وحدها، فانظر الآية التي قبلها.");
+    else{const h=x.dir==="rtl"?stA(stFmt(x.t)):`<div class="ste">${x.t.split(/\n+/).map(p=>`<p style="margin:0 0 10px">${esc(p)}</p>`).join("")}</div>`,long=x.t.length>900;
+      tx.innerHTML=(long?`<div class="cl">${h}</div><button type="button" class="btn ghost" data-open style="min-height:40px;padding:4px 18px">${T("Read all","عرض الكل")}</button>`:h)+(x.via?`<div class="sts0">${esc(x.n)}${x.au?` — ${esc(x.au)}`:""} · ${VIA()}</div>`:"");
+      if(!TAFQ.some(q=>q[0]===id)&&x.n&&stC().tafn!==x.n){stC().tafn=x.n;saveCfg();chips([[id,x.n],...tafList()])}}
+    const j=await R;if(!ok())return;const y=j&&(j.data||[]).find(z=>z.key===s+":"+a);
+    tl.innerHTML=!j?(no?"":stErr()):y&&(y.translations||[]).length?trHTML(y.translations,j.meta.translations,tr.length>1).replace(/<p class="t-tr t-fn"[\s\S]*?<\/p>/g,m=>`<details class="rsn"><summary>${T("Notes of the translation","حواشي الترجمة")}</summary>${m}</details>`)+`<div class="sts0">${trSrc(j.meta.translations)} · ${VIA()}</div>`:none("No translation of this ayah.","لا توجد ترجمة لهذه الآية.")},ms)}
+/* which word of the ayah an element is; −1: the number of the ayah, or ۞ */
+function rsPos(el){const box=$("rText"),{s,a}=C.rec,n=stWords(s,a).length,g=gid(s,a),i=[...box.querySelectorAll(".w")].indexOf(el);if(!/mq/.test(box.className))return Math.min(i,n-1);
+  let k=i-(QUARTER.has(g)?1:0);if(k<0||k>=n+(g===1809?1:0))return -1;return g===1809&&k>0?k-1:k}
+/* a tapped word: its meaning, in the study panel; the arrows of the panel go on to the next word */
+function rsTap(el){if(recHold())return;const w=rsPos(el),{s,a}=C.rec,t=stC().t,open=stD&&stD.open;if(!open){RS.y=scrollY;if(w>=0){RS.was={v:t.w};t.w="mean"}}
+  if(!stC().rwt){stC().rwt=1;saveCfg();$("rTip").hidden=true}stShow(w<0?{k:"a",s,a,w:0}:{k:"w",s,a,w})}
+/* the word marked in the ayah behind the panel, and moved up to where it can be seen; everything as it was when the panel is closed */
+function rsMark(){const box=$("rText");if(!box)return;box.querySelectorAll(".pick").forEach(x=>x.classList.remove("pick"));if(!recSeen())return;
+  if(!stD||!stD.open){if(RS.was){if(stC().t.w==="mean")stC().t.w=RS.was.v;RS.was=null}if(RS.y!==null){scrollTo({top:RS.y,behavior:"smooth"});RS.y=null}return}
+  if(S0.s!==C.rec.s||S0.a!==C.rec.a||S0.k!=="w"&&S0.k!=="a")return;const E=[...box.querySelectorAll(".w")],el=S0.k==="w"?E.find(x=>rsPos(x)===S0.w):E[0];if(!el)return;if(S0.k==="w")el.classList.add("pick");
+  const r=el.getBoundingClientRect(),h=innerHeight,top=(document.querySelector(".bar")?.offsetHeight||70)+14;if(r.top<top||r.bottom>h*.35)scrollBy({top:r.top-Math.max(top,h*.17),behavior:"smooth"})}
 let pf="started";
 function renderProgress(){
   let done=0,full=0,going=0;const rows=[],cnt=new Array(115).fill(0);for(const k of Store.k)if(k.startsWith("me:"))cnt[+k.slice(3,k.indexOf(":",3))]++;

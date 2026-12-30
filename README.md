@@ -1,6 +1,6 @@
 # Maqraati · مقرأتي
 
-A free app for memorising the Quran: ayahs repeated in the voice of many reciters, your own recordings, and a Tafsir tab with a study panel for every word, ayah, page and surah.
+A free app for memorising the Quran: ayahs repeated in the voice of many reciters, your own recordings (with the tafsir and the English translation of the ayah under it, and the meaning of a word when it is tapped), and a Tafsir tab with a study panel for every word, ayah, page and surah.
 
 Open it: https://mirdat.github.io/Maqraati/
 
