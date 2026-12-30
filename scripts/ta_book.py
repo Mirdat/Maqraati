@@ -10,8 +10,8 @@ SRC = {"jalalayn": "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa8
 # the long tafsirs: an entry for each ayah, the same text again for every ayah of a passage
 LONG = {"fath": "fath-al-qadir-al-shawkani", "juzayy": "tafsir-ibn-juzay", "ashur": "ar-tafseer-tahrir-al-tanwir"}
 SRC.update({k: "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@3dc9adbd08e899343a55ae1883fb32dc6fa2e480/tafsir/" + v + "/%d.json" for k, v in LONG.items()})
-# Fath al-Qadir: the text of these passages goes on into the next surah. "surah:first ayah": [its first paragraph, one after its last]
-FX = {}
+# Fath al-Qadir: under the first ayahs of these surahs the library has the text of the surah before once more (0: a block without words, the app asks another library for its text), or two surahs in one text: "surah:first ayah": [its first paragraph, one after its last]
+FX = {"87:1": [0, 117], "88:1": [117, None], **{f"{s}:1": 0 for s in (26, 28, 29, 30, 31, 32, 40, 41, 45, 46, 59, 69, 85, 89, 93)}}
 # on the end of Al-Baqarah and on Al 'Imran the author wrote twice, and the reader has the other wording, which stands in SRC["toon"], page by page: {surah: [from which ayah on, [[first ayah, last ayah, under which of them the text stands], ...], the heading]}
 TWICE = {2: [237, [[277, 278, 278]]], 3: [1, [[62, 63, 62], [110, 111, 110]], "تفسير سورة آل عمران"]}
 
@@ -108,7 +108,9 @@ def long(id, s):
         j = i
         while j + 1 < len(X) and X[j + 1]["text"] == X[i]["text"]: j += 1
         a, z = X[i]["ayah"], X[j]["ayah"]; P = clean(X[i]["text"]); i = j + 1
-        if id == "fath" and f"{s}:{a}" in FX: u, v = FX[f"{s}:{a}"]; P = P[u:v]
+        if id == "fath" and f"{s}:{a}" in FX:
+            if not FX[f"{s}:{a}"]: B.append({"s": s, "a": a, "z": z, "q": None, "p": [], "g": [a, z], "c": 0}); continue
+            u, v = FX[f"{s}:{a}"]; P = P[u:v]
         cur, n, c = [], 0, 0
         for p in P + [None]:
             w = len(split(p[0])) if p else 0

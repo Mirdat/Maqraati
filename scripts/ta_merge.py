@@ -3,7 +3,7 @@
 import collections, glob, json, os, sys
 sys.path.insert(0, os.path.dirname(__file__)); from ta_book import *
 D, only = sys.argv[1], sys.argv[2].split(",") if len(sys.argv) > 2 else None; SRC_ = json.load(open(os.path.join(os.path.dirname(__file__), "ta_src.json"))); FILE = {"gharib": "muyassar"}
-TOC = json.load(open(f"{D}/toc.json")) if os.path.exists(f"{D}/toc.json") else {}; LINES = {"saadi", "moyassar"}; WRONG = {("moyassar", "094")}      # the uploader's file 094 holds surah 95 once more: surah 94 is not in the recording
+TOC = json.load(open(f"{D}/toc.json")) if os.path.exists(f"{D}/toc.json") else {}; LINES = {"saadi", "moyassar", "juzayy", "fath"}; WRONG = {("moyassar", "094")}      # the uploader's file 094 holds surah 95 once more: surah 94 is not in the recording
 OUT = os.path.join(os.path.dirname(__file__), "../data/at")
 def word(s, a, i):
     """the app's own number of a word of the mushaf: a sajda sign is none, and in 15:7 two are one"""
