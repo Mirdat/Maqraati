@@ -235,6 +235,13 @@ html[data-tf=amiri]{--tf:Amiri,serif;--tk:1.06;--tl:1.8}html[data-tf=naskh]{--tf
     <div id="tAu" class="hidden"></div>
     <div id="tAn" class="hidden">
     <div class="seg st0" id="tfView"><button type="button" data-v="read"><span class="L-en">Reading</span><span class="L-ar">القراءة</span></button><button type="button" data-v="taf"><span class="L-en">Tafsir</span><span class="L-ar">التفسير</span></button><button type="button" data-v="tr"><span class="L-en">Translation</span><span class="L-ar">الترجمة</span></button></div>
+    <div class="tfrow tfcard">
+      <button class="tfb" id="tfPrev" aria-label="Previous page"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <label class="atk" style="flex:1.25"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><select id="tfSurah" aria-label="Surah"></select></label>
+      <label class="atk" style="flex:1"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><select id="tfJuz" aria-label="Juz"></select></label>
+      <label class="atk" style="flex:1"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><select id="tfPage" aria-label="Page"></select></label>
+      <button class="tfb" id="tfNext" aria-label="Next page"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
     <div class="tft st0" id="tfTools"></div>
     <div class="tfw" id="tfRow"></div>
     <div class="sess" id="tfSess"><div class="mushaf" id="tfMushaf"><div class="in">
@@ -242,14 +249,6 @@ html[data-tf=amiri]{--tf:Amiri,serif;--tk:1.06;--tl:1.8}html[data-tf=naskh]{--tf
       <div class="verse" id="tfVerse"></div>
       <div class="tml" hidden></div>
     </div></div></div>
-    <div class="card tfcard">
-      <div class="tfrow">
-        <button class="tfb" id="tfPrev" aria-label="Previous page"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <div class="sel tfsel"><select id="tfPage" aria-label="Page"></select></div>
-        <button class="tfb" id="tfNext" aria-label="Next page"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
-      </div>
-      <div class="tfrow" style="margin-top:6px"><div class="sel"><select id="tfSurah" aria-label="Surah"></select></div><div class="sel" style="flex:.6"><select id="tfJuz" aria-label="Juz"></select></div></div>
-    </div>
     <div class="card tfx hidden" id="tfx">
       <div class="tfxh"><span class="ar" id="tfxA"></span><small id="tfxE"></small></div>
       <div class="tfo"><div><span><span class="L-en">Ayah</span><span class="L-ar">الآية</span></span><span class="fs"><button data-tq="-1" aria-label="Smaller ayah text">A−</button><button data-tq="1" aria-label="Larger ayah text">A+</button></span></div>
@@ -384,7 +383,7 @@ html[data-tf=amiri]{--tf:Amiri,serif;--tk:1.06;--tl:1.8}html[data-tf=naskh]{--tf
 .tabs button[aria-current=true] svg{padding:2px 10px!important;width:44px!important}
 .tfrow{display:flex;align-items:center;gap:8px}.tfrow .sel{flex:1;margin-top:0}
 .tfb{flex:none;width:50px;height:50px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--pri);display:grid;place-items:center;padding:0}.tfb:disabled{opacity:.35}html[dir=rtl] .tfb svg{transform:scaleX(-1)}
-.tfcard{padding:8px;margin-top:10px}.tfcard .tfb{width:38px;height:38px;border-radius:11px}.tfcard .tfb svg{width:20px;height:20px}.tfcard .sel select{padding:4px 30px 4px 10px;min-height:0;height:38px;font-size:15px;border-radius:11px}.tfrow .tfsel{flex:1;margin-top:0}.tfsel select{font-weight:700;text-align:center;text-align-last:center}
+.tfcard{gap:6px;margin:10px 0 0}.tfcard .tfb{width:40px;height:40px;border-radius:12px}.tfcard .tfb svg{width:20px;height:20px}.tfcard .atk{height:40px;background:var(--card);border-radius:12px}@media (max-width:520px){.tfcard{gap:5px}.tfcard .tfb{width:34px}.tfcard .atk{padding:0 5px;gap:3px}.tfcard .atk svg{width:12px;height:12px}html[data-lang=ar] .tfcard .atk{font-size:16px}}
 #tfMushaf{cursor:pointer;touch-action:pan-y}
 .tfx{padding:14px}.tfxh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;direction:ltr}.tfxh .ar{font-size:20px;font-weight:700;order:2}.tfxh small{color:var(--mute);order:1}.tfx .chips button{height:34px;padding:0 16px}
 .tfa{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.tfa .ref{display:block;font-size:12px;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}.tfq{margin:4px 0 8px}.tfq .mq1,.tfq .verse{font-size:calc(21px*var(--tq,1));line-height:1.75;margin:0;justify-content:flex-start;gap:.04em .24em}
@@ -640,7 +639,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-28.3";
+const APP_V="2026-12-30.1";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna · Murattal","محمود علي البنا — مرتل")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -2126,7 +2125,7 @@ function tfGo(d){tfSet((C.ui.tf||1)+d)}
 function tfSet(p){C.ui=C.ui||{};C.ui.tf=Math.min(604,Math.max(1,p|0));saveCfg();renderTafsir();if(!fullEl())scrollTo({top:0,behavior:"smooth"});else $("tfMushaf").firstElementChild.scrollTop=0}
 async function renderTafsir(){tfInit();C.ui=C.ui||{};const p=Math.min(604,Math.max(1,C.ui.tf||1)),f=tfFirst(p),v=tfView(),s0=tfS(p);
   $("tfView").querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("tfSess").classList.toggle("hidden",v!=="read");$("tfx").classList.toggle("hidden",v==="read");$("tfMore").classList.toggle("hidden",v==="tr");$("tfCol").setAttribute("aria-pressed",stCol());$("tfFullB").classList.toggle("hidden",v!=="read");
-  $("tfPage").value=p;$("tfSurah").value=s0;$("tfJuz").value=Q.j[f.s-1][f.a-1];
+  $("tfPage").value=p;$("tfSurah").value=s0;const jz=Q.j[f.s-1][f.a-1];$("tfJuz").value=jz;[["tfPage",`${T("p.","ص")} ${nAr(p)}`],["tfSurah",sName(s0)],["tfJuz",`${T("Juz","الجزء")} ${nAr(jz)}`]].forEach(([i,x])=>$(i).parentNode.firstElementChild.textContent=x);
   $("tfPrev").disabled=p<=1;$("tfNext").disabled=p>=604;{const[a,b]=$("tfEnd").children;a.textContent=`${T("Page","الصفحة")} ${nAr(p-1)}`;b.textContent=`${T("Page","الصفحة")} ${nAr(p+1)}`;a.disabled=p<=1;b.disabled=p>=604}
   $("tfInfo").textContent=`ص ${p} · ${T("Juz","جزء")} ${Q.j[f.s-1][f.a-1]}`;$("tfName").textContent="سورة "+Q.s[s0-1][0];
   tfRow();tfMarks();if(v==="read")renderCol($("tfVerse"),p,()=>{if((C.ui.tf||1)===p){tfMarks();stMark()}});else renderTfList();}
