@@ -133,6 +133,7 @@ def main(H, only):
                         q = [A[w] for w, *_ in r]; own = O[q[0]][0] in (O[p][0], O[n][0])
                         if not own and (len(r) < 3 or sum(x[3] for x in r) < 10) or len(r) == 1 and min(abs(q[0] - p), abs(q[0] - n)) > 12: continue
                         for w, x0, x1, c in r: t = max(int(tm[j0 + x0]), X[-1][0] + 1 if X else p1); X.append((t, max(t, min(int(tm[j0 + x1]) + 10, n0)), A[w])); hit += c
+                    if id in LONG and (n0 - p1 > 2500 or hit < .5 * (j1 - j0)): X, hit = [], 0      # the long tafsirs: what is said and is not in the text is said once, and is not the words around it again
                     if W and hit < sum(len(O[x[2]][2]) for x in W): X = W
                     T["stretches"] += 1; T["seconds"] += (n0 - p1) / 100; T["seconds lit before"] += sum(x[1] - x[0] for x in W) / 100; T["seconds lit"] += sum(x[1] - x[0] for x in X) / 100; T["words"] += len(X) - len(W); new += X
                 by[g] = new

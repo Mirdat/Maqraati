@@ -4,7 +4,7 @@ A free app for memorising the Quran: ayahs repeated in the voice of many reciter
 
 Open it: https://mirdat.github.io/Maqraati/
 
-A link can open a place in the Tafsir tab: `#2:255` (an ayah), `#2:255:7` (its seventh word), `#p42` (a page), `#s2` (a surah). For what is listened to: `#au=jalalayn&p=287` (a book from the first ayah of a page: `mkar`, `mken`, `jalalayn`, `saadi`, `moyassar`, `siraj`, `gharib`), `#au=v1&p=287` (the video of a page), `#au=v2&n=5` (a lesson of Al-Isharat wal-Bayan).
+A link can open a place in the Tafsir tab: `#2:255` (an ayah), `#2:255:7` (its seventh word), `#p42` (a page), `#s2` (a surah). For what is listened to: `#au=jalalayn&p=287` (a book from the first ayah of a page: `mkar`, `mken`, `jalalayn`, `saadi`, `moyassar`, `juzayy`, `siraj`, `gharib`), `#au=v1&p=287` (the video of a page), `#au=v2&n=5` (a lesson of Al-Isharat wal-Bayan).
 
 ## Where the texts and data come from
 
@@ -19,6 +19,7 @@ A link can open a place in the Tafsir tab: `#2:255` (an ayah), `#2:255:7` (its s
 | Syntax of the words | [Quranic Treebank](https://github.com/NoorBayan/Quranic) (NoorBayan) | MIT |
 | `data/themes.json` subjects of the page, first division | [al-Unwan](https://github.com/ashamsITQAN/unwan) by Ahmad Mahmoud Shams, after the thesis of Dr. Muna As-Suwailimi; most titles are proposals awaiting scholarly review, and are shown as such | its own conditions: kept up to date, proposals marked |
 | `data/themes.json` subjects of the page, second division | «At-Tafsir al-Mawdu'i lil-Hafiz al-Mutqin» (Dar Ghar Hira, Damascus), as transcribed in [meibassam/Quran-Data-JSON](https://github.com/meibassam/Quran-Data-JSON); its titles are read from there, not copied here | |
+| The long tafsirs: Ibn Juzayy | text: [spa5k/tafsir_api](https://github.com/spa5k/tafsir_api) (its texts from Quranpedia); read aloud by Amr Al-Basati, on [archive.org](https://archive.org/details/Amro_Elbosaty_1) | shown and played from where they are; only the times of the words are here (`data/at/`) |
 | Mushaf fonts (QCF4, black and coloured) | King Fahd Glorious Quran Printing Complex; the coloured ones from the font server of the Quran Foundation | |
 | Recitations of single words | Quran.com | |
 

@@ -71,10 +71,15 @@ for id in P:
         for n, q in enumerate(x["ins"]): s, b = B[b0 + q[0] - (n in back)]; L[s][1].append([n, b, -1 if n in back else q[1]] + q[2:6])
         o = sorted(s for s in L if L[s][0])
         for a, b in zip(o, o[1:]):                   # a word or two of the next surah that are taken for heard before this one is over
+            t = min(r[3] for r in L[b][0]); y = [r for r in L[a][0] if r[3] > t]      # and the other way round: a last word of this surah that is taken for heard after the next one has begun
+            if y and sum(len(r[4]) + 1 for r in y) <= 3 and len(y) < len(L[a][0]) and sum(len(r[4]) + 1 for r in L[b][0] if r[3] < y[0][3]) >= 12: L[a][0][:] = [r for r in L[a][0] if r[3] <= t]; rep["words after their surah"] += len(y)
             z = max(r[3] for r in L[a][0]); x = [r for r in L[b][0] if r[3] < z]
             if x and sum(len(r[4]) + 1 for r in x) <= 5: L[b][0][:] = [r for r in L[b][0] if r[3] >= z]; rep["words before their surah"] += len(x)
         for j, s in enumerate(o):
             R = L[s][0]; a, z = min(r[3] for r in R), max(r[5] for r in R); one = len(o) == 1 and x["from"][1] == 0 and x["to"] == [s, len(S[s]) - 1] and id not in ("jalalayn", "siraj") and k != "87"
+            if id in LONG:                           # a surah begins where the one before it is over, with what the reader says before its first word; and a sitting goes on to its last word
+                a = max(r[5] for r in L[o[j - 1]][0]) + 90 if j else 0 if B[b0][1] == 0 else max(0, a - 30); end = round(X[k]["dur"] * 100); z = z + 90 if j + 1 < len(o) or end - z > 6000 else end
+                by[s].append((k, min(a, min(r[3] for r in R)), z, R, L[s][1])); continue
             by[s].append((k, 0 if one else max(0, a - 30), round(x["dur"] * 100) if one else (min(r[3] for r in L[o[j + 1]][0]) - 30 if j + 1 < len(o) else z + 90), R, L[s][1]))
     for s in by:                                     # a few loose words at the head of a sitting are its opening, not the surah of the sitting before
         if len(by[s]) > 1: by[s] = [p for p in by[s] if sum(len(r[4]) + 1 for r in p[3]) >= 25]
