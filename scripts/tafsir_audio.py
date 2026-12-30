@@ -17,9 +17,20 @@ if mode == "plan":
 
 if mode == "hear":
     sys.path.insert(0, "scripts"); from align2 import get, decode, emissions, rms_frames, mp3_index
-    os.makedirs("em", exist_ok=True); bad = []
+    os.makedirs("em", exist_ok=True); bad = []; WIN = list(map(int, os.environ.get("WIN", "20,5").split(",")))
+    if os.environ.get("ORT", "1") == "1":
+        import align2
+        try: align2.onnx()
+        except Exception as ex: print("without onnx:", repr(ex)[:300], flush=True)
     for q in args[0].split(","):
-        i, key = q.split(":"); url = next(x[1] for x in SRC[i] if x[0] == key)
+        i, key = q.split(":"); row = next(x for x in SRC[i] if x[0] == key); url = row[1]
+        if len(row) > 3:                          # a file whose parts do not belong together: [first byte, one after the last] of each piece that goes on without a break
+            try: b = get(url)
+            except Exception as ex: bad.append(q); print(q, "FAILED", repr(ex)[:300], flush=True); continue
+            for j, (p0, p1) in enumerate(row[3]):
+                try: x = decode(b[p0:p1]); em = emissions(x, *WIN); np.savez_compressed(f"em/{i}_{key}x{j}.npz", em8=np.clip(np.round(em.numpy() * 10), -127, 0).astype(np.int8), rms=rms_frames(x).astype(np.float32), info=json.dumps({"u": url, "at": [p0, p1], "dur": round(len(x) / SR, 2)})); print(q, j, round(len(x) / SR), "s", flush=True)
+                except Exception as ex: print(q, j, "not read:", repr(ex)[:200], flush=True)
+            continue
         try:
             t0 = time.time(); b = get(url); x = decode(b); offs, sr = mp3_index(b); sizes = np.diff(offs); n = len(offs); t1 = time.time()
             hdr = int.from_bytes(b[offs[0]:offs[0] + 4], "big"); v1 = hdr >> 19 & 3 == 3; spf = 1152; dur = n * spf / sr      # mp3_index doubles the rate of an MPEG-2 file
@@ -28,7 +39,7 @@ if mode == "hear":
             k = kbps * 125 / ((offs[-1] - offs[0]) / ((n - 1) * spf / sr))            # Chrome counts bytes at the rate named in the first frame
             u, c = np.unique(sizes, return_counts=True); info = {"u": url, "sz": len(b), "frames": n, "sr": sr, "dur": round(dur, 2), "first": int(offs[0]), "sizes": [[int(p), int(r)] for p, r in sorted(zip(u, c), key=lambda v: -v[1])[:4]], "kinds": len(u), "kbps": kbps, "k": round(k, 6), "tag": tag}
             true = np.arange(n) * spf / sr; there = (np.array(offs) - offs[0]) / (kbps * 125); info["off"] = [round(float((there - true)[int(r * (n - 1))]), 2) for r in (.1, .25, .5, .75, 1)]
-            em = emissions(x, *map(int, os.environ.get("WIN", "40,4").split(","))); np.savez_compressed(f"em/{i}_{key}.npz", em8=np.clip(np.round(em.numpy() * 10), -127, 0).astype(np.int8), rms=rms_frames(x).astype(np.float32), info=json.dumps(info))
+            em = emissions(x, *WIN); np.savez_compressed(f"em/{i}_{key}.npz", em8=np.clip(np.round(em.numpy() * 10), -127, 0).astype(np.int8), rms=rms_frames(x).astype(np.float32), info=json.dumps(info))
             print(q, info, "decoded", round(len(x) / SR, 2), f"{t1 - t0:.0f}s + {time.time() - t1:.0f}s", flush=True); del b, x, em
         except Exception as ex: bad.append(q); print(q, "FAILED", repr(ex)[:300], flush=True)
     if bad: raise SystemExit(f"failed: {bad}")

@@ -8,7 +8,7 @@ on:
       hear: {description: "yes: listen; or the ids of the runs that did, to place the words", default: "yes"}
       part: {description: "placing: the shares, as JSON", default: "[0,1,2,3,4,5,6,7]"}
 permissions: {contents: read, actions: read}
-env: {PIP: 'pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy'}
+env: {PIP: 'pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q "transformers<5" edlib numpy onnx onnxruntime'}
 jobs:
   plan:
     if: inputs.hear == 'yes'

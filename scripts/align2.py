@@ -78,6 +78,20 @@ def decode(data, secs=None):
     if len(x) < SR // 2: raise ValueError("decoded audio is empty")
     return x
 
+def onnx():
+    """the same model in ONNX Runtime, its large matrices in 8 bits: half as fast again on the runners"""
+    global model
+    import onnxruntime as ort; from onnxruntime.quantization import quantize_dynamic, QuantType
+    m = Wav2Vec2ForCTC.from_pretrained(MODEL, attn_implementation="eager").eval()
+    class W(torch.nn.Module):
+        def __init__(s): super().__init__(); s.m = m
+        def forward(s, v): return s.m(v).logits
+    class R:
+        def __init__(s, l): s.logits = l
+    with torch.inference_mode(): torch.onnx.export(W(), torch.randn(1, SR * 20), "m.onnx", input_names=["v"], output_names=["l"], dynamic_axes={"v": {1: "t"}, "l": {1: "f"}}, opset_version=17, do_constant_folding=True)
+    quantize_dynamic("m.onnx", "q.onnx", weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul"]); os.remove("m.onnx"); o = ort.SessionOptions(); o.intra_op_num_threads = os.cpu_count() or 2
+    q = ort.InferenceSession("q.onnx", o, providers=["CPUExecutionProvider"]); model = lambda v: R(torch.from_numpy(q.run(None, {"v": v.numpy()})[0])); print("onnx", flush=True)
+
 @torch.inference_mode()
 def emissions(x, hop=20, ctx=5):
     """log-probabilities, FPS frames per second; 30 s windows (hop + 2 ctx) that overlap by 5 s on each side"""
