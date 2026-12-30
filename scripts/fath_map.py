@@ -26,24 +26,36 @@ class Sura:
         for b in self.B: l = [x.translate(FOLD) for x in spoken(b)]; L += l; self.w0.append(self.w0[-1] + len(l))
         self.R = "".join(L); self.st = np.concatenate([[0], np.cumsum([len(x) for x in L])]); self.n = [b - a for a, b in zip(self.w0, self.w0[1:])]
 S = {s: Sura(s) for s in range(1, 115)}
-# ---- what each piece reads: [surah, [(letter of the text, second in the piece), ...], seconds of the piece, whether a video begins with it]
-IX = Index("fath"); P = []; none = 0
+# ---- what each piece reads. A piece may still be two that touch by chance: it is cut where the text jumps
+IX = Index("fath"); PACE = 7.3; P = []; none = []; lost = []
+def best(H):
+    h = np.unique(grams(H, IX.k)) if len(H) >= IX.k else np.zeros(0, np.uint64)
+    if not len(h): return 0, 0
+    i = np.minimum(np.searchsorted(IX.H, h), len(IX.H) - 1); c = np.bincount(IX.S[i[IX.H[i] == h]], minlength=115); return int(np.argmax(c)), int(c.max())
+near = lambda r0, t0, r1, t1: abs((r1 - r0) - PACE * (t1 - t0)) <= 500 + 3 * (t1 - t0) and r1 > r0 - 40
+def find(H, hf, a, b):
+    """the stretches of the letters a..b that go on in one surah: [(surah, letters of the text, seconds, first and last letter heard)]"""
+    if b - a < 150: return []
+    s, n = best(H[a:b])
+    if n < 8: return []
+    A = anchors(S[s].R, H[a:b]); L = [[]]
+    for h, r in A:
+        if L[-1] and not near(L[-1][-1][1], hf[a + L[-1][-1][0]], r, hf[a + h]): L.append([])
+        L[-1].append((h, r))
+    m = max(L, key=len)
+    if len(m) < 8: return []
+    x, y = a + m[0][0], a + m[-1][0]; return find(H, hf, a, x) + [(s, np.array([q[1] for q in m], float), np.array([hf[a + q[0]] for q in m]), x, y)] + find(H, hf, y, b)
 for f in sorted(glob.glob(f"{HY}/fath_*.json")):
-    x = json.load(open(f)); H = x["hyp"].translate(FOLD); hf = np.cumsum(x["hf"]) / 50; h = np.unique(grams(H, IX.k)) if len(H) >= IX.k else np.zeros(0, np.uint64)
-    if len(h): i = np.minimum(np.searchsorted(IX.H, h), len(IX.H) - 1); c = np.bincount(IX.S[i[IX.H[i] == h]], minlength=115)
-    else: c = np.zeros(115, int)
-    hit = [int(s) for s in np.argsort(-c) if c[s] >= 6][:3]; got = False
-    for s in hit:
-        A = anchors(S[s].R, H)
-        if len(A) < 6: continue
-        # only what goes on at the pace of reading: single likenesses elsewhere are chance
-        r = np.array([a[1] for a in A], float); t = np.array([hf[a[0]] for a in A]); pace = 12.; k = np.abs((r - np.median(r)) - (t - t[np.argsort(r)[len(r) // 2]]) * pace) < 25 * max(20, np.ptp(t)) ** .5 * 4 + 400
-        r, t = r[k], t[k]
-        if len(r) < 6: continue
-        P.append({"s": s, "r": r, "t": t, "d": x["T"] / 50, "f": os.path.basename(f), "head": x["info"]["at"][0] < 3000, "u": x["info"]["u"]}); got = True
-    none += not got
-print(len(P), "pieces placed,", none, "not;", round(sum(p["d"] for p in P) / 3600, 1), "h")
-json.dump([[p["f"], p["s"], int(p["r"][0]), int(p["r"][-1]), round(float(p["t"][0]), 1), round(float(p["t"][-1]), 1), p["d"], p["head"], len(p["r"])] for p in P], open(f"{HY}/../pieces.json", "w"))
+    x = json.load(open(f)); H = x["hyp"].translate(FOLD); hf = np.cumsum(x["hf"]) / 50; T = x["T"] / 50; L = []; b = os.path.basename(f)
+    for g in find(H, hf, 0, len(H)):
+        if L and L[-1][0] == g[0] and near(L[-1][1][-1], L[-1][2][-1], g[1][0], g[2][0]): q = L[-1]; L[-1] = (q[0], np.concatenate([q[1], g[1]]), np.concatenate([q[2], g[2]]), q[3], g[4])
+        else: L.append(g)
+    L = [g for g in L if np.ptp(g[2]) > 12 and 4 < np.ptp(g[1]) / np.ptp(g[2]) < 11]
+    if not L: none.append((b, round(T))); continue
+    cut = [0.] + [(p[2][-1] + q[2][0]) / 2 for p, q in zip(L, L[1:])] + [T]
+    for n, (g, u, v) in enumerate(zip(L, cut, cut[1:])): P.append({"s": g[0], "r": g[1], "t": g[2] - u, "d": v - u, "f": f"{b}#{n}" if len(L) > 1 else b, "head": n == 0 and x["info"]["at"][0] < 3000})
+print(len(P), "pieces placed;", round(sum(p["d"] for p in P) / 3600, 1), "h; not:", len(none), round(sum(x[1] for x in none) / 3600, 1), "h", none[:40])
+json.dump([[p["f"], p["s"], int(p["r"][0]), int(p["r"][-1]), round(float(p["t"][0]), 1), round(float(p["t"][-1]), 1), round(p["d"], 1), p["head"], len(p["r"])] for p in P], open(f"{HY}/../pieces.json", "w"))
 # ---- the pieces in their videos
 U, F, rep = [], collections.defaultdict(list), []
 for (s, rg), (vid, D) in sorted(V.items(), key=lambda k: (k[0][0], k[0][1] or (0, 0))):
@@ -53,34 +65,45 @@ for (s, rg), (vid, D) in sorted(V.items(), key=lambda k: (k[0][0], k[0][1] or (0
     use = []
     for p in Q:                                      # two that read the same place: the one with more
         if use and p["r"][0] < use[-1]["r"][-1] - 60:
-            if len(p["r"]) > len(use[-1]["r"]): use[-1] = p
+            k = use[-1] if len(p["r"]) > len(use[-1]["r"]) else p; lost.append((s, k["f"], round(k["d"])))
+            if k is not p: use[-1] = p
             continue
         use.append(p)
     pc = [(p["r"][-1] - p["r"][0]) / max(1, p["t"][-1] - p["t"][0]) for p in use if p["r"][-1] - p["r"][0] > 1500]; pace = float(np.median(pc)) if pc else None
     F[s].append((vid, D, a, z, use, pace, I)); rep.append((s, rg, len(use), sum(p["d"] for p in use) / D))
 paces = [x[5] for l in F.values() for x in l if x[5]]; P0 = float(np.median(paces)) if paces else 11.; print("letters in a second", round(P0, 2), "from", round(min(paces, default=0), 2), "to", round(max(paces, default=0), 2))
-os.makedirs(f"{OUT}/fath", exist_ok=True); err = []
+def lay(a, z, D, use, pace, say=None, late=False):
+    """the letters a..z of the text are read in a video of D seconds, and these pieces of it are known: [letters], [seconds]"""
+    K = []                                           # letter at its beginning, letter at its end, seconds, the piece
+    for p in use: K.append([p["r"][0] - p["t"][0] * pace, p["r"][-1] + (p["d"] - p["t"][-1]) * pace, p["d"], p])
+    head = bool(K) and K[0][3]["head"] and K[0][3]["r"][0] - a < 6000; end = D - 4      # the video ends a moment after the last word
+    first = K[0][3]["t"][0] - (K[0][3]["r"][0] - a) / pace if head else min(25, max(4, (D - (z - a) / pace) / 2))
+    # the gaps, in letters; their seconds share out what is left of the video's length
+    g = []; cur = a
+    for n, k in enumerate(K): g.append(0 if head and not n else max(0, k[0] - cur)); cur = k[1]
+    g.append(max(0, z - cur)); left = end - (0 if head else first) - sum(k[2] for k in K); tot = sum(g); q = left / tot * pace if tot > 0 else 1
+    if say is not None and tot > 3000 and not .75 < q < 1.33: say.append(("pace of the gaps", round(q, 2), round(left), round(tot / pace)))
+    if late and not head and left - tot / pace > 0: first += left - tot / pace; left = tot / pace      # the beginning of what is read is not in the text: it takes the time that is over
+    c = left / tot if tot > 0 and left > 0 else 1 / pace; t = 0 if head else first; pts = [(a, max(0, first))]
+    for k, y in zip(K, g):
+        t += y * c
+        pts += [(r, t + u) for r, u in zip(k[3]["r"], k[3]["t"])]; t += k[2]
+    pts.append((z, max(end, pts[-1][1] + 1))); pts = np.array(sorted(pts)); return pts[:, 0], np.maximum.accumulate(pts[:, 1])
+if os.environ.get("TEST"):                           # how far off is the middle of a piece when it is not known?
+    e = []
+    for s, L in F.items():
+        for vid, D, a, z, use, pace, I in L:
+            if not pace: continue
+            r, t = lay(a, z, D, use, pace)
+            for n, p in enumerate(use):
+                if p["d"] < 150 or p["head"]: continue
+                m = (p["r"][0] + p["r"][-1]) / 2; r1, t1 = lay(a, z, D, use[:n] + use[n + 1:], pace); e.append((abs(float(np.interp(m, r, t) - np.interp(m, r1, t1))), s, vid, round(p["d"]), round(D)))
+    x = np.array([q[0] for q in e]); print("left out one by one:", len(x), "median", round(float(np.median(x)), 1), "90 %", round(float(np.quantile(x, .9)), 1), "most", sorted(e)[-6:])
+os.makedirs(f"{OUT}/fath", exist_ok=True)
 for s, L in F.items():
-    T = S[s]; G, M = [], []; done = 0
+    T = S[s]; G, M = [], []
     for vid, D, a, z, use, pace, I in L:
-        pace = pace or P0; K = []                    # known: pieces as [letter at its beginning, letter at its end, seconds, anchors]
-        for p in use:
-            r0 = p["r"][0] - p["t"][0] * pace; r1 = p["r"][-1] + (p["d"] - p["t"][-1]) * pace; K.append([r0, r1, p["d"], p])
-        head = K and K[0][3]["head"] and K[0][3]["r"][0] - a < 6000
-        end = D - 4                                  # the video ends a moment after the last word
-        first = K[0][3]["t"][0] - (K[0][3]["r"][0] - a) / pace if head else min(25, max(4, (D - (z - a) / pace) / 2)); x0 = a - first * pace if head else None
-        # the gaps, in letters; their seconds share out what is left of the video's length
-        pts = []; g = []; cur = a
-        if head: K[0][0] = None
-        for k in K: g.append(0 if k[0] is None else max(0, k[0] - cur)); cur = k[1]
-        g.append(max(0, z - cur)); left = end - (0 if head else first) - sum(k[2] for k in K); tot = sum(g); q = left / tot * pace if tot > 0 else 1
-        if tot > 3000 and not .6 < q < 1.6: rep.append(("pace of the gaps", s, vid, round(q, 2), round(left), round(tot / pace)))
-        c = left / tot if tot > 0 and left > 0 else 1 / pace; t = 0 if head else first; pts.append((a, first if head else t))
-        for k, y in zip(K, g):
-            t += y * c; p = k[3]
-            for r, u in zip(p["r"], p["t"]): pts.append((r, t + u))
-            t += k[2]
-        pts.append((z, max(end, pts[-1][1] + 1))); pts = np.array(sorted(pts)); r, t = pts[:, 0], np.maximum.accumulate(pts[:, 1])
+        w = []; r, t = lay(a, z, D, use, pace or P0, w, T.n[0] == 0 and not M); rep += [(s, vid, *x) for x in w]
         w0, w1 = T.w0[I[0]], T.w0[I[-1] + 1]; W = list(range(w0, w1, 25)) + [w1]; X = np.interp([T.st[w] for w in W], r, t); X = np.minimum(X, D); m = []; pw = pt = 0
         for i, (w, x) in enumerate(zip(W, X)):
             if 0 < i < len(W) - 1 and i % 2 and abs(x - (X[i - 1] + X[i + 1]) / 2) < .6: continue
@@ -90,5 +113,6 @@ for s, L in F.items():
 for s in range(1, 115):
     if s not in F: json.dump({"g": [], "n": S[s].n, "q": [], "r": [], "m": []}, open(f"{OUT}/fath/{s}.json", "w"), separators=(",", ":"))
 json.dump({"u": U}, open(f"{OUT}/fath.json", "w"), separators=(",", ":"))
+print("read twice, left out:", len(lost), round(sum(x[2] for x in lost) / 3600, 1), "h", lost[:30])
 for r in rep: print(*r)
 print(sum(os.path.getsize(f) for f in glob.glob(f"{OUT}/fath/*.json")) // 1024, "KB")
