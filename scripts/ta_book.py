@@ -7,6 +7,11 @@ SPLIT = re.compile(r"[\s{}﴿﴾]+"); RXA = re.compile(r"[\u0621-\u063f\u0641-\u
 SRC = {"jalalayn": "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/ar-tafsir-al-jalalayn/%d.json",
        "gharib": "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@311a038bf532fa84566ca1bb2cdbeb210da3d5ed/tafsir/al-muyassar-fi-al-gharib/%d.json",
        "siraj": "https://quranenc.com/api/v1/translation/sura/arabic_seraj/%d", "moyassar": "https://quranenc.com/api/v1/translation/sura/arabic_moyassar/%d", "saadi": "https://quranenc.com/api/v1/tafsir/sura/arabic_saadi/%d", "toon": "https://cdn.jsdelivr.net/gh/HsnSaboor/quran-api-toon@1587797c6f7ff686ba15a760ff7a4b2a2b051de2/tafsirs/arabic-tafsir-as-saadi/pages/%d.toon"}
+# the long tafsirs: an entry for each ayah, the same text again for every ayah of a passage
+LONG = {"fath": "fath-al-qadir-al-shawkani", "juzayy": "tafsir-ibn-juzay", "ashur": "ar-tafseer-tahrir-al-tanwir"}
+SRC.update({k: "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@3dc9adbd08e899343a55ae1883fb32dc6fa2e480/tafsir/" + v + "/%d.json" for k, v in LONG.items()})
+# Fath al-Qadir: the text of these passages goes on into the next surah. "surah:first ayah": [its first paragraph, one after its last]
+FX = {}
 # on the end of Al-Baqarah and on Al 'Imran the author wrote twice, and the reader has the other wording, which stands in SRC["toon"], page by page: {surah: [from which ayah on, [[first ayah, last ayah, under which of them the text stands], ...], the heading]}
 TWICE = {2: [237, [[277, 278, 278]]], 3: [1, [[62, 63, 62], [110, 111, 110]], "تفسير سورة آل عمران"]}
 
@@ -76,7 +81,43 @@ def marks(b):
     if n > 1:
         for x in b["p"]: x[0] = re.sub(r"﴿([^﴿﴾]*)﴾", bracket, x[0])
 
+REF = re.compile(r"[^\S\n]*\[[^\[\]\n]*[0-9\u0660-\u0669][^\[\]\n]*\][^\S\n]*")
+def clean(t):
+    """a text of the long tafsirs, as its paragraphs [[text, kind], ...]; kind "v": a verse of poetry. Out of it: the numbers of the printed pages, and the names of the surahs that the quotations are from (a sign stands in their place; they are not read).
+       The same rule as atClean() in index.html"""
+    t = re.sub("[\u200b-\u200f\u202a-\u202e\u2060\ufeff]|&gt[;؛]", "", t); t = re.sub(r"\(p-[0-9\u0660-\u0669]+\)", " ", t)
+    t = re.sub(r"(\S?)\s*(?:\A|\n)\s*صفحة\s*[0-9\u0660-\u0669]+\s*(?=\n|\Z)\s*", lambda m: "" if not m[1] else m[1] + ("\n" if re.match(r"[.؟!:﴾»”\"')\]∗*]", m[1]) else " "), t)
+    t = re.sub("\ue000 (?=[،؛.:)\\]»”“؟!])", "\ue000", REF.sub(" \ue000 ", t)); P = []
+    for x in t.split("\n"):
+        v = "v" if ("∗∗∗" in x or "\u060e" in x) and len(x) < 240 else ""; x = x.replace("\u060e", "").strip()
+        if split(x): P += [[y, v] for y in soft(x)]
+    return P
+def soft(t):
+    """a paragraph that goes on for more than a screen is broken after a full stop: atSoft() in index.html"""
+    if len(t) <= 1100: return [t]
+    o = []; q = 0; f = 0
+    for m in re.finditer(r"[{﴿]|[}﴾]|[.؟!]\s+(?=\S)", t):
+        if m[0] in "{﴿": q = 1
+        elif m[0] in "}﴾": q = 0
+        elif not q and m.start() - f > 420 and len(t) - m.start() > 260: o.append(t[f:m.start() + 1]); f = m.end()
+    return o + [t[f:]]
+def long(id, s):
+    """a long tafsir: the entries, each in blocks of a few hundred words"""
+    B = []; X = raw(id, s); i = 0
+    while i < len(X):
+        j = i
+        while j + 1 < len(X) and X[j + 1]["text"] == X[i]["text"]: j += 1
+        a, z = X[i]["ayah"], X[j]["ayah"]; P = clean(X[i]["text"]); i = j + 1
+        if id == "fath" and f"{s}:{a}" in FX: u, v = FX[f"{s}:{a}"]; P = P[u:v]
+        cur, n, c = [], 0, 0
+        for p in P + [None]:
+            w = len(split(p[0])) if p else 0
+            if cur and (p is None or n + w > 380 and n >= 100): B.append({"s": s, "a": a, "z": z, "q": None, "p": cur, "g": [a, z], "c": c}); cur, n, c = [], 0, 1
+            if p: cur.append(p); n += w
+    return B
+
 def blocks(id, s):
+    if id in LONG: return long(id, s)
     n = len(QPC[s - 1]); B = []; one = lambda a, p, q=None, z=None: B.append({"s": s, "a": a, "z": z or a, "q": q, "p": p})
     if id == "jalalayn":
         X = {x["ayah"]: x["text"] for x in raw(id, s)}
@@ -182,6 +223,27 @@ def sure(m, st):
         if len(v) > 1 and v[-1] - v[0] > 2.5 * ln[w] + 4: far[w] = True
     return ((f > .62) | (own > .8)) & (f > .4) & (own > 0) & ~far
 
+def grams(S, k):
+    """a number for every piece of k letters"""
+    c = np.frombuffer(S.encode("utf-32-le"), np.uint32).astype(np.uint64); n = len(c) - k + 1
+    if n < 1: return np.zeros(0, np.uint64)
+    h = np.zeros(n, np.uint64)
+    for i in range(k): h = h * np.uint64(1099511628211) + c[i:i + n]
+    return h
+class Index:
+    """which surahs of a long book a recording reads"""
+    def __init__(self, id, k=18):
+        self.k = k; H, S = [], []
+        for s in range(1, 115): h = grams("".join(l.translate(FOLD) for b in blocks(id, s) for l in spoken(b)), k); H.append(h); S.append(np.full(len(h), s, np.int16))
+        H, S = np.concatenate(H), np.concatenate(S); o = np.argsort(H, kind="stable"); H, S = H[o], S[o]; one = np.ones(len(H), bool); one[1:] &= H[1:] != H[:-1]; one[:-1] &= H[1:] != H[:-1]; self.H, self.S = H[one], S[one]
+    def surahs(self, heard):
+        """the first and the last surah: pieces that stand in the book only once, many of them"""
+        h = np.unique(grams(heard, self.k)); i = np.minimum(np.searchsorted(self.H, h), len(self.H) - 1); n = np.bincount(self.S[i[self.H[i] == h]], minlength=115); top = int(n.argmax())
+        if n[top] < 20: return None
+        a = z = top; ok = lambda s: n[s] >= 25
+        while a > 1 and ok(a - 1): a -= 1
+        while z < 114 and ok(z + 1): z += 1
+        return a, z, n
 class Follow:
     """the words of a text as they come in what was heard (H), with what is recited in between.
        T: [(block, "t", word)...], L: their letters; q(block before, block after) -> the ayahs that may be recited there: [(ayah, word, letters)...].
@@ -275,7 +337,9 @@ class Book:
         return self.W[t[0]][t[2]]
     def extent(self, H, k=14):
         """which blocks of the whole book a file reads"""
-        R = "".join(self.L); A = anchors(R, H, k); r = np.array([x[1] for x in A]); m = np.median(r); r = r[np.abs(r - m) < 1.3 * len(H)]; st = np.cumsum([0] + [len(x) for x in self.L])
+        R = "".join(self.L); A = anchors(R, H, k)
+        if len(A) < 5: return None                   # nothing of the book: its introduction
+        r = np.array([x[1] for x in A]); m = np.median(r); r = r[np.abs(r - m) < 1.3 * len(H)]; st = np.cumsum([0] + [len(x) for x in self.L])
         # single pieces that lie far from the rest at either end are chance
         while len(r) > 40 and r[8] - r[0] > 900: r = r[1:]
         while len(r) > 40 and r[-1] - r[-9] > 900: r = r[:-1]

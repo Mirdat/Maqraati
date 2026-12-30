@@ -79,9 +79,9 @@ def decode(data, secs=None):
     return x
 
 @torch.inference_mode()
-def emissions(x):
-    """log-probabilities, FPS frames per second; 30 s windows that overlap by 5 s on each side"""
-    T = max(1, int(round(len(x) / SR * FPS))); out = torch.empty(T, len(vocab)); hop, ctx = 20 * SR, 5 * SR; start = 0
+def emissions(x, hop=20, ctx=5):
+    """log-probabilities, FPS frames per second; 30 s windows (hop + 2 ctx) that overlap by 5 s on each side"""
+    T = max(1, int(round(len(x) / SR * FPS))); out = torch.empty(T, len(vocab)); hop, ctx = hop * SR, ctx * SR; start = 0
     while start < len(x):
         a, b = max(0, start - ctx), min(len(x), start + hop + ctx)
         seg = x[a:b]
