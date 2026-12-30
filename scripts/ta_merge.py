@@ -61,8 +61,22 @@ for id in P:
     for k in keys:
         if k not in X: continue
         i = X[k]["info"]; no[k] = len(U); t = TOC.get(f"{id}:{k}"); U.append([url[k], round(X[k]["dur"]), i["sz"]] + ([0, t[0], t[1]] if t else [1]))
+    if id in LONG:
+        for k in [k for k in X if k.endswith("b") and k[:-1] in X]:      # two copies of a sitting: the one in which more is read
+            n = [sum(len(r[4]) + 1 for r in X[q]["runs"]) for q in (k, k[:-1])]; print("two copies:", k, n); del X[k if n[0] < n[1] else k[:-1]]
+        for x in X.values():                         # a word here and there of blocks before the first one that is read, or after the last, is chance
+            c = collections.Counter()
+            for r in x["runs"]: c[r[0]] += (len(r[4]) + 1) * (r[1] < 0)
+            j = [q for q in c if c[q] >= 20] or list(c); j0, j1 = min(j), max(j)
+            m = [max(1, sum(len(split(t)) for t, _ in b["p"])) for s in range(x["from"][0], x["to"][0] + 1) for b in blocks(id, s)]; f = x["from"][1]
+            while j0 > 0 and c[j0 - 1] / m[f + j0 - 1] > .4: j0 -= 1      # a short block
+            while c[j1 + 1] and c[j1 + 1] / m[f + j1 + 1] > .4: j1 += 1
+            n = len(x["runs"]); x["runs"] = [[max(j0, r[0])] + r[1:] if r[1] >= 0 else r for r in x["runs"] if r[1] >= 0 or j0 <= r[0] <= j1]; rep0 = n - len(x["runs"])
+            for q in x["ins"]:
+                if q[0] < j0: q[0], q[1] = j0, 0
+            if rep0: print("chance words at the edges:", x["key"], rep0, end="; ")
     # what each file has of each surah
-    by = collections.defaultdict(list); rep = collections.Counter(); hours = sum(x["dur"] for x in X.values()) / 3600
+    by = collections.defaultdict(list); tails = []; rep = collections.Counter(); hours = sum(x["dur"] for x in X.values()) / 3600
     for k in keys:
         if k not in X: continue
         x = X[k]; S = {s: blocks(id, s) for s in range(x["from"][0], x["to"][0] + 1)}; B = [(s, i) for s in S for i in range(len(S[s]))]; b0 = B.index(tuple(x["from"])); L = collections.defaultdict(lambda: [[], []])
@@ -78,11 +92,21 @@ for id in P:
         for j, s in enumerate(o):
             R = L[s][0]; a, z = min(r[3] for r in R), max(r[5] for r in R); one = len(o) == 1 and x["from"][1] == 0 and x["to"] == [s, len(S[s]) - 1] and id not in ("jalalayn", "siraj") and k != "87"
             if id in LONG:                           # a surah begins where the one before it is over, with what the reader says before its first word; and a sitting goes on to its last word
-                a = max(r[5] for r in L[o[j - 1]][0]) + 90 if j else 0 if B[b0][1] == 0 else max(0, a - 30); end = round(X[k]["dur"] * 100); z = z + 90 if j + 1 < len(o) or end - z > 6000 else end
+                a = max(r[5] for r in L[o[j - 1]][0]) + 90 if j else 0 if B[b0][1] == 0 else max(0, a - 30); end = round(X[k]["dur"] * 100); far = j + 1 == len(o) and end - z > 6000; z = z + 90 if j + 1 < len(o) or far else end
+                if far: tails.append((k, s, z, end))
                 by[s].append((k, min(a, min(r[3] for r in R)), z, R, L[s][1])); continue
             by[s].append((k, 0 if one else max(0, a - 30), round(x["dur"] * 100) if one else (min(r[3] for r in L[o[j + 1]][0]) - 30 if j + 1 < len(o) else z + 90), R, L[s][1]))
     for s in by:                                     # a few loose words at the head of a sitting are its opening, not the surah of the sitting before
         if len(by[s]) > 1: by[s] = [p for p in by[s] if sum(len(r[4]) + 1 for r in p[3]) >= 25]
+    first = {}                                       # what is said at the end of a sitting after its last word of the text: the introduction of the next surah, when the next sitting begins with that, otherwise more on this one
+    for s in sorted(by, reverse=True):
+        for p in by[s]: first[p[0]] = s
+    for k, s, z, end in tails:
+        n = next((q for q in keys[keys.index(k) + 1:] if q in first), None)
+        if n and first[n] == s + 1 and by[s + 1][0][0] == n: by[s + 1].insert(0, (k, z, end, [], [])); rep["introductions at the end of a sitting"] += 1
+        else:
+            for i, p in enumerate(by[s]):
+                if p[0] == k: by[s][i] = (k, p[1], end, *p[3:]); rep["longer endings"] += 1
     os.makedirs(f"{OUT}/{id}", exist_ok=True)
     for s in range(1, 115):
         if s not in by: rep["surahs without sound"] += 1      # the text alone
