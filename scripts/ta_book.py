@@ -266,7 +266,7 @@ class Follow:
             for w in list(W) + [len(L)]:
                 h0, h1 = ph + 1, lo[w] if w < len(L) else len(H); x = H[h0:h1]
                 if len(x) >= 6:                                                        # what is said between two words of the text
-                    a = T[pw] if pw >= 0 else None; b = T[w] if w < len(L) else None; C = [(c[:2], c[2]) for c in q(a and a[0], b and b[0])]
+                    a = T[pw] if pw >= 0 else None; b = T[w] if w < len(L) else None; C = [(c[:2], c[2]) for c in q(a and a[0], b and b[0], len(x))]
                     e = max(0, pw - 60); G = [(T[y], L[y]) for y in range(e, min(len(T), pw + 25))]; best = None
                     for kind, Z in (("q", C), ("g", G)):
                         z = "".join(c[1] for c in Z); cs = np.concatenate([[0], np.cumsum([len(c[1]) for c in Z])])
@@ -328,9 +328,11 @@ class Book:
         self.Z = {}
     def part(self, b0, b1): self.lim = (b0, b1); k = [i for i, x in enumerate(self.T) if b0 <= x[0] <= b1]; return [self.T[i] for i in k], [self.L[i] for i in k]
     def letters(self, a, i, s): return said(QPC[s - 1][a - 1][i], s, a, i == 0).translate(FOLD)
-    def near(self, x, y):
+    def near(self, x, y, long=0):
         B = self.B; lo = B[x if x is not None else self.lim[0]]; hi = B[y if y is not None else self.lim[1]]; s = lo["s"]; n = len(QPC[s - 1]); same = hi["s"] == s
-        a0 = (lo.get("g") or [lo["a"]])[0] or 1; a1 = max((lo.get("g") or [0, lo["z"] + 8])[1], (hi.get("g") or [0, hi["z"] + 8])[1] if same else n); k = (s, max(1, a0 - 1), min(n, a1 + 1))
+        a0 = (lo.get("g") or [lo["a"]])[0] or 1; a1 = max((lo.get("g") or [0, lo["z"] + 8])[1], (hi.get("g") or [0, hi["z"] + 8])[1] if same else n)
+        if self.id in LONG and long > 45: a1 = max(a1, a0 + 80)       # a whole passage of the surah is recited, then explained ayah by ayah
+        k = (s, max(1, a0 - 1), min(n, a1 + 1))
         if k not in self.Z: self.Z[k] = [((s, a), i, self.letters(a, i, s)) for a in range(k[1], k[2] + 1) for i in range(len(QPC[s - 1][a - 1]))]
         return self.Z[k]
     def name(self, t):
