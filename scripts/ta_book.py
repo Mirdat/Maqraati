@@ -12,6 +12,9 @@ LONG = {"fath": "fath-al-qadir-al-shawkani", "juzayy": "tafsir-ibn-juzay", "ashu
 SRC.update({k: "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@3dc9adbd08e899343a55ae1883fb32dc6fa2e480/tafsir/" + v + "/%d.json" for k, v in LONG.items()})
 # Fath al-Qadir: under the first ayahs of these surahs the library has the text of the surah before once more: -1, their own text stands at the beginning of the next passage; 0, it is missing (a block without words, the app asks another library for its text). Or two surahs are in one text: "surah:first ayah": [its first paragraph, one after its last]
 FX = {"87:1": [0, 117], "88:1": [117, None], "46:1": 0, **{f"{s}:1": -1 for s in (26, 28, 29, 30, 31, 32, 40, 41, 45, 59, 69, 85, 89, 93)}}
+# what the authors say before the first ayah of a surah, and their introductions to the whole book. In the library it is at the end of the last ayah of the surah before (l: for each surah the first byte and the one after the last in that surah's file, and how many characters it is long),
+# or it is left out; then it is taken from an open collection of texts, OpenITI, a file for each book (u; r: for each surah, 0 is the whole book, the first byte and the one after the last, or 0)
+INTRO = json.load(open(os.path.join(os.path.dirname(__file__), "../data/at/intro.json")))
 # on the end of Al-Baqarah and on Al 'Imran the author wrote twice, and the reader has the other wording, which stands in SRC["toon"], page by page: {surah: [from which ayah on, [[first ayah, last ayah, under which of them the text stands], ...], the heading]}
 TWICE = {2: [237, [[277, 278, 278]]], 3: [1, [[62, 63, 62], [110, 111, 110]], "تفسير سورة آل عمران"]}
 
@@ -87,7 +90,7 @@ def clean(t):
     """a text of the long tafsirs, as its paragraphs [[text, kind], ...]; kind "v": a verse of poetry. Out of it: the numbers of the printed pages, and the names of the surahs that the quotations are from (a sign stands in their place; they are not read).
        The same rule as atClean() in index.html"""
     t = re.sub("[\u200b-\u200f\u202a-\u202e\u2060\ufeff]|&gt[;؛]", "", t); t = re.sub(r"\(p-[0-9\u0660-\u0669]+\)", " ", t)
-    t = re.sub(r"(\S?)\s*(?:\A|\n)\s*صفحة\s*[0-9\u0660-\u0669]+\s*(?=\n|\Z)\s*", lambda m: "" if not m[1] else m[1] + ("\n" if re.match(r"[.؟!:﴾»”\"')\]∗*]", m[1]) else " "), t)
+    t = re.sub(r"(\S?)\s*(?:\A|\n)\s*(?:صفحة\s*[0-9\u0660-\u0669]+\s*(?=\n|\Z)\s*)+", lambda m: "" if not m[1] else m[1] + ("\n" if re.match(r"[.؟!:﴾»”\"')\]∗*]", m[1]) else " "), t)
     t = re.sub("\ue000 (?=[،؛.:)\\]»”“؟!])", "\ue000", REF.sub(" \ue000 ", t)); P = []
     for x in t.split("\n"):
         v = "v" if ("∗∗∗" in x or "\u060e" in x) and len(x) < 240 else ""; x = x.replace("\u060e", "").strip()
@@ -102,9 +105,51 @@ def soft(t):
         elif m[0] in "}﴾": q = 0
         elif not q and m.start() - f > 420 and len(t) - m.start() > 260: o.append(t[f:m.start() + 1]); f = m.end()
     return o + [t[f:]]
+def surahs(id): return range(0 if id in INTRO and INTRO[id]["r"][0] else 1, 115)      # 0: the author's introduction to the whole book
+def piece(id, s):
+    """the introduction as it stands in the open text, or "" """
+    r = INTRO[id]["r"][s] if id in INTRO and s < 115 else 0; f = f"{TX}/{id}/open"
+    if not r: return ""
+    if not os.path.exists(f):
+        import time, urllib.request
+        os.makedirs(f"{TX}/{id}", exist_ok=True)
+        for k in range(6):
+            try: b = urllib.request.urlopen(urllib.request.Request(INTRO[id]["u"], headers={"User-Agent": "Mozilla/5.0"}), timeout=120).read(); break
+            except Exception as e:
+                if k == 5: raise
+                time.sleep(3 * (k + 1))
+        open(f + ".new", "wb").write(b); os.replace(f + ".new", f)
+    with open(f, "rb") as h: h.seek(r[0]); return h.read(r[1] - r[0]).decode("utf8")
+OI = [(re.compile(p, re.M), r) for p, r in (
+    (r"ms\d+|^!\[\]\([^)\n]*\)$", ""), (r"\n~~", " "),                                           # its own marks; a line that goes on
+    (r"\n+### \|\|\|\| \*\* ([^\n]*)\n+(?:# )?", r" \1 "), (r"^### \| (\d+-) *\n+# ", r"\1 "),       # words in bold print inside a sentence; a number at the head of its paragraph
+    (r"(?:^# ?)? ?PageV\d+P0*(\d+)", r"\nصفحة \1\n"), (r"^### [|$]+ ?\**\s*(?:\d+ +(?=سورة))?", "\ue001"), (r"^# ?", ""),
+    (r"\(\s*@QUR@\d+\s+((?:[^()]|\(\d+\))*?)\s*\)", r"﴿\1﴾"), (r"@QUR@\d+", ""), (r"«\d+»|\(\d+\)", ""),    # an ayah; the numbers of ayahs and of notes
+    (r"^\|([^|\n]*)\|\|([^|\n]*)\|$", r"\1 ∗∗∗ \2"), (r" *%~% *", " ∗∗∗ "), (r"(\[[^\]\n]*)\n+(?=[^\[\n]*\])", r"\1 "),      # a verse of poetry; a reference that is broken off
+    (r"\s*\*\s*(?=[^﴿﴾\n]*﴾)", "﴾ ﴿"), (r" +([،؛:.؟!»)\]﴾])", r"\1"), (r"([«(\[﴿]) +", r"\1"), (r" {2,}", " "))]
+def opened(t):
+    """a piece of the open text -> the paragraphs, as clean() gives them; kind "h": a heading. The same rule as atOpen1() in index.html"""
+    for p, r in OI: t = p.sub(r, t)
+    return [[x[0].replace("\ue001", ""), "h" if x[0].startswith("\ue001") else x[1]] for x in clean(t)]
+def tail(id, s):
+    """how many characters at the end of a surah's last entry are the next one's introduction"""
+    l = INTRO.get(id, {}).get("l"); return l[s + 1][2] if l and s < 114 and l[s + 1] else 0
+def named(t):
+    """an introduction from the library -> its paragraphs, the headings marked: atNamed() in index.html"""
+    P = clean(re.sub(r"(الر_ح_ي_م_)[.)]*\s*(?=\(?س_و_ر_ة)".replace("_", "[\u064b-\u0652]*"), r"\1\n", t, count=1))
+    for i, p in enumerate(P):
+        b = re.sub("[\u064b-\u0652\u0670]", "", p[0]); w = len(split(b))
+        if i < 3 and w <= 6 and re.match(r"\(?(?:بسم الله|سورة)", b) or w <= 5 and re.match(r"(?:من )?(?:أغراض|الأغراض|مقاصد|محتويات)", b): p[1] = "h"
+    return P
+def head(id, s): return named(raw(id, s - 1)[-1]["text"][-tail(id, s - 1):]) if s > 1 and tail(id, s - 1) else opened(piece(id, s))
 def long(id, s):
-    """a long tafsir: the entries, each in blocks of a few hundred words"""
-    B = []; X = raw(id, s); i = 0; begin = 0
+    """a long tafsir: the entries, each in blocks of a few hundred words; before them the introduction (ayah 0)"""
+    B = []; X = raw(id, s) if s else []; i = 0; begin = 0; cur, n, c = [], 0, 0
+    if s and tail(id, s): X = [{**x, "text": x["text"][:-tail(id, s)]} if x["text"] == X[-1]["text"] else x for x in X]
+    for p in head(id, s) + [None]:
+        w = len(split(p[0])) if p else 0
+        if cur and (p is None or n + w > 380 and n >= 100 or p[1] == "h" and n >= 60 and cur[-1][1] != "h"): B.append({"s": s, "a": 0, "z": 0, "q": None, "p": cur, "g": [0, 0], "c": c}); cur, n, c = [], 0, 1
+        if p: cur.append(p); n += w
     while i < len(X):
         j = i
         while j + 1 < len(X) and X[j + 1]["text"] == X[i]["text"]: j += 1
@@ -239,14 +284,14 @@ class Index:
     """which surahs of a long book a recording reads"""
     def __init__(self, id, k=18):
         self.k = k; H, S = [], []
-        for s in range(1, 115): h = grams("".join(l.translate(FOLD) for b in blocks(id, s) for l in spoken(b)), k); H.append(h); S.append(np.full(len(h), s, np.int16))
+        for s in surahs(id): h = grams("".join(l.translate(FOLD) for b in blocks(id, s) for l in spoken(b)), k); H.append(h); S.append(np.full(len(h), s, np.int16))
         H, S = np.concatenate(H), np.concatenate(S); o = np.argsort(H, kind="stable"); H, S = H[o], S[o]; one = np.ones(len(H), bool); one[1:] &= H[1:] != H[:-1]; one[:-1] &= H[1:] != H[:-1]; self.H, self.S = H[one], S[one]
     def surahs(self, heard):
         """the first and the last surah: pieces that stand in the book only once, many of them"""
         h = np.unique(grams(heard, self.k)); i = np.minimum(np.searchsorted(self.H, h), len(self.H) - 1); n = np.bincount(self.S[i[self.H[i] == h]], minlength=115); top = int(n.argmax())
         if n[top] < 20: return None
         a = z = top; ok = lambda s: n[s] >= 25
-        while a > 1 and ok(a - 1): a -= 1
+        while a > 0 and ok(a - 1): a -= 1
         while z < 114 and ok(z + 1): z += 1
         return a, z, n
 class Follow:
@@ -336,6 +381,7 @@ class Book:
     def letters(self, a, i, s): return said(QPC[s - 1][a - 1][i], s, a, i == 0).translate(FOLD)
     def near(self, x, y, long=0):
         B = self.B; lo = B[x if x is not None else self.lim[0]]; hi = B[y if y is not None else self.lim[1]]; s = lo["s"]; n = len(QPC[s - 1]); same = hi["s"] == s
+        if not s: return [] if same else self.ayahs(hi["s"], 1, min(len(QPC[hi["s"] - 1]), 8))
         a0 = (lo.get("g") or [lo["a"]])[0] or 1; a1 = max((lo.get("g") or [0, lo["z"] + 8])[1], (hi.get("g") or [0, hi["z"] + 8])[1] if same else n); long = self.id in LONG and long > 45
         if long: a1 = max(a1, a0 + 80)               # a whole passage of the surah is recited, then explained ayah by ayah
         o = self.ayahs(s, max(1, a0 - 1), min(n, a1 + 1))

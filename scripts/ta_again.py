@@ -102,7 +102,7 @@ def main(H, only):
     SRC_ = json.load(open(f"{HERE}/ta_src.json"))
     for id in only or ("saadi", "moyassar", "jalalayn", "gharib", "siraj"):
         key = {u: k for k, u, _ in SRC_[FILE.get(id, id)]}; U = json.load(open(f"{AT}/{id}.json"))["u"]; hyp = {}; T = collections.Counter()
-        for s in range(1, 115):
+        for s in surahs(id):
             f = f"{AT}/{id}/{s}.json"; d = json.load(open(f))
             if not d["g"]: continue
             O = shown(id, s, d); at = {(b, w): i for i, (b, w, *_) in enumerate(O)}; Q = collections.defaultdict(set); by = collections.defaultdict(list)

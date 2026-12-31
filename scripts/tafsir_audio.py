@@ -57,7 +57,7 @@ if mode == "dump":
 if mode == "place":                               # place [id:key,...]: every word of the text that is read, on the sound: em/*.npz -> pl/<id>_<key>.json
     sys.path.insert(0, "scripts"); import torch, torchaudio
     from align2 import greedy, vocab, BLANK
-    from ta_book import Book, Index, FOLD, units, spoken, said, QPC
+    from ta_book import Book, Index, FOLD, units, spoken, said, surahs, QPC
     LEAD = -.12; os.makedirs("pl", exist_ok=True); BK = {}; NAME = {"muyassar": "gharib"}; WHOLE = {"jalalayn", "siraj", "juzayy"}; IX = {}; only = set(args[0].split(",")) if args and args[0] else None
     def force3(em, f0, f1, wl):
         toks = [vocab[c] for w in wl for c in w]; own = [i for i, w in enumerate(wl) for _ in w]; f0, f1 = max(0, int(f0)), min(em.shape[0], int(f1))
@@ -74,7 +74,7 @@ if mode == "place":                               # place [id:key,...]: every wo
         t0 = time.time(); bid = NAME.get(id, id); z = np.load(f); em = em_of(z); rms = z["rms"]; info = json.loads(str(z["info"])); T = em.shape[0]; rms = np.pad(rms, (0, max(0, T - len(rms))))[:T]
         hyp, hf = greedy(em); hf = np.array(hf); H = hyp.translate(FOLD); thr = max(np.percentile(rms, 75) * .06, np.percentile(rms, 8) * 2.0); d = np.diff(np.concatenate([[False], rms < thr, [False]]).astype(np.int8)); qa, qb = np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]; k = qb - qa >= 6; qa, qb = qa[k], qb[k]
         if bid in WHOLE or name == "muyassar_87":
-            if bid not in BK: BK[bid] = Book(bid, range(1, 115))
+            if bid not in BK: BK[bid] = Book(bid, surahs(bid))
             K = BK[bid]; e = K.extent(H)
         elif bid == "ashur":                         # too long to be held whole for every file
             if bid not in IX: IX[bid] = Index(bid)

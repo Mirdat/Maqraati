@@ -108,7 +108,7 @@ for id in P:
             for i, p in enumerate(by[s]):
                 if p[0] == k: by[s][i] = (k, p[1], end, *p[3:]); rep["longer endings"] += 1
     os.makedirs(f"{OUT}/{id}", exist_ok=True)
-    for s in range(1, 115):
+    for s in surahs(id):
         if s not in by: rep["surahs without sound"] += 1      # the text alone
         B = blocks(id, s); N = [sum(len(split(t)) for t, _ in b["p"]) for b in B]; Q = collections.defaultdict(list); at = {}
         # the pieces that are recited: those that touch each other are one; the same piece in two files is one
@@ -129,7 +129,7 @@ for id in P:
                 y = new.setdefault((q["pos"], q["a"]), q)
                 if y is not q: y["i0"] = min(y["i0"], q["i0"]); y["i1"] = max(y["i1"], q["i1"]); y["h"] += q["h"]; q["to"] = y
             Q[b] = [new[k] for k in sorted(new)]
-        if id in LINES:                              # an ayah stands whole: a word or two at its ends that were not heard are shown with it, and one that is not recited at all stands before what is said about it
+        if id in LINES and s:                        # an ayah stands whole: a word or two at its ends that were not heard are shown with it, and one that is not recited at all stands before what is said about it
             seen = collections.defaultdict(list)
             for b in sorted(Q):
                 for q in Q[b]: seen[q["a"]].append(q)
@@ -177,6 +177,7 @@ for id in P:
                 rs.append([g, b, i, t, d, e]); ns += len(d) + 1
         rep["words"] += ns; rep["text"] += sum(N); rep["read"] += len({(r[1], r[2] + j) for r in rs for j in range(len(r[4]) + 1)}); rep["shown"] += sum(N) + sum(q[4] - q[3] + 1 for q in qs)
         o = {"g": [[no[k], a, z] for k, a, z, _, _ in by[s]], "n": N, "q": qs, "r": rs}
+        if id in LONG and any(not b["a"] for b in B): o["p"] = sum(not b["a"] for b in B)      # so many blocks are the introduction
         json.dump(o, open(f"{OUT}/{id}/{s}.json", "w"), separators=(",", ":"))
-    json.dump({"u": U}, open(f"{OUT}/{id}.json", "w"), separators=(",", ":"))
+    json.dump({"u": U, **({"i": INTRO[id]} if id in INTRO else {})}, open(f"{OUT}/{id}.json", "w"), separators=(",", ":"))
     print(id, len(U), "files,", round(hours, 1), "h,", dict(rep), f"{100 * rep['read'] / max(1, rep['shown']):.1f} % of the words shown are read;", sum(os.path.getsize(f) for f in glob.glob(f"{OUT}/{id}/*.json")) // 1024, "KB")
