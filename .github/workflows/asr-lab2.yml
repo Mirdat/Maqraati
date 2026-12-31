@@ -4,6 +4,7 @@ on:
     inputs:
       model: {description: "the run that made the other listener (its artifact run-parts)", required: true}
       parts: {description: "as JSON", default: '["retasy:0","retasy:1","retasy:2","tts:1","tts:6","tts:11","misc","ea:0/4","ea:1/4","ea:2/4","ea:3/4"]'}
+      branch: {description: "where the results are kept", default: "asr-lab2"}
 permissions: {contents: write, actions: read}
 jobs:
   hear:
@@ -31,6 +32,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {path: /tmp/all, merge-multiple: true}
       - run: |
-          ls -la /tmp/all; mkdir /tmp/b && cd /tmp/b && git init -q && git checkout -q -b asr-lab2 && tar cJf - -C /tmp/all . | split -b 45000000 -d - lab2.txz. && ls -la
+          ls -la /tmp/all; mkdir /tmp/b && cd /tmp/b && git init -q && git checkout -q -b ${{ inputs.branch }} && tar cJf - -C /tmp/all . | split -b 45000000 -d - lab2.txz. && ls -la
           git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Bench for the mistake check: letter probabilities only"
-          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} asr-lab2
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ${{ inputs.branch }}

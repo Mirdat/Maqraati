@@ -75,12 +75,12 @@ elif kind == "ea":
         s = 2 * S if V[2 * S] > V[2 * S - 1] else 2 * S - 1; sc = V[s]; at = np.full(S, -1)
         for t in range(T - 1, -1, -1):
             if s % 2: at[s // 2] = t if at[s // 2] < 0 else at[s // 2]; last = t
-            s -= bp[t][s]
+            s -= int(bp[t][s])
         # last frame of each letter; and the first
         fi = np.full(S, -1); s = 2 * S if V[2 * S] > V[2 * S - 1] else 2 * S - 1
         for t in range(T - 1, -1, -1):
             if s % 2: fi[s // 2] = t
-            s -= bp[t][s]
+            s -= int(bp[t][s])
         return fi, at, sc / T
     mem = {}
     def ayah(r, s, a):
