@@ -6,6 +6,16 @@ Open it: https://mirdat.github.io/Maqraati/
 
 A link can open a place in the Tafsir tab: `#2:255` (an ayah), `#2:255:7` (its seventh word), `#p42` (a page), `#s2` (a surah). For what is listened to: `#au=jalalayn&p=287` (a book from the first ayah of a page: `mkar`, `mken`, `jalalayn`, `saadi`, `moyassar`, `juzayy`, `fath`, `ashur`, `siraj`, `gharib`), `#au=ashur&s=0` (the introduction to a long tafsir), `#au=v1&p=287` (the video of a page), `#au=v2&n=5` (a lesson of Al-Isharat wal-Bayan).
 
+## The check of one's own recordings
+
+The Record tab can listen to a recording, on the phone itself, and show which letter or vowel mark sounded different from the ayah (`asr/`).
+
+> This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah).
+>
+> هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.
+
+The model is [Quran Muaalem](https://github.com/obadx/quran-muaalem) by obadx, under the [Quran Muaalem License 1.1](asr/LICENSE-QML.txt); see also [NOTICE](NOTICE).
+
 ## Where the texts and data come from
 
 | What | Source | Terms |

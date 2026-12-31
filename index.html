@@ -288,6 +288,8 @@ html[data-tf=amiri]{--tf:Amiri,serif;--tk:1.06;--tl:1.8}html[data-tf=naskh]{--tf
 .rs{margin-top:14px;padding:8px 16px 16px}.rsh{display:flex;align-items:center;gap:8px}.rsh [data-fold]{flex:1;display:flex;align-items:center;gap:6px;min-height:48px;text-align:start;color:var(--pri);font-size:16px;min-width:0}html[data-lang=ar] .rsh [data-fold]{font-size:19px}.rsh svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--gold);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;transform:rotate(180deg)}.rs.shut .rsh svg{transform:none}.rs.shut{padding-bottom:8px}.rs.shut #rsIn,.rs.shut .fs{display:none}
 .rs .stc{margin:0 -16px}.rs .tfa{border:0;margin:0;padding:0}#rsTx{min-height:3em;margin-top:6px}.rsr{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);margin-top:12px;padding-top:6px;color:var(--gold);font-size:14px}html[data-lang=ar] .rsr{font-size:17px}.rsr button{min-height:42px;padding:4px 2px;color:var(--mute);font-size:13.5px;text-align:end;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}html[data-lang=ar] .rsr button{font-size:15.5px}.rsn summary{color:var(--mute);font-size:13.5px;min-height:38px;display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none}.rsn summary::-webkit-details-marker{display:none}.rsn summary::before{content:"＋";color:var(--gold);font-weight:700}.rsn[open] summary::before{content:"−"}html[data-lang=ar] .rsn summary{font-size:15.5px}.rs .sts0{border:0;margin-top:2px;padding:0}.rs>div>.btn{margin-top:14px;min-height:46px}
 .wen{border-bottom:1px solid var(--line);margin-bottom:12px;padding-bottom:10px}.wen b{font-size:1.25em}
+.asw{list-style:none;margin:8px 0 0;padding:0}.asw li{display:grid;grid-template-columns:minmax(72px,auto) 1fr;gap:2px 14px;align-items:center;padding:10px 2px;border-top:1px solid var(--line)}.asw li:first-child{border-top:0}.asw .q{font-size:25px;line-height:1.75;color:var(--ink);text-align:center;min-height:44px}.asw .q b{font-weight:400;color:var(--red)}.asw span{font-size:14.5px;line-height:1.75}.asw span .q{font-size:21px;line-height:1.3;color:var(--red);padding:0 2px}html[data-lang=ar] .asw span{font-size:17.5px}.asw i{grid-column:1/-1;display:flex;gap:8px;font-style:normal;justify-content:flex-end}.asw i button{min-height:38px;padding:4px 12px;border:1px solid var(--line);border-radius:19px;font-size:13.5px;display:flex;align-items:center;gap:5px;color:var(--pri)}html[data-lang=ar] .asw i button{font-size:15.5px}.asw i svg{width:15px;height:15px;fill:var(--gold)}.asw i button[data-x]{color:var(--mute);padding:4px 13px}
+.asc p.asn{font-size:14px;color:var(--ink);border-inline-start:3px solid var(--gold);padding-inline-start:10px;margin:0 0 14px}
 .asl{text-align:center;font-size:14px;color:var(--mute);margin:10px 4px 0}.asl.bad{color:var(--red);font-weight:500}.asl.ok{color:var(--gold);font-weight:500}
 .str{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.str:first-child{border-top:0;padding-top:4px}.str small{display:block;color:var(--mute);font-size:13px;line-height:1.6}.str b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.str.big b{font-size:20px;color:var(--gold)}.str.tot{font-weight:600}
 .asc{margin:12px 0 0;padding:14px 16px}.asc b{font-size:16px}.asc p{margin:4px 0 12px;font-size:14px;color:var(--mute);line-height:1.6}.asp{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin:12px 0 8px}.asp i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s}
@@ -612,6 +614,11 @@ html.full .stplay{z-index:65;bottom:calc(16px + env(safe-area-inset-bottom))}
     <div class="row" style="margin-top:4px"><button class="btn ghost" id="urlTest"><span class="L-en">Test 1:1</span><span class="L-ar">تجربة 1:1</span></button><button class="btn" id="urlAdd"><span class="L-en">Add</span><span class="L-ar">إضافة</span></button></div>
   </div>
   <p id="storeNote"></p>
+  <details class="card credits" id="asrAbout"><summary><span class="L-en">About the mistake check</span><span class="L-ar">عن التنبيه على الأخطاء</span></summary>
+    <p style="font-size:16px"><span class="L-en">This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah).</span></p>
+    <p style="font-size:18px" lang="ar" dir="rtl" class="ar">هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</p>
+    <p><span class="L-en">It listens on this phone; recordings are not sent anywhere. The model:</span><span class="L-ar">يستمع داخل هاتفك، ولا تُرسل التسجيلات إلى أي مكان. النموذج:</span> <a href="https://github.com/obadx/quran-muaalem" target="_blank" rel="noopener">Quran Muaalem (obadx)</a>, <a href="https://github.com/obadx/quran-muaalem/blob/main/LICENSE" target="_blank" rel="noopener">Quran Muaalem License 1.1</a>.</p>
+  </details>
   <details class="card credits"><summary><span class="L-en">Sources of the Tafsir tab</span><span class="L-ar">مصادر تبويب التفسير</span></summary>
     <p><span class="L-en">Tafsirs, translations, i'rab, readings, topics, reflections:</span><span class="L-ar">التفاسير والترجمات والإعراب والقراءات والموضوعات والوقفات:</span> <a href="https://quranpedia.net" target="_blank" rel="noopener">quranpedia.net</a>, <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a>.</p>
     <p><span class="L-en">Al-Mukhtasar: Tafsir Center for Quranic Studies, through</span><span class="L-ar">المختصر: مركز تفسير للدراسات القرآنية، من</span> <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">Tarteel QUL</a>.</p>
@@ -653,7 +660,7 @@ const CAN_MIC=!IN_ART&&window.isSecureContext&&!!navigator.mediaDevices?.getUser
 const ICON={play:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>'};
 const BSM="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hidden"),2800)};
-const APP_V="2026-12-31.4";
+const APP_V="2026-12-31.5";
 const ONLINE=[["Husary_128kbps",T("Al-Husari · Murattal","الحصري — مرتل")],["Husary_128kbps_Mujawwad",T("Al-Husari · Mujawwad","الحصري — مجود")],["Husary_Muallim_128kbps",T("Al-Husari · Muallim","الحصري — المعلم")],["Minshawy_Murattal_128kbps",T("Al-Minshawi · Murattal","المنشاوي — مرتل")],["Minshawy_Mujawwad_192kbps",T("Al-Minshawi · Mujawwad","المنشاوي — مجود")],["Abdul_Basit_Murattal_192kbps",T("Abdul Basit · Murattal","عبد الباسط عبد الصمد — مرتل")],["Abdul_Basit_Mujawwad_128kbps",T("Abdul Basit · Mujawwad","عبد الباسط عبد الصمد — مجود")],["Mustafa_Ismail_48kbps",T("Mustafa Ismail","مصطفى إسماعيل")],["mahmoud_ali_al_banna_32kbps",T("Mahmoud Ali Al-Banna · Murattal","محمود علي البنا — مرتل")],["Ahmed_Neana_128kbps",T("Ahmad Nu'aina'","أحمد نعينع")],["khalefa_al_tunaiji_64kbps",T("Khalifa At-Tunaiji","خليفة الطنيجي")],["Alafasy_128kbps",T("Mishary Alafasy","مشاري العفاسي")],["Abdurrahmaan_As-Sudais_192kbps",T("Abdur-Rahman As-Sudais","عبد الرحمن السديس")],["Saood_ash-Shuraym_128kbps",T("Saud Ash-Shuraim","سعود الشريم")],["Maher_AlMuaiqly_64kbps",T("Maher Al-Muaiqly","ماهر المعيقلي")],["Ghamadi_40kbps",T("Saad Al-Ghamdi","سعد الغامدي")],["Yasser_Ad-Dussary_128kbps",T("Yasser Ad-Dosari","ياسر الدوسري")],["Abu_Bakr_Ash-Shaatree_128kbps",T("Abu Bakr Ash-Shatri","أبو بكر الشاطري")],["Hudhaify_128kbps",T("Ali Al-Hudhaifi","علي الحذيفي")],["Muhammad_Ayyoub_128kbps",T("Muhammad Ayyub","محمد أيوب")]].map(([f,n])=>({id:"ea_"+f.replace(/[^A-Za-z0-9_-]/g,""),name:n,type:"url",pattern:`https://everyayah.com/data/${f}/{sss}{aaa}.mp3`,builtin:1}));
 /* full-surah recordings from mp3quran.net, split into ayahs with mp3quran's own ayah timings */
 ONLINE.push({id:"usama_w2q",name:T("Usama Abu Zaid","أسامة محمد أبو زيد"),type:"json",data:"data/usama.json",src:"way2quran.com",builtin:1});
@@ -2599,6 +2606,8 @@ function recInit(){
   $("surahProg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;const s=+b.dataset.s;Object.assign(C.rec,{mode:"surah",surah:s,from:1,to:N(s)});rangeChanged();tab("record")};
   $("pFilter").onclick=e=>{const b=e.target.closest("[data-f]");if(b){pf=b.dataset.f;renderProgress()}};
   $("rPick").onclick=()=>$("pickIn").click();rsInit();
+  $("asrBox").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const{s,a}=C.rec,d=b.dataset;if(d.me!==undefined)mineWord(s,a,+d.me);else if(d.ok!==undefined)tpWord(s,a,+d.ok);else if(d.x!==undefined)ASRX.fine(s,a,+d.x);else if(d.all!==undefined){ASRX.open=s+":"+a;ASRX.box()}
+    else if(d.pick!==undefined){const E=[...$("rText").querySelectorAll(".w.bad")],k=Object.keys((ASRX.get(s,a)||{bad:{}}).bad).map(Number).sort((x,y)=>x-y).indexOf(+d.pick);if(E[k])rsTap(E[k])}});
   $("rMine").onclick=async()=>{const{s,a}=C.rec,b=$("rMine");if(recOn()||b.dataset.w||!Store.has("me",s,a))return;b.dataset.w="1";refStop();if(active)active.stop(false);micOff();
     const tell=setTimeout(()=>{if(C.rec.s===s&&C.rec.a===a&&!recOn()){$("recState").textContent=T("Preparing…","جارٍ التجهيز…");$("recState").className="recstate"}},250);      /* the first time an ayah is played with this effect */
     let bl=null;try{bl=await fxBlob(s,a)}catch(e){}clearTimeout(tell);delete b.dataset.w;if(C.rec.s!==s||C.rec.a!==a||recOn())return;recStat();
@@ -2710,11 +2719,13 @@ const GUARD={g:{},cur:new Set(),
   add(id,d){const n=(this.g[id]||0)+d;if(n>0)this.g[id]=n;else delete this.g[id];try{localStorage.setItem("maqrati-busy",JSON.stringify(this.g))}catch(e){}return n},
   on(id){this.cur.add(id);return document.hidden?this.n(id)+1:this.add(id,1)},off(id){this.cur.delete(id);if(this.g[id])this.add(id,-this.g[id])},n(id){return this.g[id]||0},
   cut(c){return Object.keys(this.g).some(k=>k[0]===c)}};
+/* the listener hears sounds, letter by letter and vowel by vowel. ASR_M: its model, in parts on a branch of the repository; results of an older one have v<2 and are made again */
+const ASR_M={rev:"73b29eb9dd5a4cce4d2f879edcddc4145d38ccac",mb:133,n:3};
 const ASRX={W:null,mem:{},have:false,dl:-1,q:[],cur:null,total:0,doneN:0,idle:0,wait:{},id:0,gone:new Set(),
   async init(){const slow=GUARD.cut("l");
     try{await IDB.pre("mw",(k,v)=>{const id=k.slice(3);if(v&&v.v>=1&&!this.mem[id]&&!this.gone.has(id))this.mem[id]=v})}catch(e){}
     if(!$("t-record").classList.contains("hidden")&&!recOn())recShow();
-    if(!CAN_ASR)return;try{const c=await caches.open("maqrati-asr");const n=(await c.keys()).filter(r=>/model\.onnx\.0\d$/.test(r.url)).length;this.have=n>=3;this.part=n}catch(e){}
+    if(!CAN_ASR)return;try{const c=await caches.open("maqrati-asr"),K=(await c.keys()).filter(r=>/model\.onnx\.0\d$/.test(r.url)),n=K.filter(r=>r.url.includes(ASR_M.rev)).length;this.have=n>=ASR_M.n;this.part=n;this.was=K.length>n}catch(e){}
     if(!$("t-record").classList.contains("hidden"))this.box();
     if(this.have)setTimeout(()=>this.old(),slow?9e4:12e3)},      /* the listener needs much memory: the app opens first */
   get(s,a){return this.mem[s+":"+a]||null},
@@ -2722,7 +2733,7 @@ const ASRX={W:null,mem:{},have:false,dl:-1,q:[],cur:null,total:0,doneN:0,idle:0,
   async times(s,a){const r=this.get(s,a);return r&&r.ev&&r.ev.length?r.ev:null},
   drop(s,a){const id=s+":"+a;this.gone.add(id);delete this.mem[id];if(this.cur&&this.cur.s===s&&this.cur.a===a)this.cur.void=true;this.q=this.q.filter(x=>x.s!==s||x.a!==a);IDB.del("mw:"+id);Store.k.delete("mw:"+id)},
   /* recordings made before the listener was there (or by an older version of it) */
-  old(){let n=0;for(const k of Store.k){const m=/^me:(\d+):(\d+)$/.exec(k);if(m&&!this.mem[m[1]+":"+m[2]]&&!SAVE.has(m[1],m[2])&&GUARD.n("l"+m[1]+":"+m[2])<3&&this.add(+m[1],+m[2],true))n++}return n},
+  old(){let n=0;for(const k of Store.k){const m=/^me:(\d+):(\d+)$/.exec(k);const r=m&&this.mem[m[1]+":"+m[2]];if(m&&!(r&&r.v>=2)&&!SAVE.has(m[1],m[2])&&GUARD.n("l"+m[1]+":"+m[2])<3&&this.add(+m[1],+m[2],true))n++}return n},
   add(s,a,back){if(!CAN_ASR||!this.have)return false;if(this.cur&&this.cur.s===s&&this.cur.a===a){this.cur.again=true;return false}this.q=this.q.filter(x=>x.s!==s||x.a!==a);
     if(back)this.q.push({s,a,back});else this.q.unshift({s,a});if(!this.cur){this.total=this.q.length;this.doneN=0}else this.total=this.doneN+1+this.q.length;this.run();return true},
   worker(){if(this.W)return this.W;const w=this.W=new Worker("asr/worker.js");
@@ -2730,7 +2741,7 @@ const ASRX={W:null,mem:{},have:false,dl:-1,q:[],cur:null,total:0,doneN:0,idle:0,
     w.onerror=e=>{const all=this.wait;this.wait={};this.kill();Object.values(all).forEach(p=>p.rej(new Error("worker")))};return w},
   kill(){clearTimeout(this.idle);if(this.W)this.W.terminate();this.W=null},
   ask(m,id,tr){return new Promise((res,rej)=>{this.wait[id]={res,rej};this.worker().postMessage(m,tr||[])})},
-  async download(){if(this.dl>=0)return;this.dl=0;this.err="";this.box();try{await this.ask({t:"load",dl:true},"load");this.have=true;this.dl=-1;toast(T("Ready — it is now listening to your recordings","جاهز — يستمع الآن إلى تسجيلاتك"));this.old();this.sleep()}
+  async download(){if(this.dl>=0)return;this.dl=0;this.err="";this.box();try{await this.ask({t:"load",dl:true},"load");this.have=true;this.was=false;this.dl=-1;toast(T("Ready — it is now listening to your recordings","جاهز — يستمع الآن إلى تسجيلاتك"));this.old();this.sleep()}
     catch(e){this.dl=-1;this.kill();this.err=navigator.onLine?T("The download stopped. Tap to continue.","توقّف التنزيل. اضغط للمتابعة."):T("No internet. Try again when you are online.","لا يوجد إنترنت. حاول عند الاتصال.")}this.box()},
   sleep(){clearTimeout(this.idle);this.idle=setTimeout(()=>{if(!this.cur&&!this.q.length&&this.dl<0)this.kill()},45000)},
   async run(){if(this.cur||!this.q.length)return;
@@ -2747,18 +2758,49 @@ const ASRX={W:null,mem:{},have:false,dl:-1,q:[],cur:null,total:0,doneN:0,idle:0,
   box(){const el=$("asrBox");if(!el)return;if(!CAN_ASR){el.innerHTML="";return}
     const{s,a}=C.rec,r=this.get(s,a),has=Store.has("me",s,a);
     if(!this.have){if(this.dl>=0){const p=Math.round(this.dl*100);if(!el.querySelector(".asp"))el.innerHTML=`<div class="card asc"><b>${T("Downloading…","جارٍ التنزيل…")}</b><div class="asp"><i></i></div><p style="margin:0">${T("Keep the app open.","أبقِ التطبيق مفتوحًا.")} <span></span></p></div>`;el.querySelector(".asp i").style.width=p+"%";el.querySelector("p span").textContent=p+"%";return}
-      el.innerHTML=`<div class="card asc"><b>${T("Exact highlight and mistake check","تظليل دقيق وتنبيه على الأخطاء")}</b><p>${T("The app listens to your recordings on this phone: it highlights each word as you read it and marks in red the words that may be wrong. Your recordings are not sent anywhere.","يستمع التطبيق إلى تسجيلاتك داخل هاتفك، فيظلّل كل كلمة وقت قراءتها، ويلوّن بالأحمر ما قد يكون فيه خطأ. لا تُرسل تسجيلاتك إلى أي مكان.")}</p>${this.err?`<p style="color:var(--red)">${esc(this.err)}</p>`:""}<button class="btn gold wide">${this.part?T("Continue the download","متابعة التنزيل"):T("Download once (132 MB)","تنزيل مرة واحدة (132 م.ب)")}</button></div>`;
+      el.innerHTML=`<div class="card asc"><b>${this.was?T("A sharper mistake check","تنبيه أدقّ على الأخطاء"):T("Exact highlight and mistake check","تظليل دقيق وتنبيه على الأخطاء")}</b><p>${this.was?T("The new check hears every letter and every vowel mark, and tells you which one sounded different. It takes the place of the old one; your recordings are checked again.","يسمع التنبيه الجديد كل حرف وكل حركة، ويخبرك بما اختلف منها. يحلّ محلّ القديم، وتُراجَع تسجيلاتك من جديد."):T("The app listens to your recordings on this phone: it highlights each word as you read it, and tells you which letter or vowel mark sounded different. Your recordings are not sent anywhere.","يستمع التطبيق إلى تسجيلاتك داخل هاتفك، فيظلّل كل كلمة وقت قراءتها، ويخبرك بالحرف أو الحركة التي سُمعت مختلفة. لا تُرسل تسجيلاتك إلى أي مكان.")}</p><p class="asn">${asrNote()}</p>${this.err?`<p style="color:var(--red)">${esc(this.err)}</p>`:""}<button class="btn gold wide">${this.part?T("Continue the download","متابعة التنزيل"):T(`Download once (${ASR_M.mb} MB)`,`تنزيل مرة واحدة (${ASR_M.mb} م.ب)`)}</button></div>`;
       el.querySelector("button").onclick=()=>this.download();return}
     const here=this.cur&&this.cur.s===s&&this.cur.a===a||this.q.some(x=>x.s===s&&x.a===a);let h="";
     if(has&&here)h=`<p class="asl">${T("Listening to this recording…","جارٍ الاستماع إلى هذا التسجيل…")}</p>`;
     else if(has&&r){const n=this.nbad(s,a);h=!r.clear?`<p class="asl bad">${T("This recording was not heard clearly. Record it again closer to the microphone, and check that it is this ayah.","لم تُسمع القراءة بوضوح. أعد التسجيل قرب الميكروفون، وتأكد أنها هذه الآية.")}</p>`
-      :n?`<p class="asl bad">${T(`${n} word(s) in red may be wrong. Listen again and compare with the reciter.`,`${n===1?"كلمة بالأحمر":n===2?"كلمتان بالأحمر":n+" كلمات بالأحمر"} قد يكون ${n===2?"فيهما":"فيها"} خطأ. استمع وقارن بالقارئ.`)}</p>`
+      :n?`<p class="asl bad">${n===1?T("One word sounded different","كلمة سُمعت مختلفة"):T(`${n} words sounded different`,`${n===2?"كلمتان سُمعتا مختلفتين":`${nAr(n)} كلمات سُمعت مختلفة`}`)}</p>${asrRows(s,a,r)}`
       :`<p class="asl ok">${T("✓ No mistake noticed","✓ لم يُلحظ خطأ")}</p>`;
       h+=`<p class="note" style="text-align:center;margin-top:2px">${T("An automatic hint. It does not replace your teacher.","تنبيه آلي لا يُغني عن المعلّم.")}</p>`}
     if(this.cur&&this.total>1&&!(here&&this.total<2))h+=`<p class="note" style="text-align:center">${T(`Checking your recordings: ${Math.min(this.total,this.doneN+1)} of ${this.total}`,`مراجعة تسجيلاتك: ${Math.min(this.total,this.doneN+1)} من ${this.total}`)}</p>`;
     else if(has&&!r&&!here)h=`<button class="btn ghost wide" data-chk style="margin-top:12px">${T("Check this recording","راجع هذا التسجيل")}</button>`;
-    el.innerHTML=h;const cb=el.querySelector("[data-chk]");if(cb)cb.onclick=()=>{this.fails=0;GUARD.off("l"+s+":"+a);this.add(s,a)}}
+    el.innerHTML=h;const cb=el.querySelector("[data-chk]");if(cb)cb.onclick=()=>{this.fails=0;GUARD.off("l"+s+":"+a);this.add(s,a)}},
+  /* "this was right": the mark is taken away, also from the kept result */
+  async fine(s,a,k){const r=this.get(s,a);if(!r||!r.bad[k])return;delete r.bad[k];try{await IDB.put(`mw:${s}:${a}`,r)}catch(e){}if(C.rec.s===s&&C.rec.a===a&&!recOn())recShow()}
 };
+/* the notice that belongs to the model (Quran Muaalem License 2.1), in the words of its authors */
+const asrNote=()=>T("This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah).","")+`${LANG==="ar"?"":"<br>"}<span lang="ar" dir="rtl" style="display:block">هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</span>`;
+/* the sounds that were heard, written as letters */
+const asrText=t=>{let o=t.replace(/[ںْ]+/g,"ن").replace(/۾+/g,"م").replace(/([\u0621-\u064A])\1+/g,"$1ّ").replace(/ُۥ+/g,"ُو").replace(/ِۦ+/g,"ِي").replace(/ۥ+/g,"و").replace(/ۦ+/g,"ي").replace(/ءَا/g,"آ").replace(/ء([َُ])/g,"أ$1").replace(/ءِ/g,"إِ");o=o.replace(/^[َُِّ]+/,"").replace(/^([\u0621-\u064A])ّ/,"$1");let n=0,i=0;for(;i<o.length&&n<13;i++)if(/[\u0621-\u064A]/.test(o[i]))n++;return n>12?o.slice(0,i-1)+"…":o};
+/* what was heard differently, in words. c: [place of the letter in the word, kind, sign of the text, what was heard, weight]; W: the word */
+const asrSay=(W,c)=>{const[j,kind,x,to]=c,L=/[\u0621-\u063A\u0641-\u064A\u0671]/,at=i=>W[i]==="ٱ"?"ا":W[i]||"",V={"ۥ":"و","ۦ":"ي","ا":"ا"},seat=i=>{while(i>0&&!L.test(W[i]))i--;return at(i)},q=t=>`<bdi class="q">${esc(t)}</bdi>`;
+  let h=to&&j<0?asrText(to):"";if(kind!=="more"&&(h.match(/[\u0621-\u064A]/g)||[]).length<2)h="";
+  if(kind==="miss")return h?T(`${q(h)} was heard in its place`,`سُمع مكانها ${q(h)}`):T("This word was not heard","لم تُسمع هذه الكلمة");
+  if(kind==="more"){const w=h?": "+q(h):"";return x===">"?T("Extra after it"+w,"زيادة بعدها"+w):T("Extra before it"+w,"زيادة قبلها"+w)}
+  if(kind==="other"||j<0)return h?T(`It sounded like ${q(h)}`,`سُمعت كأنها ${q(h)}`):T("It sounded like another word","سُمعت كلمة أخرى");
+  const l=x==="ء"?at(j)&&L.test(at(j))?at(j):"ء":"اۥۦ".includes(x)?V[x]:"َُِ".includes(x)?seat(j):x,like=(a,b)=>T(`${q(a)} sounded like ${q(b)}`,`${q(a)} سُمعت كأنها ${q(b)}`);
+  if(kind==="letter")return like(l,to);if(kind==="drop")return T(`${q(l+(to||""))} was not heard`,`${q(l+(to||""))} لم تُسمع`);
+  if(kind==="extra"){const p="َُِ".includes(x)?l+x:l;return T(`Extra ${q(asrText(to))} after ${q(p)}`,`زيادة ${q(asrText(to))} بعد ${q(p)}`)}
+  if(kind==="single")return T(`${q(l+"ّ")} was heard without its shadda`,`${q(l+"ّ")} سُمعت بلا شدة`);if(kind==="double")return T(`${q(l)} was heard with a shadda`,`${q(l)} سُمعت مشددة`);
+  if(kind==="vowel"){const k=to[0]+(V[to[1]]||"");return like(l+x+(to[1]?{"َ":"ا","ُ":"و","ِ":"ي"}[x]:""),l+k)}
+  if(kind==="vowel-")return T(`${q(l+x)} was heard without its vowel`,`${q(l+x)} سُمعت ساكنة`);if(kind==="vowel+")return like(l+"ۡ",l+to);
+  if(kind==="long")return T(`${q(l+x)} was drawn out`,`${q(l+x)} سُمعت ممدودة`);if(kind==="short")return T(`The long vowel ${q(V[x]||l)} was heard short`,`حرف المد ${q(V[x]||l)} سُمع قصيرًا`);return ""};
+/* the words to check, each with its letter in red, one's own reading of it, the right one, and "it is right" */
+function asrRows(s,a,r){const W=Q.t[s-1][a-1].split(/\s+/).filter(t=>/[\u0621-\u064A\u0671]/.test(t)),K=Object.keys(r.bad).map(Number).sort((x,y)=>x-y),all=ASRX.open===s+":"+a||K.length<=6,L=/[\u0621-\u063A\u0641-\u064A\u0671ۥۦۧۨ]/;
+  const word=(w,c)=>{const J=new Set(c.filter(x=>x[0]>=0).map(x=>x[0]));if(!J.size)return esc(w);let o="",on=false;for(let i=0;i<w.length;i++){const st=J.has(i)||(L.test(w[i])||w[i]==="ٰ"&&J.has(i));if(st){const n=J.has(i);if(n!==on){o+=n?'<b>':'</b>';on=n}}o+=esc(w[i])}return o+(on?"</b>":"")};
+  const svg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  return `<ul class="asw">${K.slice(0,all?99:6).map(k=>{const c=Array.isArray(r.bad[k])?r.bad[k]:[[-1,r.bad[k]===2?"miss":"other","","",0]],w=(W[k]||"").replace(/[\u06D6-\u06DB\u06DD\u06DE\u06E9]/g,"");
+    return `<li><button type="button" class="q" data-pick="${k}">${word(w,c)}</button><span>${c.map(x=>asrSay(w,x)).filter(Boolean).join("<br>")}</span><i>${r.ev.length?`<button type="button" data-me="${k}">${svg}${T("Mine","قراءتي")}</button>`:""}<button type="button" data-ok="${k}">${svg}${T("Correct","الصواب")}</button><button type="button" data-x="${k}" aria-label="${T("I read it right: remove this mark","قراءتي صحيحة: أزل هذا التنبيه")}">✕</button></i></li>`}).join("")}</ul>${all?"":`<button type="button" class="btn ghost wide" data-all>${T(`Show all ${K.length}`,`عرض الكل (${nAr(K.length)})`)}</button>`}`}
+/* one word of one's own recording, as it was recorded */
+async function mineWord(s,a,k){const r=ASRX.get(s,a);if(!r||recOn())return;const V=r.ev,c=r.bad[k]||[],L=V.length;let i=-1,to;V.forEach((e,n)=>{if(e[1]===k)i=n});
+  if(i<0){V.forEach((e,n)=>{if(e[1]<k&&(n+1===L||V[n+1][1]>k))i=n});to=V[i+2]?V[i+2][0]:V[i+1]&&V[i+1][0]+1.5}      /* a word that was not heard: what lies between its neighbours, and they themselves */
+  else{to=V[i+1]&&V[i+1][0];if(i&&Array.isArray(c)&&c.some(x=>x[1]==="more"&&x[2]!==">"))i--}      /* something more before it: from the word before */
+  const st=i<0?0:Math.max(0,V[i][0]-.08);if(active)active.stop(false);refStop();const b=await fxBlob(s,a).catch(()=>null);if(!b||recOn())return toast(T("Couldn't open this recording. Try again.","تعذّر فتح هذا التسجيل. حاول مرة أخرى."));
+  refStop();A2._o=0;A2._hold=0;A2.muted=false;const u=mineUrl=URL.createObjectURL(b);await loadAt(A2,u,st,{st,en:0,j:null});if(mineUrl!==u)return;const en=to?to+.06:A2.duration||1e9;A2.play().catch(()=>toast(T("Couldn't play","تعذّر التشغيل")));watchSeg(A2,en,()=>{},2,{st,en,j:null})}
 /* red words: from the last time each word was read, so a word you went back and corrected is not marked */
 function markBad(box,s,a){const r=ASRX.get(s,a),els=wordEls(box,s,a);els.forEach(e=>e.classList.remove("bad"));if(!r||!r.clear||!els.length)return;
   for(const k in r.bad){const i=r.n===els.length?+k:Math.min(els.length-1,Math.round(+k*(els.length-1)/Math.max(1,r.n-1)));els[i].classList.add("bad")}}
@@ -2889,18 +2931,23 @@ async function cleanAudio(blob){
   const x=(await off.startRendering()).getChannelData(0),W=441,F=Math.floor(x.length/W);
   const E=new Float32Array(F),Z=new Float32Array(F);
   for(let f=0;f<F;f++){let s=0,z=0;for(let i=f*W;i<(f+1)*W;i++){s+=x[i]*x[i];if(i>f*W&&(x[i]>=0)!==(x[i-1]>=0))z++}E[f]=Math.sqrt(s/W);Z[f]=z/W}
-  const so=Float32Array.from(E).sort(),pc=q=>so[Math.floor(q*(F-1))];
-  const floor=pc(.1),loud=pc(.95),thr=Math.max(floor*3.2,loud*.1);
-  const voiced=f=>E[f]>thr&&Z[f]<.26;
-  let a=-1;for(let f=0;f+4<F;f++){let c=0;for(let k=0;k<5;k++)if(voiced(f+k))c++;if(c>=4){a=f;break}}
-  let b=-1;for(let f=F-1;f-4>=0;f--){let c=0;for(let k=0;k<5;k++)if(voiced(f-k))c++;if(c>=4){b=f;break}}
+  const so=Float32Array.from(E).sort(),pc=q=>so[Math.floor(q*(F-1))],loud=pc(.95);
+  /* the room: a tenth of the recording, or its quietest tenth of a second when the reading has hardly a pause (else a soft first or last word was taken for noise) */
+  let low=1/0;for(let f=0;f+5<=F;f++){let m=0,n=1/0;for(let k=0;k<5;k++){m+=E[f+k];n=Math.min(n,E[f+k])}if(n>loud*5e-4)low=Math.min(low,m/5)}low=Math.min(low,pc(.1));
+  const floor=Math.min(pc(.1),low*1.6),thr=Math.max(floor*3.2,loud*.1);
+  /* a voice is the same wave again and again (70 to 400 times a second); a breath, or the room, is only noise */
+  const dn=x.length>>2,d4=new Float32Array(dn),pm=new Float32Array(F).fill(-1);for(let i=0;i<dn;i++)d4[i]=x[4*i]+x[4*i+1]+x[4*i+2]+x[4*i+3];
+  const wave=f=>{if(pm[f]>=0)return pm[f];const s=Math.max(0,Math.min(dn-300,Math.round((f+.5)*W/4)-150));let e=0,m=0,p=9,q=9;for(let i=0;i<220;i++)e+=d4[s+i]*d4[s+i];
+    for(let l=14;l<80;l++){let r=0,g=0;for(let i=0;i<220;i++){const v=d4[s+i+l];r+=d4[s+i]*v;g+=v*v}const c=r/Math.sqrt(e*g+1e-15);if(p>q&&p>=c&&p>m)m=p;q=p;p=c}return pm[f]=m};
+  const edges=voiced=>{let a=-1,b=-1;for(let f=0;f+4<F&&a<0;f++){let c=0;for(let k=0;k<5;k++)if(voiced(f+k))c++;if(c>=4)a=f}
+    if(a>=0)for(let f=F-1;f-4>=0&&b<0;f--){let c=0;for(let k=0;k<5;k++)if(voiced(f-k))c++;if(c>=4)b=f}return[a,b]};
+  const vo=Math.min(loud*.12,Math.max(low*2,loud*.03));let[a,b]=edges(f=>E[f]>vo&&wave(f)>.5);if(a<0||b<=a)[a,b]=edges(f=>E[f]>thr&&Z[f]<.26);      /* the second: a whisper has no such wave */
   if(a<0||b<=a)return null;
   for(let k=0;k<12&&a>0&&E[a-1]>thr;k++)a--;
   for(let k=0;k<15&&b<F-1&&E[b+1]>thr*.7;k++)b++;
   /* a soft ending (the n of "yunsarun", a fading madd) belongs to the ayah: follow the voice down, but not into the breath */
-  {const nz=g=>g.sort((p,q)=>p-q)[g.length>>1]||0,tail=nz([...E.slice(-10)]),head=nz([...E.slice(0,8)]);   /* the room, before and after */
-   let soft=Math.max(Math.min(floor*1.8,loud*.1),loud*.02,tail*1.6),miss=0,x2=b;for(let f=b+1;f<F&&f<b+110&&miss<4;f++){if(E[f]>soft&&Z[f]<.22){x2=f;miss=0}else miss++}b=x2;
-   soft=Math.max(Math.min(floor*1.8,loud*.1),loud*.02,head*1.6);miss=0;x2=a;for(let f=a-1;f>=0&&f>a-20&&miss<3;f--){if(E[f]>soft&&Z[f]<.22){x2=f;miss=0}else miss++}a=x2}
+  {const soft=Math.max(loud*.012,low<loud*.05?low*1.5:0),on=f=>E[f]>soft&&wave(f)>.45;let miss=0,x2=b;for(let f=b+1;f<F&&f<b+110&&miss<4;f++){if(on(f)){x2=f;miss=0}else miss++}b=x2;
+   miss=0;x2=a;for(let f=a-1;f>=0&&f>a-20&&miss<3;f--){if(on(f)){x2=f;miss=0}else miss++}a=x2}
   const s0=Math.max(0,(a-6)*W),e0=Math.min(x.length,(b+9)*W),n=e0-s0;
   const g=new Float32Array(F);for(let f=0;f<F;f++)g[f]=E[f]>thr*.3?1:.45;
   for(let f=1;f<F;f++)g[f]=Math.max(g[f],g[f-1]*.96);for(let f=F-2;f>=0;f--)g[f]=Math.max(g[f],g[f+1]*.7);

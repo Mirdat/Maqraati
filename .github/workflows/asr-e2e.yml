@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q playwright && playwright install chrome --with-deps >/dev/null 2>&1 || true
-      - run: git clone -q --depth 1 -b asr-model https://github.com/${{ github.repository }} /tmp/m
+      - run: git clone -q --depth 1 -b asr-model-2 https://github.com/${{ github.repository }} /tmp/m
       - run: |
           mkdir -p /tmp/a && cd /tmp/a; E=https://everyayah.com/data
           curl -sSo 024_064.mp3 $E/Husary_128kbps/024064.mp3
