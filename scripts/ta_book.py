@@ -119,7 +119,9 @@ def piece(id, s):
                 if k == 5: raise
                 time.sleep(3 * (k + 1))
         open(f + ".new", "wb").write(b); os.replace(f + ".new", f)
-    with open(f, "rb") as h: h.seek(r[0]); return h.read(r[1] - r[0]).decode("utf8")
+    with open(f, "rb") as h: h.seek(r[0]); b = h.read(r[1] - r[0])
+    # the glossary of Ibn Juzayy: the open text has its letters in the eastern order, he himself, and the reader, in that of the Maghrib
+    return "".join(b[x - r[0]:y - r[0]].decode("utf8") for x, y in (r[2] if len(r) > 2 else [[r[0], r[1]]]))
 OI = [(re.compile(p, re.M), r) for p, r in (
     (r"ms\d+|^!\[\]\([^)\n]*\)$", ""), (r"\n~~", " "),                                           # its own marks; a line that goes on
     (r"\n+### \|\|\|\| \*\* ([^\n]*)\n+(?:# )?", r" \1 "), (r"^### \| (\d+-) *\n+# ", r"\1 "),       # words in bold print inside a sentence; a number at the head of its paragraph
