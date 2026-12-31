@@ -3,7 +3,7 @@
    - Mushaf fonts: cached after first use (or downloaded all at once from the app).
    - Reciter audio downloaded for offline: kept in AUDIO cache under the original URL
      and served with byte ranges so the player can seek inside a surah file. */
-const V = "maqrati-v77", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio", ASR = "maqrati-asr", LIB = "maqrati-lib", LONG = "maqrati-long";   /* ASR: the recitation listener, kept across updates; LIB: the last answers of the open library */
+const V = "maqrati-v78", FONTS = "maqrati-v2-fonts", AUDIO = "maqrati-audio", ASR = "maqrati-asr", LIB = "maqrati-lib", LONG = "maqrati-long";   /* ASR: the recitation listener, kept across updates; LIB: the last answers of the open library */
 const SHELL = ["./", "./index.html", "./quran.json", "./mushaf.json", "./manifest.json", "./icon-192.png", "./icon-512.png",
   "./data/yasser_saudi.json", "./data/usama.json", "./data/bandar.json", "./data/husary_iza3a.json", "./data/qarafi.json", "./data/badr.json", "./data/mustafa.json", "./data/juhani.json", "./data/burhaji.json", "./data/talib.json", "./data/ayyub.json", "./data/yasser_haram.json", "./data/yasser_juz.json", "./data/bandar_haram.json", "./data/shaheen.json", "./data/tablawi.json", "./data/tablawi_mjw.json", "./data/tafsir.json",
   "./data/mukhtasar7.json", "./data/isharat.json", "./data/themes.json", "./data/cov/saadi.jpg", "./data/cov/jalalayn.jpg",
@@ -103,11 +103,14 @@ async function library(req, e) {
   return hit;
 }
 
-/* the texts of the long tafsirs, up to 7 MB for a surah: only the last eight are kept on the phone */
+/* the texts of the long tafsirs, up to 7 MB for a surah: only the last ones are kept on the phone. The introduction of a surah is a piece of such a file
+   (a Range request): it is kept as an answer of its own, under the address with the range behind it */
 async function longText(req) {
-  const c = await caches.open(LONG), hit = await c.match(req.url); if (hit) return hit;
+  const part = req.headers.get("range"), key = part ? req.url + "?" + part : req.url;
+  const c = await caches.open(LONG), hit = await c.match(key); if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok) try { await c.put(req.url, res.clone()); const k = await c.keys(); for (const x of k.slice(0, Math.max(0, k.length - 8))) await c.delete(x); } catch (x) { /* no room */ }
+  if (part ? res.status === 206 : res.ok) try { await c.put(key, part ? new Response(await res.clone().blob(), { headers: { "Content-Type": "text/plain; charset=utf-8" } }) : res.clone());
+    const k = await c.keys(); for (const x of k.slice(0, Math.max(0, k.length - 16))) await c.delete(x); } catch (x) { /* no room */ }
   return res;
 }
 
@@ -119,7 +122,7 @@ self.addEventListener("fetch", e => {
   if (u.origin === location.origin && TIMES.test(u.pathname)) { e.respondWith(fresh(r, e)); return; }
   if (u.origin === location.origin && BIG.test(u.pathname)) { e.respondWith(savedFirst(r, e)); return; }
   if (u.origin === location.origin) { e.respondWith(appFile(r)); return; }
-  if (/tafsir_api[@/]3dc9adbd/.test(u.pathname)) { e.respondWith(longText(r)); return; }
+  if (/tafsir_api[@/]3dc9adbd/.test(u.pathname) || u.hostname === "raw.githubusercontent.com" && r.headers.get("range")) { e.respondWith(longText(r)); return; }
   if (/(^|\.)(raw\.githubusercontent\.com|jsdelivr\.net|gstatic\.com|googleapis\.com)$/.test(u.hostname) || u.hostname === "verses.quran.foundation" && /\.woff2$/.test(u.pathname)) {
     e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(FONTS).then(x => x.put(r, c)); } return res; })));
     return;

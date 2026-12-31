@@ -98,12 +98,12 @@ for id in P:
             by[s].append((k, 0 if one else max(0, a - 30), round(x["dur"] * 100) if one else (min(r[3] for r in L[o[j + 1]][0]) - 30 if j + 1 < len(o) else z + 90), R, L[s][1]))
     for s in by:                                     # a few loose words at the head of a sitting are its opening, not the surah of the sitting before
         if len(by[s]) > 1: by[s] = [p for p in by[s] if sum(len(r[4]) + 1 for r in p[3]) >= 25]
-    first = {}                                       # what is said at the end of a sitting after its last word of the text: the introduction of the next surah, when the next sitting begins with that, otherwise more on this one
+    first = {}                                       # what is said at the end of a sitting after its last word of the text: the introduction of the next surah, when the next sitting begins with that and the book has no text for it, otherwise more on this one
     for s in sorted(by, reverse=True):
         for p in by[s]: first[p[0]] = s
     for k, s, z, end in tails:
         n = next((q for q in keys[keys.index(k) + 1:] if q in first), None)
-        if n and first[n] == s + 1 and by[s + 1][0][0] == n: by[s + 1].insert(0, (k, z, end, [], [])); rep["introductions at the end of a sitting"] += 1
+        if id not in INTRO and n and first[n] == s + 1 and by[s + 1][0][0] == n: by[s + 1].insert(0, (k, z, end, [], [])); rep["introductions at the end of a sitting"] += 1
         else:
             for i, p in enumerate(by[s]):
                 if p[0] == k: by[s][i] = (k, p[1], end, *p[3:]); rep["longer endings"] += 1
