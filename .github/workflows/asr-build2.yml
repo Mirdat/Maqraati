@@ -1,0 +1,33 @@
+name: Prepare the listener that hears sounds (branch asr-model-2)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q uv && uv pip install --system -q "nemo_toolkit[asr]==2.4.0" "torch==2.6.0" "torchaudio==2.6.0" "numpy<2" "pyarrow<20" "datasets<4" onnx onnxruntime onnxscript safetensors --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
+      - run: |
+          M=obadx/muaalem-fastconformer-base-v1; SHA=$(curl -sSL https://huggingface.co/api/models/$M | python3 -c 'import json,sys;print(json.load(sys.stdin)["sha"])'); echo "$M at $SHA"; mkdir -p /tmp/m && cd /tmp/m
+          for f in config.json model.safetensors LICENSE NOTICE README.md; do curl -sSfL -o $f https://huggingface.co/$M/resolve/$SHA/$f; done; ls -la; head -5 LICENSE
+          python3 $GITHUB_WORKSPACE/scripts/asr/export2.py /tmp/m /tmp/b.onnx 2>&1 | grep -v Warning | tail -8; PC=1 python3 $GITHUB_WORKSPACE/scripts/asr/quant2.py /tmp/b.onnx /tmp/model.onnx 2>&1 | tail -6; ls -la /tmp/*.onnx
+          mkdir /tmp/b && cd /tmp/b && git init -q && git checkout -q -b asr-model-2
+          split -b 45000000 -d /tmp/model.onnx model.onnx. ; cp $GITHUB_WORKSPACE/asr/fb.bin /tmp/m/LICENSE /tmp/m/NOTICE .; stat -c %s /tmp/model.onnx > size.txt; sha256sum /tmp/model.onnx | cut -d' ' -f1 > sha256.txt
+          cat > README.md <<R
+          # Recitation listener used inside Maqra'ati
+          \`model.onnx.00 …\` joined in order give one ONNX file: features (80 x T) -> log-probabilities of 44 sounds of the recited Quran.
+
+          Made from https://huggingface.co/$M (revision $SHA), Copyright (c) 2025 obadx, licensed under the Quran Muaalem License (QML) 1.1: see LICENSE and NOTICE.
+          Changed here: converted to ONNX, weights stored as int8. The same licence applies to this file, with all its additional conditions (notice, no advertisements, use according to the Sharia).
+
+          This Quranic Teacher is an artificial-intelligence model that may make mistakes. It is intended for assistance only and must not be relied upon. It is not a replacement for a proficient, authorized teacher, because the Quran is only received through oral transmission (mushafahah).
+
+          هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.
+          R
+          sed -i 's/^          //' README.md; cat README.md; ls -la; git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Recitation listener: sounds (Quran Muaalem License 1.1, see LICENSE and README)"
+          git push -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} asr-model-2

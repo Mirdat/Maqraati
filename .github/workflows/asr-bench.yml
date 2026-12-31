@@ -1,0 +1,25 @@
+name: The listener on many recitations
+on:
+  workflow_dispatch:
+    inputs:
+      parts: {description: "JSON: imam:<reciter>:<n>/<of>, splice:<reciter>:<of each kind>:<seed>", required: true}
+      code: {description: "branch with the scripts and asr/", default: "main"}
+      model: {description: "branch of the model", default: "asr-model-2"}
+permissions: {contents: read}
+jobs:
+  hear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy: {fail-fast: false, matrix: {p: "${{ fromJSON(inputs.parts) }}"}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ inputs.code }}"}
+      - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - run: |
+          git clone -q --depth 1 -b ${{ inputs.model }} https://github.com/${{ github.repository }} /tmp/m && cat /tmp/m/model.onnx.0? > /tmp/model.onnx; ls -la /tmp/model.onnx
+          (cd /tmp && npm i --silent onnxruntime-node@1.24.2 >/dev/null 2>&1); export NODE_PATH=/tmp/node_modules; mkdir -p /tmp/out; P="${{ matrix.p }}"; O=/tmp/out/$(echo "$P" | tr ':/' '__').jsonl
+          case "$P" in splice:*) node scripts/asr/splice.js /tmp/model.onnx asr/fb.bin "${P#splice:}" "$O";; *) node scripts/asr/jobs.js "$P" /tmp/jobs.json; node scripts/asr/hear.js /tmp/model.onnx asr/fb.bin /tmp/jobs.json "$O";; esac
+          ls -la /tmp/out; gzip -9 /tmp/out/*
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "bench-${{ strategy.job-index }}", path: /tmp/out, retention-days: 14}
